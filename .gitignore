@@ -1,0 +1,13 @@
+*.aux
+*.log
+*.nav
+*.out
+*.snm
+*.toc
+*.vrb
+*.glg
+*.glo
+*.gls
+*.ist
+__pycache__/
+.DS_Store

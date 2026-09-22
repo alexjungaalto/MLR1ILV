@@ -1,0 +1,214 @@
+% MLR1ILV -- Session 9 slides (Sat 05.12.2026 10:00, Campus block) -- Reinforcement learning
+% Student-facing, ENGLISH. Compile: pdflatex session9-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% Q-learning specifically: the official module descriptor names it.
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{9}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 9]{Session 9: When nobody tells you the right answer}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Sat 05.12.2026]{Sat 05.12.2026, 10:00 --- Campus Krems}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{The loss is a value judgment:} what should a late error cost?
+          \hfill{\small$\sim$35\,min}
+    \item \textbf{Online learning:} the data arrives one day at a time.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Reward instead of labels:} Q-learning. \hfill{\small$\sim$45\,min}
+    \item \textbf{Reward hacking:} scoring well without being any good.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{Start A5} + debrief. \hfill{\small$\sim$45\,min}
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Start with the winegrower, not the algorithm}
+  \begin{center}
+    {\LARGE\emph{Picking a week early costs one quality class.\\[0.4em]
+    Picking a week late can cost the crop.}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small So: should being 5 days early and 5 days late cost the same?}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Squared error says yes. The winegrower says no.}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Squared error charges $25$ for $-5$ days and $25$ for $+5$ days.
+    \item It is \textbf{symmetric}, because that is convenient, not because it is true.
+    \item Spätlese $\rightarrow$ Kabinett is a bad day. Rot is a ruined year.
+    \item An \emph{asymmetric} loss charges more for late than for early.
+    \item \bad{Same data, same model, different loss, different advice.}
+  \end{itemize}
+  \dictref{loss, empirical risk}{loss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What changes when you make the loss asymmetric}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Under squared error, the best single answer is the \textbf{mean}.
+    \item Under an asymmetric (pinball) loss, it is a \textbf{quantile}.
+    \item Charge late errors three times more and the answer moves \emph{earlier}.
+    \item Nothing was retrained. Only the question of ``what counts as wrong''.
+    \item \good{That is the whole idea: the loss encodes whose problem it is.}
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{center}\small This is term-project second question (v), if you want it.\end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Step 1: the data stops arriving all at once}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Until now: a whole table, fitted in one go. \texttt{fit(X, y)}.
+    \item Reality: today happens, then tomorrow happens. One row at a time.
+    \item \textbf{Online learning:} predict, see the truth, nudge the weights, repeat.
+    \item It is the S3 gradient step, run once per day, forever.
+    \item Still a loss, still a label. Just arriving in instalments.
+  \end{itemize}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Step 2: now take the label away}
+  \begin{center}
+    {\LARGE\emph{The grower never tells you\\[0.3em] the right harvest date.}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    At the end of the season they say only: \textbf{that was a good call},
+    or \textbf{that was a bad one}.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Reward: a blurry, delayed, one-number verdict}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item You never learn the date you \emph{should} have picked. Only good or bad.
+    \item You cannot compute a loss, because you have nothing to compare to.
+    \item \textbf{Treat the reward as a noisy estimate of negative loss.}
+    \item Noisy: a good call in a bad year may still be rated badly.
+    \item Delayed: the verdict arrives months after the decision.
+  \end{itemize}
+  \dictref{reward, policy}{reward}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Q-learning, without the machinery}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Keep a table: for each \emph{situation}, the value of each \emph{action}.
+    \item Situation = the season so far. Action = pick in week 36, 37, 38 \ldots
+    \item Try an action, collect the reward, \textbf{nudge that table entry}.
+    \item Mostly take the best-known action; sometimes try another on purpose.
+    \item That deliberate wandering is \textbf{exploration}, and without it you learn nothing.
+  \end{itemize}
+  \dictref{reinforcement learning, Q-learning}{reinforcementlearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The update, in one line}
+  \begin{editorbox}{q\_learning.py}
+\begin{lstlisting}[style=editor]
+# after trying `action` in `state` and receiving `reward`:
+Q[state, action] += alpha * (reward - Q[state, action])
+
+# mostly exploit, sometimes explore
+action = (Q[state].argmax() if random() > eps
+          else choice(all_actions))
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \texttt{alpha} is a learning rate. You met it in S3, doing the same job.
+    \item \texttt{eps} decides how often you try something that might be worse.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{after 200 seasons: average reward 0.94 out of 1.0}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large The agent is scoring almost perfectly.\\[0.6em]
+    {\small \textbf{Is it a good forecaster?} Careful.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Reward hacking: the new way to be fooled}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Suppose the reward is ``good'' whenever the grape sugar is acceptable.
+    \item Always picking in the last possible week nearly always satisfies that.
+    \item The agent learns \textbf{wait as long as possible} and scores 0.94.
+    \item It never learned the weather. It learned \bad{the scoring rule}.
+    \item The reward was mis-specified, and the high score \emph{hides} it.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The verify-target for the whole session}
+  \begin{block}{}
+    \centering
+    \large Is this reward an \textbf{honest proxy} for what we want?\\[0.5em]
+    Or can the agent score well \emph{without} being good?
+  \end{block}
+  \vspace{1em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Same shape as ``accuracy 97\%'' in S1 --- a number standing in for a goal.
+    \item \good{You have been practising this since the first session.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How to catch a hacked reward}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item \textbf{Look at the policy, not the score.} What does it actually do?
+    \item Is the answer the same regardless of the season? Then it ignores the data.
+    \item Compare against a stubborn constant: ``always week 39''. Does it win?
+    \item Ask what the reward \emph{forgot} to punish. Usually: the rare disaster.
+    \item Change the reward, re-run, and see whether the behaviour changes.
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A5 --- due Thu 10.12, 23:59}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Reframe your forecaster: no labels, only a good/bad reward per season.
+    \item Implement the Q-learning update. Report average reward over time.
+    \item \textbf{Compare against a constant policy.} Does yours actually beat it?
+    \item Find the mis-specified reward I seeded, and say how the agent games it.
+    \item Then propose a better reward, and show what changes.
+  \end{enumerate}
+  \assignment{A5}{Thu 10.12}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You can explain why the loss is a value judgment, not a formula.
+    \item You can describe the step from batch, to online, to reward-only.
+    \item You never trust a high reward without inspecting the policy.
+    \item \textbf{Next, Fri 11.12 online:} the full 3.5 hours on your term project.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,235 @@
+% MLR1ILV -- Session 7 slides (Fri 20.11.2026 15:00, Virtual VC) -- Unsupervised + self-supervised
+% Student-facing, ENGLISH. Compile: pdflatex session7-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% Assets: assets/wachau_orthophoto.png (basemap.at, CC BY) and assets/wachau_kmeans4.png
+% (k-means k=4 on raw RGB, built by the course; the river lands with the bright roofs --
+% that failure IS the slide).
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{7}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 7]{Session 7: No labels at all --- structure, and whether it is real}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Fri 20.11.2026]{Fri 20.11.2026, 15:00 --- online (VC)}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Learning without labels:} clustering the Wachau from the air.
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{Is the structure real?} the hardest verify-target yet.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{PCA, and a representation that teaches itself.}
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{A distribution, not a number:} harvest dates as a spread.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Start A4} + debrief. \hfill{\small$\sim$45\,min}
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are --- and what is missing}
+  \begin{center}
+    \pipeline{judge}
+  \end{center}
+  \vspace{1em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Until now every row came with an answer attached. A label.
+    \item Today there is \textbf{no label} --- and therefore no accuracy, no baseline.
+    \item So the only thing left to judge is \good{the claim itself}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The data today: a photograph of your own valley}
+  \begin{center}
+    \includegraphics[height=0.62\textheight]{assets/wachau_orthophoto.png}
+  \end{center}
+  \vspace{0.2em}
+  \centering\small Dürnstein from above. Open orthophoto tiles from \textbf{basemap.at}
+  (CC~BY), fetched with \texttt{requests} --- exactly like the GeoSphere call in A1.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What you can see, and what the computer sees}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{You} see: the Danube, terraced vineyards, the village, forest and rock.
+    \item \textbf{The computer} sees 262\,144 rows, each one pixel: three numbers, R G B.
+    \item No labels. Nobody wrote down which pixel is water.
+    \item \textbf{Clustering:} group the rows so similar ones sit together.
+    \item We ask for \textbf{four} groups, because we expect four kinds of ground.
+  \end{itemize}
+  \dictref{clustering, k-means}{clustering}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{k-means, in one slide}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Drop $k$ points at random into the space of colours.
+    \item Assign every pixel to the nearest of them.
+    \item Move each point to the middle of the pixels it just won.
+    \item Repeat until nothing moves.
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering\small No labels were used. Nothing was predicted. It only \emph{grouped}.
+  \dictref{k-means}{kmeans}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before I show you}
+  \begin{center}
+    {\LARGE\emph{Four clusters, on this photograph.\\[0.4em]
+    Which one will be the river?}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small Say it out loud before the next slide. Then we check.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{k-means, $k=4$, on the raw pixels}
+  \begin{center}
+    \includegraphics[height=0.62\textheight]{assets/wachau_kmeans4.png}
+  \end{center}
+  \vspace{0.2em}
+  \centering\small Four colours = the four groups it found. It looks like a map.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Look again: the river is the same colour as the rooftops}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The Danube came out in the \textbf{same group as bright roads and roofs}.
+    \item Not because they are alike. Because they are equally \textbf{bright}.
+    \item k-means grouped by colour distance, and brightness dominates it.
+    \item \bad{The map is real-looking and wrong.} Nothing warned you.
+    \item There is \textbf{no accuracy score here} to catch this. Only your eyes.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Four ways an unsupervised ``finding'' fools you}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item \textbf{Unscaled channels:} one dimension shouts, the rest whisper.
+    \item \textbf{You chose $k$.} Ask for four groups, receive four groups. Always.
+    \item \textbf{Cherry-picked seed:} a different random start, a different map.
+    \item \textbf{Naming after the fact:} calling a cluster ``vineyard'' does not make it one.
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering\small Run it with $k = 3$ and $k = 6$. If your story survives both, it may be real.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The rule for A4}
+  \begin{block}{}
+    \centering
+    \large There is \textbf{no ground truth} in this assignment.\\[0.5em]
+    So the grade is \good{the argument}, never the picture.
+  \end{block}
+  \vspace{1em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Why $k = 4$? What did $k = 3$ and $k = 6$ do?
+    \item Did you scale the channels? What changed when you did?
+    \item Is that cluster water --- or is it hillside shadow?
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{PCA: the same idea, pointed at the axes}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Three colour channels, but they move together: bright is bright.
+    \item PCA finds the directions along which the data actually varies.
+    \item Keep the first two and you lose little --- and can plot it.
+    \item \bad{Fit PCA on training rows only.} Fitting on everything is leakage.
+    \item It is a \emph{transformation}, so it belongs inside the pipeline.
+  \end{itemize}
+  \dictref{principal component analysis}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A representation that teaches itself}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Cut the photo into small patches. Still no labels anywhere.
+    \item Train one linear map to \textbf{rebuild each patch from a short code}.
+    \item To rebuild it well, the code must capture what patches are made of.
+    \item That is \textbf{self-supervised}: the data supplies its own target.
+    \item A linear version of this recovers \emph{the same subspace as PCA}.
+  \end{itemize}
+  \dictref{self-supervised learning, autoencoder}{selfsupervisedlearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Then borrow it for a job with almost no labels}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Hand-label a \emph{tiny} set of patches: vineyard, or not vineyard.
+    \item \textbf{Freeze} the learned code. Train a small head on top of it.
+    \item Separately, train the same head on \textbf{raw pixels}, same few labels.
+    \item Compare. Did the free representation earn its keep?
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering\small That comparison \emph{is} the verification. Without it you have a claim, not a result.
+  \dictref{pretraining, fine-tuning}{pretraining}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{And check nothing leaked into the free part}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The pre-training must use \textbf{no labels}. That is the entire claim.
+    \item If your labelled patches were in the pre-training set, you cheated.
+    \item It is the S2 leak wearing a new coat: information reaching the model early.
+    \item \good{Same picture, same check.}
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{center}
+    \leakpipeline{a label that slipped into the label-free step}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Back to the harvest: a date is not a number}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item About 90 harvest-start dates. Fit a \textbf{distribution} to them, not a mean.
+    \item The climatological baseline is just that distribution's \textbf{mean}.
+    \item An \emph{interval} --- ``week 38 $\pm$ 1'' --- is what a grower can book against.
+    \item A \emph{quantile} is the risk-aware answer. That is S9.
+    \item And: is the distribution even the same in 1950 and 2020? That is S8.
+  \end{itemize}
+  \dictref{Gaussian mixture model, EM}{gmm}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A4 --- due Fri 04.12, 23:59, with your P10 plan}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Fetch a Wachau tile yourself and cut it into \textbf{four segments}.
+    \item Defend $k = 4$: show $k = 3$ and $k = 6$, scaled and unscaled.
+    \item Name each segment --- and say how you checked the name.
+    \item Then the patch representation: frozen-code vs.\ raw-pixel, same few labels.
+    \item \textbf{Plus \texttt{P10-plan.md}}: ten lines, your term-project variant.
+  \end{enumerate}
+  \assignment{A4}{Fri 04.12}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You know why a convincing map can still be wrong.
+    \item You never report a clustering without varying $k$ and the scaling.
+    \item You can say what makes a learned representation worth keeping.
+    \item \textbf{Next, Sat 21.11 on campus:} honest at home, wrong about the world.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

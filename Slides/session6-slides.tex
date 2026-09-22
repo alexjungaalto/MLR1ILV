@@ -1,0 +1,226 @@
+% MLR1ILV -- Session 6 slides (Sat 31.10.2026 10:00, Campus block) -- Ensembles
+% Student-facing, ENGLISH. Compile: pdflatex session6-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% THIS IS WHERE THE TERM PROJECT IS ANNOUNCED (six weeks before it is due).
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{6}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 6]{Session 6: Ensembles --- and your term project}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Sat 31.10.2026]{Sat 31.10.2026, 10:00 --- Campus Krems}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Ensembles:} why many weak models beat one strong one.
+          \hfill{\small$\sim$35\,min}
+    \item \textbf{Feature importance} --- and why it lies to you.
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{The term project} is announced. Six weeks of warning.
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{Finish A3} in the lab + debrief. \hfill{\small$\sim$60\,min}
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The idea: a crowd of mediocre models}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item One deep tree memorises. \textbf{Many shallow trees, averaged}, do not.
+    \item Each tree sees a different random slice of rows and columns.
+    \item Each is mediocre alone; their mistakes point in different directions.
+    \item Average them and the mistakes cancel. The signal does not.
+    \item \good{This is usually the best model you will build in this course.}
+  \end{itemize}
+  \dictref{ensemble, bagging}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three ways to build the crowd}
+  \renewcommand{\arraystretch}{1.3}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Method} & \textbf{How} & \textbf{Watch out for} \\
+    \midrule
+    \textbf{Bagging} & many models on random slices, averaged & little; the safe default \\
+    \textbf{Boosting} & each model fixes the last one's errors & \bad{overfits if you let it run} \\
+    \textbf{Stacking} & a model that combines the models & \bad{leakage through the blender} \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    A \textbf{random forest} is bagging plus random feature choices.
+  \end{center}
+  \dictref{boosting, random forest}{boosting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{random forest: val 0.67 \quad baseline 0.61 \quad best single model 0.64}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large Six points over the baseline. \textbf{Is the forest worth it?}\\[0.6em]
+    {\small Worth it \emph{for whom}, and for which decision?}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Feature importance: the number everyone quotes}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The forest reports how much each feature helped it split.
+    \item It reads like an explanation: \emph{``humidity matters most''}.
+    \item It is \textbf{not} an explanation. It is a description of \emph{this} forest.
+    \item It cannot tell a real cause from a leak or a coincidence.
+    \item \bad{An LLM will hand it to you as if it were insight.}
+  \end{itemize}
+  \dictref{feature importance}{featureimportance}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The audit: remove the suspect and re-fit}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Take the feature the forest calls most important.
+    \item Ask: \emph{could I know this value before the day happened?}
+    \item \textbf{Drop it. Re-fit. Re-score.}
+    \item Score collapses $\rightarrow$ the model leaned on one thing. Was it fair?
+    \item Score barely moves $\rightarrow$ the ``importance'' meant less than it looked.
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small Three lines of code. It is the whole audit, and it is worth points.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Why this matters beyond the forest}
+  \begin{block}{}
+    \centering
+    \large A number that \emph{sounds like} an explanation\\[0.4em]
+    is the most dangerous output a model produces.
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    {\small You will quote one of these to a winegrower in six weeks.
+    Make sure it survives the audit first.}
+  \end{center}
+\end{frame}
+
+% ================================================================
+% THE TERM PROJECT
+% ================================================================
+\begin{frame}[c]{Your term project}
+  \begin{center}
+    {\LARGE\bfseries When should the harvest start?}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    Predict the harvest-start day for a Wachau winegrower,\\[0.3em]
+    from weather observed up to \textbf{31 July}.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The core task --- the same for everyone}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Predict:} the day of year the harvest starts, at Krems.
+    \item \textbf{From:} station-46 weather up to a \textbf{31 July cutoff}. Nothing later.
+    \item \textbf{Train with} squared error --- the loss your S3 loop minimises.
+    \item \textbf{Judge with} \textbf{MAE in days}: ``typically $x$ days off''.
+    \item \textbf{Beat:} the climatological mean start date. State it first.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Make it yours: the P10 plan, ten lines, due Fri 04.12}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Label tier:} GDD proxy, the real Lese week, or the legal KMW date.
+    \item \textbf{Variety and site}, if you use the Klosterneuburg ripeness data.
+    \item \textbf{One second question} from the menu on the next slide.
+    \item \textbf{A named stakeholder} --- a real winegrower, or a named invented one.
+    \item \textbf{The trap you expect to fight.} I reply go / adjust before S9.
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{center}\small Not graded. Its job is to stop you choosing in December.\end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The second question --- pick exactly one}
+  \renewcommand{\arraystretch}{1.25}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    \textbf{(i)} wet harvest window? & rain at picking = rot; reuses your wet/dry machinery \\
+    \textbf{(ii)} the warming shift & train on 1936--1990, test on 2000+ \\
+    \textbf{(iii)} ripeness transfer & does an Austrian model survive on Mosel or New York? \\
+    \textbf{(iv)} groundwater (eHYD) & Wachau irrigation and drought \\
+    \textbf{(v)} asymmetric loss & re-judge the finished model when late costs more \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \centering\small (ii) rehearses in S8. (v) rehearses in S9. Neither needs new data.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{You already have most of it}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Reuse your own A1--A3 pipeline.} Swap the target builder in.
+    \item The split discipline, the stated baseline, the metric argument: unchanged.
+    \item The leakage checklist from S2 applies directly --- and it will bite.
+    \item Same size as every other assignment: one $\sim$2--3\,h deliverable.
+    \item Everyone shares the task, so S11 presentations are comparable.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The built-in trap, told to you now}
+  \begin{center}
+    \leakpipeline{any weather after 31 July}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    {\small The GDD label is computed from the same station's temperatures.\\
+    So a single post-cutoff feature hands the model its own answer.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Finish A3 --- due Thu 19.11, 23:59}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Add an \textbf{ensemble} to your tree, SVM and net. One comparison table.
+    \item Run the \textbf{feature-importance audit}: drop the top feature, re-fit, report.
+    \item Say whether the ensemble earned its extra complexity.
+    \item The why-trail answers the same four questions as always.
+    \item \textbf{And start thinking about your P10 variant.} Due Fri 04.12.
+  \end{itemize}
+  \assignment{A3}{Thu 19.11}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You can explain why averaging many weak models works.
+    \item You never quote a feature importance without dropping it first.
+    \item You know what your term project is, and you have six weeks.
+    \item \textbf{Next, Fri 20.11 online:} no labels at all --- and a photograph.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

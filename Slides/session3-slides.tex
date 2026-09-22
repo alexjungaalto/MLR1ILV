@@ -1,0 +1,242 @@
+% MLR1ILV -- Session 3 slides (Thu 01.10.2026 16:30, Campus) -- Linear models + hand-built GD
+% Student-facing, ENGLISH. Compile: pdflatex session3-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-20).
+% NOTE: this is the ONE deliberate low-level dive (WS2025 student request, feedback item).
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{3}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 3]{Session 3: Your first model --- and the optimizer under the hood}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Thu 01.10.2026]{Thu 01.10.2026, 16:30 --- Campus Krems}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{A first classifier:} wet or dry, from yesterday's weather.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{The baseline:} the number your model must beat.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{The confusion matrix:} what accuracy hides.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{Under the hood:} we derive and hand-build gradient descent.
+          \hfill{\small$\sim$50\,min}
+    \item \textbf{Start A2} + debrief. \hfill{\small$\sim$45\,min}
+  \end{enumerate}
+  \note{The GD block is the one deliberate deep dive, asked for by last year's cohort.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are}
+  \begin{center}
+    \pipeline{fit}
+  \end{center}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item The table is honest (A1) and the split is by time. Now we build.
+    \item \textbf{FIT} is a plain rectangle: no magic, just knobs being turned.
+    \item By the end of today you will have turned them \emph{by hand}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Logistic regression, in one sentence}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Give each feature a \textbf{weight}: humidity counts this much, pressure that much.
+    \item Add them up. One number per day.
+    \item Squash that number into the range $0$ to $1$: call it a probability.
+    \item Above $0.5$ say \emph{wet}, below say \emph{dry}.
+    \item Fitting = \textbf{finding the weights}. That is the whole model.
+  \end{itemize}
+  \dictref{logistic regression, classification}{logreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{wet/dry accuracy on unseen years: 0.64}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large Is 64\% good?\\[0.6em]
+    {\small Write down yes or no \emph{now}. We settle it on the next slide.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The baseline: what a lazy answer already scores}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Krems is dry: \textbf{552\,mm} a year, about \textbf{140 wet days}.
+    \item So on 61\% of days it simply does not rain.
+    \item The model \texttt{always predict dry} therefore scores \textbf{61.0\%}.
+    \item It has no features, no fitting, and no idea what weather is.
+    \item \bad{Your 64\% model beats that by 3.3 points.} Is that worth anything?
+  \end{itemize}
+  \dictref{baseline}{baseline}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The rule for the rest of the course}
+  \begin{block}{}
+    \centering
+    \large A score is meaningless until you say \textbf{what it beats}.\\[0.6em]
+    State the baseline \emph{before} you report the number. Every time.
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    {\small This is worth points in every single assignment rubric.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The confusion matrix: four numbers, not one}
+  \renewcommand{\arraystretch}{1.4}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}l|cc@{}}
+     & \textbf{predicted dry} & \textbf{predicted wet} \\
+    \midrule
+    \textbf{actually dry} & 1409 & 372 \\
+    \textbf{actually wet} & 672  & 469 \\
+  \end{tabular}\\[0.4em]
+  {\scriptsize Real numbers: station 46, trained pre-2018, tested on 2{,}922 later days.}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Accuracy $= (1409+469)/2922 = 0.643$, against a baseline of $0.610$.
+    \item Of 1141 genuinely wet days it caught \bad{469} --- recall 41\%.
+    \item For a winegrower deciding whether to pick, is that good enough?
+  \end{itemize}
+  \dictref{confusion matrix, accuracy}{cm}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Pick the metric that matches the decision}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Accuracy:} share of days called right. Lies when classes are uneven.
+    \item \textbf{Recall on wet days:} of the wet days, how many did we catch? (41\%)
+    \item \textbf{Precision on wet days:} when we cried rain, was it right? (56\%)
+    \item Which one matters depends on \emph{what the mistake costs someone}.
+    \item Report the confusion matrix. Then argue for your metric.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% THE ONE DEEP DIVE -- GRADIENT DESCENT BY HAND
+% ================================================================
+\begin{frame}[c]{Now we open the box}
+  \begin{center}
+    {\LARGE\emph{What does \texttt{.fit()} actually do?}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small The one place this course goes deliberately low-level.\\
+    You asked for it --- last year's cohort, in writing.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Fitting is walking downhill}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Every choice of weights has a \textbf{total loss} on the training data.
+    \item Picture that as a landscape: weights on the floor, loss as height.
+    \item Fitting = finding the \textbf{lowest point} of that landscape.
+    \item You cannot see the whole landscape. You can feel the \emph{slope} underfoot.
+    \item So: step downhill, again and again. That is gradient descent.
+  \end{itemize}
+  \dictref{gradient descent}{gd}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The whole algorithm, in four lines}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item Start anywhere. Say, all weights zero.
+    \item Compute the \textbf{gradient}: which way is uphill, and how steeply.
+    \item Take a small step the other way. How small: the \textbf{learning rate}.
+    \item Repeat until the steps stop changing anything.
+  \end{enumerate}
+  \vspace{0.8em}
+  \centering\small $w \leftarrow w - \eta \, \nabla L(w)$ \quad --- that is the same four lines.
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{We write it ourselves --- no scikit-learn}
+  \begin{editorbox}{gd\_by\_hand.py}
+\begin{lstlisting}[style=editor]
+w = np.zeros(X.shape[1])
+for step in range(2000):
+    p    = 1 / (1 + np.exp(-X @ w))   # what we currently believe
+    grad = X.T @ (p - y) / len(y)     # which way is uphill
+    w   -= 0.1 * grad                 # step downhill
+    if step % 200 == 0:
+        print(step, loss(X, y, w))
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.4em}
+  \centering\small Six lines. This is what \texttt{.fit()} has been doing all along.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Now break it on purpose}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Set the learning rate to \texttt{10}. Watch the loss explode.
+    \item Set it to \texttt{0.0001}. Watch it crawl and never arrive.
+    \item Remove the scaling. Watch one big-valued feature dominate every step.
+    \item \textbf{This is why the scaler was in the pipeline in S2.}
+    \item Now you can read an optimizer the LLM hands you, and say what it will do.
+  \end{itemize}
+  \dictref{stochastic gradient descent}{stochGD}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Remember this shape --- we come back to it twice}
+  \begin{block}{}
+    \centering
+    \large Here the loss is \textbf{convex}: one valley, and downhill always
+    finds its bottom.
+  \end{block}
+  \vspace{1em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textbf{S5:} deep nets keep this algorithm, but lose the single valley.
+    \item \textbf{S5:} decision trees throw the algorithm away entirely.
+    \item \textbf{S9:} we remove the loss itself and learn from a reward.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A2 --- due Tue 20.10, 23:59}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Steer the LLM to a wet/dry classifier on your A1 table and split.
+    \item \textbf{State the baseline first}, then report whether you beat it.
+    \item Print the confusion matrix and argue which metric fits the decision.
+    \item Run the hand-built GD loop; say what one change to $\eta$ does.
+    \item In S4 you will add the seeded-bug hunt. Then A2 is done.
+  \end{enumerate}
+  \assignment{A2}{Tue 20.10}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You never report a score again without naming its baseline.
+    \item You can read a confusion matrix out loud.
+    \item You have written the optimizer yourself, and broken it on purpose.
+    \item \textbf{Next, Fri 09.10 online:} the LLM hands you code that cheats.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,443 @@
+% MLR1ILV -- Machine Learning 1 -- Student-facing course intro slides (WS26/27)
+% Compile: pdflatex course-intro-slides.tex
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usetheme{Madrid}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{booktabs}
+\usepackage{xcolor}
+
+\definecolor{wine}{RGB}{114,47,55}
+\definecolor{leaf}{RGB}{60,110,60}
+\newcommand{\good}[1]{{\color{leaf}\textbf{#1}}}
+\newcommand{\bad}[1]{{\color{wine}\textbf{#1}}}
+\newcommand{\loopstep}[1]{\textsc{#1}}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle{WS26/27 --- How this course works (and why)}
+\author{Alexander Jung}
+\institute{IMC Krems --- 1.\ RAI MA BB}
+\date{}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Imagine you are a winegrower in Krems}
+  \begin{center}
+    {\LARGE\bfseries When should you start this year's harvest (Lese)?}
+  \end{center}
+  \vspace{1em}
+  \begin{itemize}
+    \item Picking crews and machines must be booked \textbf{weeks in advance}.
+    \item Harvest \bad{too early} $\rightarrow$ unripe grapes, thin wine.
+    \item Harvest \bad{too late} $\rightarrow$ rot, and rain dilutes the must.
+    \item Every year is different: in hot 2018 the Lese started in
+          \textbf{week 36}; in cool 2020 it was \textbf{week 40} --- a full month apart.
+  \end{itemize}
+  \vspace{1em}
+  \emph{You have 90 years of daily weather data for Krems. Can you predict the right week ---
+  in July, when the bookings must be made?}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Easy --- just ask an AI?}
+  Ask an LLM to build the model. It will, in about 30 seconds:
+  \vspace{0.5em}
+  \begin{block}{The LLM, confidently}
+    ``I trained a model on your weather data.
+    It predicts the harvest week with \textbf{99\% accuracy}. Here is the code.''
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    {\Large Would you book your picking crew based on this?}
+  \end{center}
+  \vspace{1em}
+  \begin{itemize}
+    \item That 99\% is (almost certainly) \bad{a lie} --- but a subtle one.
+    \item Finding out \emph{why} it is a lie, fixing it, and knowing when the fixed model
+          can be trusted --- \good{that} is what this course teaches.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The one idea this course rests on}
+  \begin{itemize}
+    \item \textbf{Building} an ML model is now cheap --- an LLM writes the scikit-learn
+          code in seconds.
+    \item \textbf{Judging} a model is the scarce skill: is the score honest? did data leak?
+          does it beat a sane baseline? would it survive the real world?
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{block}{The loop you will run in every single session}
+    \centering
+    \loopstep{specify} $\rightarrow$ \loopstep{generate} $\rightarrow$
+    \loopstep{inspect} $\rightarrow$ \loopstep{find the flaw} $\rightarrow$
+    \loopstep{correct} $\rightarrow$ \loopstep{re-verify}
+  \end{block}
+  \vspace{0.8em}
+  A model is a \emph{claim about the world}. Your job: tell whether the claim survives
+  contact with reality. Using AI is \good{expected} here --- being fooled by it is not.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Your term project (required, for everyone)}
+  \begin{block}{The task}
+    Predict the \textbf{optimal harvest-start week} at Krems, using only weather observed
+    \textbf{up to 31 July} --- a genuine weeks-ahead forecast for a named Wachau winegrower.
+  \end{block}
+  \vspace{0.6em}
+  Your model must survive four checks:
+  \begin{enumerate}
+    \item \textbf{No leakage} --- no information from after the July cutoff.
+    \item \textbf{Beats a sane baseline} --- the long-term \emph{mean} harvest week
+          (harder to beat than you think!).
+    \item \textbf{Honest metric} --- ``how many days off?'', not a vanity accuracy.
+    \item \textbf{Stakeholder verdict} --- \emph{would you hand this to the winegrower,
+          and where does it break first?}
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The data is real}
+  \begin{columns}[t]
+    \column{0.5\textwidth}
+    \textbf{Weather (features)}
+    \begin{itemize}
+      \item GeoSphere Austria, station 46 (Krems) --- daily since \textbf{1936}
+      \item temperature, precipitation, humidity, wind, pressure, radiation, snow
+      \item open data, no API key
+    \end{itemize}
+    \column{0.5\textwidth}
+    \textbf{Grapes (labels)}
+    \begin{itemize}
+      \item HBLA Klosterneuburg \emph{Reifeverlauf}: weekly ripeness
+            ($^{\circ}$KMW, acidity, pH) per vineyard plot, 2014--2026
+      \item including the \textbf{actual harvest week} per plot and year
+      \item 21 grape varieties --- Gr\"uner Veltliner included, of course
+    \end{itemize}
+  \end{columns}
+  \vspace{1em}
+  \centering
+  \emph{You can check this data against lived reality: it does not rain $-12$\,mm,
+  and 2002 really did flood the Danube.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What does ``optimal harvest date'' even mean? Three labels --- you choose}
+  \begin{columns}[t]
+    \column{0.32\textwidth}
+    \begin{block}{\small (a) Physiological}
+      \small ``Ripe'' = the day summed warmth (above $10^{\circ}$C, from 1 April)
+      crosses a calibrated threshold.
+      \begin{itemize}\small
+        \item \good{$\sim$90 yearly labels}
+        \item \bad{Trap:} label \emph{computed from} the temperatures you use as
+              features --- easy to leak
+      \end{itemize}
+    \end{block}
+    \column{0.32\textwidth}
+    \begin{block}{\small (b1) Behavioral}
+      \small ``Optimal'' = what winegrowers \emph{actually did}: the real Lese weeks
+      from the Klosterneuburg plots.
+      \begin{itemize}\small
+        \item \good{real ground truth}
+        \item \bad{only $\sim$12 seasons} --- what can you honestly claim from 12
+              data points?
+      \end{itemize}
+    \end{block}
+    \column{0.32\textwidth}
+    \begin{block}{\small (b2) Quality-anchored}
+      \small ``Optimal'' = first week the must weight supports a \textbf{legal quality
+      class}: $17^{\circ}$KMW = Kabinett, $19^{\circ}$ = Sp\"atlese (Weingesetz).
+      \begin{itemize}\small
+        \item \good{real economic meaning}
+        \item \bad{quality only} --- says nothing about rot risk
+      \end{itemize}
+    \end{block}
+  \end{columns}
+  \vspace{0.6em}
+  \centering
+  None of these \emph{is} the truth --- they are three defensible proxies.
+  The strongest projects use two and ask: \emph{do they agree?}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{And what should ``wrong by 5 days'' cost? The loss is a value judgment}
+  We \emph{judge} your model by an honest, symmetric metric: \textbf{how many days off,
+  on average}. But ask the winegrower:
+  \vspace{0.5em}
+  \begin{itemize}
+    \item \textbf{5 days too early:} grapes at $17^{\circ}$ instead of $19^{\circ}$ ---
+          you make a \bad{Kabinett instead of a Sp\"atlese}. Painful, bounded.
+    \item \textbf{5 days too late:} the rain came, \bad{rot in the rows}. Potentially
+          catastrophic.
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{block}{The punchline (we make it precise in Session 9)}
+    The same model under an \emph{asymmetric} loss gives a different best decision:
+    not the average week, but an \textbf{early} one --- ``when in doubt, book the crew
+    early.'' \emph{Choosing the loss function is choosing whose risk matters.}
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Make it yours: the project plan (P10)}
+  A \textbf{10-line plan}, pushed to your repo by \textbf{Thu 04.12} ($\leq$30 min):
+  \begin{enumerate}
+    \item your \textbf{label tier}: (a) physiological / (b1) behavioral /
+          (b2) quality-anchored --- one or two
+    \item your \textbf{variety and site(s)} (if using the real labels)
+    \item \textbf{one second question}:
+      \begin{itemize}
+        \item[(i)] will the \textbf{harvest window} (mid-Sep--mid-Oct) be \emph{wet}?
+                   (rain at picking = rot risk)
+        \item[(ii)] \textbf{warming shift}: train on 1936--1990, test on 2000+ ---
+                    did the model learn ripening, or memorise a cooler climate?
+        \item[(iii)] \textbf{transfer}: does your Austrian model survive on
+                     Mosel-Luxembourg or Finger-Lakes (NY) data?
+        \item[(iv)] \textbf{ground water}: the Wachau irrigation/drought extension
+        \item[(v)] \textbf{asymmetric loss}: re-judge your model when late errors cost
+                   more --- watch the best answer move earlier
+      \end{itemize}
+    \item the \textbf{named stakeholder} + the \textbf{trap you expect} to fight
+  \end{enumerate}
+  \vspace{0.4em}
+  I reply \emph{go / adjust} before S9. No grade on the plan --- it just makes sure you
+  start S10 \textbf{building}, not choosing.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{You will not face this cold: M1--M9 build your pipeline}
+  Every session ends with one small deliverable (\textbf{2--3 hours}). Together they
+  \emph{are} your term project, built piece by piece:
+  \vspace{0.5em}
+  \footnotesize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{M1--M2} & clean data, honest train/test split & \emph{the foundation} \\
+    \textbf{M3} & first classifier + hand-built gradient descent & \emph{beat a baseline} \\
+    \textbf{M4} & find \& fix a seeded leakage bug in AI code & \emph{the 99\% lie} \\
+    \textbf{M5--M6} & neural nets, trees, random forests & \emph{non-linear models} \\
+    \textbf{M7} & clustering, PCA, self-supervised features & \emph{learning without labels} \\
+    \textbf{M8} & train on Krems, test on Finland & \emph{does it survive elsewhere?} \\
+    \textbf{M9} & learning from reward only (RL) & \emph{when no one tells you the answer} \\
+    \textbf{M10} & \textbf{the harvest project} & \emph{swap in the new target --- done} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.8em}
+
+  \normalsize
+  By S10 the harvest project is mostly a \good{re-assembly of parts you already
+  verified}.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How every session runs}
+  \begin{enumerate}
+    \item \textbf{I do} (20--30 min): I steer an LLM live to build a model on Krems
+          weather --- and we catch a planted flaw together.
+          \emph{``The LLM says 99\% --- predict whether that's real. Now let's check.''}
+    \item \textbf{We do} (20--30 min): \emph{you} dictate the prompts and --- more
+          importantly --- the checks. \emph{``How would we know this model is cheating?''}
+    \item \textbf{You do} (the bulk): you run the loop on your own deliverable;
+          I circulate.
+    \item \textbf{Debrief} (10--15 min): one or two of you show \emph{where the model
+          fooled you and how you caught it} --- the best moment of every session.
+  \end{enumerate}
+  \vspace{0.6em}
+  \begin{itemize}
+    \item Intuition first, math only as needed to inspect the answer.
+          Full derivations: clearly-marked appendix slides for home.
+    \item Online check-ins: consolidation and live-debugging only --- no new heavy content.
+    \item Each session ships a \textbf{1-page recap sheet} + runnable \texttt{.py} demos.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The schedule at a glance}
+  \footnotesize
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{\#} & \textbf{Date} & \textbf{Where} & \textbf{Topic} \\
+    \midrule
+    S1  & Wed 30.09 & Campus  & Data, Model \& Loss --- and the harvest question \\
+    S2  & Thu 01.10 & Campus  & Training \& Validation --- the split \\
+    S3  & Thu 01.10 & Campus  & Linear models + gradient descent by hand \\
+    S4  & Fri 09.10 & Virtual & Regularization + \emph{find the seeded leak} \\
+    S5  & Wed 21.10 & Virtual & Deep nets \& decision trees \\
+    S6  & Sat 31.10 & Campus  & Ensembles --- \textbf{term project announced} \\
+    S7  & Fri 20.11 & Virtual & Unsupervised + self-supervised learning \\
+    S8  & Sat 21.11 & Campus  & Distribution shift: Krems $\rightarrow$ Finland \\
+    S9  & Sat 05.12 & Campus  & Reinforcement learning --- reward, not labels \\
+    S10 & Fri 11.12 & Virtual & \textbf{Term project working block} \\
+    S11 & Sat 19.12 & Campus  & Project presentations + review \\
+    --- & Sat 16.01 & Campus  & Final exam \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+
+  \normalsize
+  \emph{Final dates and all deadlines live in your diary repo's README --- that page is
+  the single source of truth.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Your GitHub learning diary = your portfolio = your grade}
+  \begin{itemize}
+    \item You get a \textbf{private GitHub repository}: one short \texttt{.md} entry per
+          deliverable (M1--M10) + your runnable code in \texttt{src/}.
+    \item \textbf{Commit as you work.} The history shows your process:
+          \emph{got 99\% $\rightarrow$ found the leak $\rightarrow$ fixed it
+          $\rightarrow$ re-ran.}
+          A single midnight-before-deadline commit tells a different story.
+    \item Deadline rhythm: each deliverable is \textbf{started in its session} and pushed
+          by \textbf{23:59 the day before the next session}.
+    \item After each deadline you get the \textbf{reference solution} --- learn from the
+          gap, then move on.
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{block}{Workload promise}
+    One deliverable per session, each capped at \textbf{$\sim$2--3 hours}. The code is
+    LLM-cheap on purpose --- your effort goes into the \emph{verification}, not volume.
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How you are graded: judgment, not typing}
+  \footnotesize
+  \begin{tabular}{@{}p{5.2cm}cp{6.2cm}@{}}
+    \toprule
+    \textbf{Part} & \textbf{Weight} & \textbf{Why} \\
+    \midrule
+    \textbf{The artifact} --- model runs, produces a result & $\sim$25\% &
+      deliberately low: the LLM \emph{can} do this \\
+    \textbf{The why-trail} --- what went wrong, how you caught it, why the final model
+      is trustworthy & $\sim$45\% &
+      \textbf{the core skill} --- it is \emph{your} verification story; a fresh prompt
+      cannot fake it \\
+    \textbf{Predict / trace + critique} --- hand-predict a metric; diagnose a flaw in
+      unseen AI code (quizzes \& exam) & $\sim$30\% &
+      you must genuinely understand leakage \& metrics \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.6em}
+
+  \normalsize
+  \begin{itemize}
+    \item Weights are confirmed in the diary README before the course starts.
+    \item \textbf{Oral checkpoints} (5 min, ``explain your own why-trail'') keep it honest
+          --- that is what lets us \good{welcome} AI use instead of banning it.
+    \item S11 group critique of each other's projects is \textbf{formative only} ---
+          nobody's grade depends on a peer.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What a why-trail looks like (3 minutes of writing, not a report)}
+  \begin{exampleblock}{From a (fictional) M3 entry}
+    \small
+    \emph{Prompted the LLM for a wet/dry classifier --- it reported \textbf{96\%
+    accuracy}. Suspicious: Krems is dry $\sim$2 days in 3, so ``always predict dry''
+    already gets $\sim$65\%. Inspected the features: \texttt{rr} (the rainfall we are
+    predicting!) was still in the feature list --- leakage. Removed it, re-ran: 71\%.
+    That honestly beats the 65\% baseline. Confusion matrix shows most errors are
+    drizzle days. I would trust this for ``do I water the garden'', not for flood
+    warnings.}
+  \end{exampleblock}
+  \vspace{0.6em}
+  That paragraph is worth more than 200 lines of generated code:
+  \begin{itemize}
+    \item it names the \textbf{flaw}, the \textbf{check}, the \textbf{fix}, and the
+          \textbf{limit of trust};
+    \item and you can defend it out loud in five minutes.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Tools: boring on purpose}
+  \begin{itemize}
+    \item \textbf{Python in plain \texttt{.py} files} --- not notebooks. Notebooks hide
+          execution order, and hidden state is exactly where leakage hides. A course
+          about catching contamination cannot run on a medium that hides run-order.
+    \item \textbf{\texttt{uv}} runs everything with one command, same on
+          Windows/macOS/Linux: \texttt{uv run main.py}. Editor: \textbf{VS Code}.
+    \item Setup stalls $>$15 min? \textbf{Colab fallback} --- nobody is blocked by an
+          install; we fix it at the next check-in.
+    \item \textbf{Two platforms only}: your GitHub diary (all dates, all specs, all work)
+          + one announcement channel. That's it.
+  \end{itemize}
+  \vspace{0.5em}
+  \begin{block}{Before the first session (Challenge Zero, $\sim$30 min)}
+    Install \texttt{uv} + VS Code $\cdot$ send me your \textbf{GitHub username} $\cdot$
+    accept the repo invite $\cdot$ clone it $\cdot$ \texttt{uv run src/hello.py}
+  \end{block}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Reading: one dictionary, one book}
+  \begin{itemize}
+    \item \textbf{Core reference:} \emph{Dictionary of Applied Machine Learning}
+          (\texttt{dictionaryofml.org}) --- every session lists exactly the entries it
+          uses, and the slides use the \emph{same} notation. If a symbol confuses you,
+          the dictionary is where you look it up.
+    \item \textbf{Companion:} A.\ Jung, \emph{Machine Learning: The Basics}
+          (Springer, 2022) --- for the full story behind the entries.
+    \item \textbf{Per session:} a 1-page recap sheet + runnable demos, so home review =
+          re-run the code.
+  \end{itemize}
+  \vspace{0.8em}
+  \centering
+  \emph{No hunting through three textbooks: dictionary entries $\leftrightarrow$ slides
+  $\leftrightarrow$ code all speak one language.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Your semester in one slide}
+  \begin{enumerate}
+    \item \textbf{Before term:} Challenge Zero ($\sim$30 min setup).
+    \item \textbf{10 sessions:} attend, run the loop, start the deliverable in class.
+    \item \textbf{10 pushes:} M$i$ to your diary by 23:59 before the next session.
+    \item \textbf{04.12:} push your 10-line project plan (P10).
+    \item \textbf{S10 (11.12):} build your harvest model in the working block.
+    \item \textbf{18.12:} push the term project.
+    \item \textbf{S11 (19.12):} present your why-trail (5 min) --- this is your oral
+          checkpoint.
+    \item \textbf{16.01:} exam --- predict/trace + critique one unseen piece of AI code.
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Back to the vineyard}
+  \begin{center}
+    {\Large\bfseries When should you start this year's harvest?}
+  \end{center}
+  \vspace{0.8em}
+  In December you will answer with:
+  \begin{itemize}
+    \item a model \textbf{you} steered an AI into building,
+    \item evidence it \good{does not cheat} (no leakage past 31 July),
+    \item proof it \good{beats} the obvious guess (the long-term mean week),
+    \item an honest statement of \good{how many days off} it typically is,
+    \item and a verdict you can defend to a real winegrower:
+          \emph{``use it for this --- not for that.''}
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    That skill --- \textbf{verify \& steer} --- transfers to every model an AI will
+    ever build for you. The grapes are just where we practice.\\[0.6em]
+    \emph{See you at S1 --- bring a laptop.}
+  \end{center}
+\end{frame}
+
+\end{document}

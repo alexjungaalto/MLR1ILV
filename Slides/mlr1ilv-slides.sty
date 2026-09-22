@@ -1,0 +1,215 @@
+% mlr1ilv-slides.sty -- shared look for all MLR1ILV session decks.
+% Same Vandenberghe-style look as the ETP1ILV Python decks (etp1ilv-slides.sty):
+% white background, Helvetica (TeX Gyre Heros), centred bold frame title,
+% plain black round bullets, no bars/boxes/colour themes, footer = lecture name
+% left and "lecture.page" right in small type.
+% Decks set \lecturenum{N} and \subtitle[Session N]{...} for the footer.
+% DIFFERENCE from the Python deck style: English (not German), and the shared
+% picture is the PIPELINE STRIP (below), not the memory-cell model.
+\ProvidesPackage{mlr1ilv-slides}[2026/09/20 MLR1ILV slide style]
+
+\usetheme{default}
+\usecolortheme{dove}
+\setbeamertemplate{navigation symbols}{}
+
+\RequirePackage[utf8]{inputenc}
+\RequirePackage[T1]{fontenc}
+\RequirePackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\RequirePackage[english]{babel}
+\RequirePackage{booktabs}
+\RequirePackage{array}
+\RequirePackage{xcolor}
+\RequirePackage{listings}
+\RequirePackage{upquote}% straight ' and " in code, so copied code runs
+\RequirePackage{tikz}
+\usetikzlibrary{positioning,shapes.geometric,shapes.symbols,arrows.meta,fit,backgrounds}
+\RequirePackage{tcolorbox}
+\tcbuselibrary{skins}
+
+% ---- colours: black text, one blue accent, two muted semantic tones
+\setbeamercolor{normal text}{fg=black,bg=white}
+\setbeamercolor{structure}{fg=black}
+\setbeamercolor{frametitle}{fg=black,bg=white}
+\setbeamercolor{title}{fg=black}
+\setbeamercolor{subtitle}{fg=black}
+\setbeamercolor{block title}{fg=black,bg=white}
+\setbeamercolor{block body}{fg=black,bg=white}
+\setbeamercolor{footline}{fg=black}
+\definecolor{wine}{RGB}{140,30,30}
+\definecolor{leaf}{RGB}{0,100,70}
+\definecolor{accent}{RGB}{0,0,200}
+\definecolor{termfg}{RGB}{0,0,0}
+\newcommand{\good}[1]{{\color{leaf}\textbf{#1}}}
+\newcommand{\bad}[1]{{\color{wine}\textbf{#1}}}
+\newcommand{\loopstep}[1]{\textsc{#1}}
+
+% ---- fonts
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{title}{series=\bfseries,size=\Large}
+\setbeamerfont{subtitle}{series=\mdseries,size=\large}
+\setbeamerfont{block title}{series=\bfseries,size=\normalsize}
+\setbeamerfont{footnote}{size=\scriptsize}
+\setbeamerfont{footline}{size=\scriptsize}
+
+% ---- frame title: centred, bold, no bar
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}\centering\usebeamerfont{frametitle}\insertframetitle\par\vspace{0.3em}}
+
+% ---- bullets: plain black dots; enumerate: plain numbers
+\setbeamertemplate{itemize items}{\textbullet}
+\setbeamertemplate{itemize subitem}{--}
+\setbeamertemplate{enumerate items}[default]
+\setbeamertemplate{blocks}[default]
+\setlength{\leftmargini}{1.6em}
+
+% ---- footer: lecture name left, lecture.page right
+\newcommand{\lecturenum}[1]{\def\mlr@lecturenum{#1}}
+\lecturenum{0}
+\setbeamertemplate{footline}{%
+  \vspace{0.25cm}\hspace{0.9cm}{\usebeamerfont{footline}\insertshortsubtitle}\hfill
+  {\usebeamerfont{footline}\mlr@lecturenum.\insertframenumber}\hspace{0.9cm}\vspace{0.35cm}}
+
+% ---- title page: author top-left, course top-right, centred title block
+\setbeamertemplate{title page}{%
+  \vbox to 0.92\textheight{%
+    {\scriptsize\insertauthor\hfill\insertinstitute\ --- \insertdate\par}
+    \vfill
+    \begin{center}
+      {\usebeamerfont{title}\inserttitle\par}
+      \vspace{0.8em}
+      {\usebeamerfont{subtitle}\insertsubtitle\par}
+    \end{center}
+    \vfill\vfill}}
+
+% ---- code
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{accent}\bfseries,
+  commentstyle=\color{gray},
+  stringstyle=\color{wine},
+  showstringspaces=false,
+  columns=fullflexible,
+  aboveskip=2pt, belowskip=2pt,
+}
+\lstdefinestyle{editor}{
+  language=Python,
+  numbers=left, numberstyle=\scriptsize\color{gray}, numbersep=6pt,
+  xleftmargin=1.6em,
+}
+\lstdefinestyle{term}{
+  language={},
+  basicstyle=\ttfamily\small\color{termfg},
+  keywordstyle=\color{termfg}, commentstyle=\color{termfg},
+  stringstyle=\color{termfg}, identifierstyle=\color{termfg},
+  numbers=none,
+}
+
+% ---- "window" boxes: thin grey rule, square corners, white inside, small caption
+\newtcolorbox{editorbox}[1]{enhanced, colback=white, colframe=black!45,
+  boxrule=0.5pt, arc=0pt, left=2mm, right=2mm, top=1.2mm, bottom=1mm,
+  title={\ttfamily\scriptsize #1}, colbacktitle=white, coltitle=black!70,
+  attach boxed title to top left={yshift=-1.6mm, xshift=3mm},
+  boxed title style={colframe=white, boxrule=0pt, arc=0pt,
+    left=1mm, right=1mm, top=0.2mm, bottom=0.2mm}}
+\newtcolorbox{termbox}{enhanced, colback=white, colframe=black!45,
+  boxrule=0.5pt, arc=0pt, left=2mm, right=2mm, top=1.2mm, bottom=1mm,
+  title={\ttfamily\scriptsize Terminal}, colbacktitle=white, coltitle=black!70,
+  attach boxed title to top left={yshift=-1.6mm, xshift=3mm},
+  boxed title style={colframe=white, boxrule=0pt, arc=0pt,
+    left=1mm, right=1mm, top=0.2mm, bottom=0.2mm}}
+
+% ---- \dictref{term}{key}: pointer to the authoritative source.
+% Slides are the main resource; the Dictionary of Applied Machine Learning settles
+% what a term exactly means. One \dictref per concept slide, always the same one-line form.
+% This is the mechanism that fixes WS2025 feedback F5 (book <-> slides mapping).
+\newcommand{\dictref}[2]{%
+  \par\vspace{0.25em}{\scriptsize\color{black!60}Look it up:
+  \href{https://dictionaryofml.org/\#2}{dictionaryofml.org, \emph{#1}}}\par}
+
+% ---- \assignment{An}: the one identical line on every assignment slide
+\newcommand{\assignment}[2]{%
+  \par\vspace{0.3em}{\small\textbf{#1} (${\sim}2$--3h, due #2): start it here, finish it at
+  home. Save the \texttt{.py} \emph{and} the why-trail in your Teams folder.}\par}
+
+% ---- the verify loop (used on every deck, always the same six words)
+\newcommand{\verifyloop}{{\small
+  \textsc{specify} $\rightarrow$ \textsc{generate} $\rightarrow$ \textsc{inspect}
+  $\rightarrow$ \textsc{find the flaw} $\rightarrow$ \textsc{correct} $\rightarrow$
+  \textsc{re-verify}}}
+
+% =================================================================
+% THE ONE PICTURE: the pipeline strip.
+% Every deck draws the SAME five stages in the SAME order; a session highlights
+% the stage it is about. Shapes are fixed and never re-styled ad hoc:
+%   DATA    = cylinder      (it is stored)
+%   SPLIT   = diamond       (it is a decision, and it is where leakage enters)
+%   FIT     = rectangle     (the model is built here)
+%   PREDICT = rectangle, rounded  (the model is used here)
+%   JUDGE   = ellipse       (the claim -- the only stage that can lie)
+% Use \pipeline{highlighted stage or empty} and \leakarrow{from}{to}{label}.
+\tikzset{
+  pstage/.style={draw, thick, minimum height=0.85cm, inner sep=3pt,
+                 font=\small\bfseries, text=black!75, draw=black!55},
+  pon/.style={draw=black, text=black, very thick},
+  pdata/.style={pstage, cylinder, shape border rotate=90, aspect=0.25, inner xsep=6pt},
+  psplit/.style={pstage, diamond, aspect=2.2, inner sep=1pt},
+  pfit/.style={pstage, rectangle},
+  ppred/.style={pstage, rectangle, rounded corners=8pt},
+  pjudge/.style={pstage, ellipse},
+  parrow/.style={-{Stealth[length=5pt]}, black!55, thick},
+  pleak/.style={-{Stealth[length=5pt]}, wine, very thick, dashed},
+}
+% \pipeline[scale]{stage}  stage in {data,split,fit,predict,judge}; empty = none highlighted
+\RequirePackage{etoolbox}
+\newcommand{\pipeline}[2][1]{%
+  \begingroup
+  \ifstrequal{#2}{data}{\tikzset{pdata/.append style=pon}}{}%
+  \ifstrequal{#2}{split}{\tikzset{psplit/.append style=pon}}{}%
+  \ifstrequal{#2}{fit}{\tikzset{pfit/.append style=pon}}{}%
+  \ifstrequal{#2}{predict}{\tikzset{ppred/.append style=pon}}{}%
+  \ifstrequal{#2}{judge}{\tikzset{pjudge/.append style=pon}}{}%
+  \begin{tikzpicture}[scale=#1, every node/.style={transform shape},
+                      baseline=(current bounding box.center), node distance=8mm]
+    \node[pdata]              (d) {DATA};
+    \node[psplit, right=of d] (s) {SPLIT};
+    \node[pfit,   right=of s] (f) {FIT};
+    \node[ppred,  right=of f] (p) {PREDICT};
+    \node[pjudge, right=of p] (j) {JUDGE};
+    \draw[parrow] (d) -- (s); \draw[parrow] (s) -- (f);
+    \draw[parrow] (f) -- (p); \draw[parrow] (p) -- (j);
+  \end{tikzpicture}%
+  \endgroup}
+% \leakpipeline{label}  the same strip with the red backwards arrow that IS the course
+\newcommand{\leakpipeline}[1]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center), node distance=8mm]
+    \node[pdata]         (d) {DATA};
+    \node[psplit, right=of d] (s) {SPLIT};
+    \node[pfit,   right=of s] (f) {FIT};
+    \node[ppred,  right=of f] (p) {PREDICT};
+    \node[pjudge, right=of p] (j) {JUDGE};
+    \draw[parrow] (d) -- (s); \draw[parrow] (s) -- (f);
+    \draw[parrow] (f) -- (p); \draw[parrow] (p) -- (j);
+    \draw[pleak] (j.south) to[out=-120,in=-60] node[below, font=\scriptsize\bfseries,
+      text=wine, midway] {#1} (s.south);
+  \end{tikzpicture}}
+% \claimbox{text}  a claim the LLM makes -- always drawn the same way, always to be doubted
+\newcommand{\claimbox}[1]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center)]
+    \node[draw=black!45, inner sep=6pt, align=left, font=\ttfamily\small,
+          label={[font=\ttfamily\scriptsize, text=black!60]above:the model claims}] {#1};
+  \end{tikzpicture}}
+% \sourcebox{caption}{text}  a quote from an authoritative source (metadata, docs, the law)
+% -- drawn like \claimbox but captioned with WHERE it comes from, because the whole
+% point of these slides is the difference between a claim and a source.
+\newcommand{\sourcebox}[2]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center)]
+    \node[draw=black!45, inner sep=6pt, align=left, font=\ttfamily\small,
+          label={[font=\ttfamily\scriptsize, text=black!60]above:#1}] {#2};
+  \end{tikzpicture}}
+\newcommand{\outwin}[1]{%
+  \begin{tikzpicture}[baseline=(current bounding box.center)]
+    \node[draw=black!45, inner sep=5pt, align=left, font=\ttfamily\small,
+          label={[font=\ttfamily\scriptsize, text=black!60]above:Terminal}] {#1};
+  \end{tikzpicture}}

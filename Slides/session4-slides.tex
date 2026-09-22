@@ -1,0 +1,190 @@
+% MLR1ILV -- Session 4 slides (Fri 09.10.2026 15:00, Virtual VC) -- Regularization + critique #1
+% Student-facing, ENGLISH. Compile: pdflatex session4-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-20).
+% ONLINE SESSION: consolidation only, no new heavy content (feedback item F1).
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{4}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 4]{Session 4: Overfitting, regularization, and code that cheats}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Fri 09.10.2026]{Fri 09.10.2026, 15:00 --- online (VC)}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Overfitting:} what a perfect training score really means.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Regularization:} the honest fix, and what it costs.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Critique-the-LLM \#1:} I hand you code that scores 100\%.
+          \hfill{\small$\sim$45\,min}
+    \item \textbf{Finish A2} together, live debugging. \hfill{\small$\sim$40\,min}
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small Online session: we consolidate. \good{No new heavy content.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are}
+  \begin{center}
+    \pipeline{fit}
+  \end{center}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Still at \textbf{FIT} --- but now asking whether the fit went too far.
+    \item Overfitting is a failure you can only see \emph{across} the split.
+    \item Which is why S2 came first.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Overfitting: learning the noise along with the signal}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Give a model enough freedom and it will fit every training row exactly.
+    \item Including the rows that were flukes. It cannot tell the difference.
+    \item Training score goes up. Test score goes \bad{down}.
+    \item The symptom is always the same: \textbf{a widening train--validation gap}.
+    \item So always print both numbers. Never just the one you like.
+  \end{itemize}
+  \dictref{overfitting}{overfitting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{train 1.00 \quad val 0.60 \quad baseline 0.61}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large Two things are wrong here. Name both.\\[0.6em]
+    {\small One is the gap. The other is worse.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Regularization: paying the model to stay simple}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Add a penalty to the loss for large weights. That is the whole idea.
+    \item Big weights mean the model leans hard on single features.
+    \item The penalty pushes back, so the fit stays smoother.
+    \item The strength is a knob you tune \textbf{on validation}, never on test.
+    \item Cost: a little training accuracy, in exchange for honesty.
+  \end{itemize}
+  \dictref{regularization}{regularization}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What regularization cannot fix}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item It shrinks weights. It does not remove information that should not be there.
+    \item A leaked feature stays leaked, however strong the penalty.
+    \item A shuffled time series stays contaminated.
+    \item \bad{Regularization is not a substitute for a clean split.}
+    \item If the score is too good, look for a leak \emph{before} you tune anything.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% CRITIQUE-THE-LLM #1
+% ================================================================
+\begin{frame}[c]{Critique-the-LLM \#1}
+  \begin{center}
+    {\LARGE\emph{Here is working code.\\[0.4em] It scores 100\%. Find out why.}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small You get the file now. Twenty minutes, in pairs, then we compare.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The file you are given}
+  \begin{editorbox}{seeded\_bug.py}
+\begin{lstlisting}[style=editor]
+df["wet"] = (df["rr"] > 0).astype(int)
+feats = [c for c in df.columns if c != "wet"]
+
+X, y = df[feats], df["wet"]
+X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+
+model = LogisticRegression(max_iter=1000).fit(X_tr, y_tr)
+print("accuracy:", model.score(X_te, y_te))   # 1.0
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.4em}
+  \centering\small Every line is valid Python. Nothing crashes. It is still wrong.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How to hunt, in order}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Print the feature names.} Read them out loud. All of them.
+    \item Ask of each: \emph{could I know this before the day happened?}
+    \item Check the split: shuffled? time-ordered data? scaler outside?
+    \item Compare against the baseline. Is the score suspiciously far above it?
+    \item Only then start reading the model code.
+  \end{enumerate}
+  \vspace{0.5em}
+  \centering\small Two flaws are in this file. One is loud, one is quiet.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The shape of the answer}
+  \begin{center}
+    \leakpipeline{\texttt{rr} is both the target and a feature}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    {\small And the second one: \texttt{train\_test\_split} shuffled a time series.\\
+    Same picture, quieter arrow.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Writing it up: the diagnosis, not the fix}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Anyone can delete a column. The points are for the \textbf{account}.
+    \item Say what you \emph{expected}, what you \emph{saw}, and what that ruled out.
+    \item Name the check that caught it, precisely enough to repeat.
+    \item Then the fix, then the re-verified number \emph{with} its baseline.
+    \item \good{A smaller honest score beats a big dishonest one.} Always here.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Finish A2 --- due Tue 20.10, 23:59}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Your classifier, its stated baseline, its confusion matrix, your metric.
+    \item Plus: the seeded bug diagnosed, fixed, and re-verified.
+    \item Plus: one sentence on what the learning rate did in the GD loop.
+    \item The why-trail answers the same four questions as A1.
+    \item Bring anything that still breaks to the start of S5.
+  \end{itemize}
+  \assignment{A2}{Tue 20.10}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You always print train \emph{and} validation, never one alone.
+    \item You know what regularization fixes --- and what it cannot touch.
+    \item You have diagnosed cheating code and written the diagnosis down.
+    \item \textbf{Next, Wed 21.10 online:} models that give up their nice properties.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

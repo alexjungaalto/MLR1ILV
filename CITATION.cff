@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "MLR1ILV — Machine Learning 1, LLM-first (IMC Krems)"
+message: "If you use this material, please cite it using the metadata below."
+type: dataset
+authors:
+  - family-names: Jung
+    given-names: Alexander
+    orcid: "https://orcid.org/0000-0001-7538-0990"
+    affiliation: "Department of Computer Science, Aalto University, Finland"
+license: CC-BY-4.0
+abstract: |
+  Teaching material for MLR1ILV (Machine Learning 1), a Master's course at IMC
+  Krems, redesigned around verifying and steering code written by a large
+  language model. Eleven session decks, the course plan and glossary, two
+  slide-style checkers, and the learning-diary template that carries the
+  assessment. One running problem spans the semester: predicting the optimal
+  grape-harvest start for the Krems and Wachau wine region from GeoSphere
+  Austria station records. Reference solutions and all roster data are withheld.
+keywords:
+  - machine learning
+  - computing education
+  - large language models
+  - model validation
+  - open educational resources

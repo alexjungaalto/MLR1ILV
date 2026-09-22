@@ -1,0 +1,171 @@
+% MLR1ILV -- Session 11 slides (Sat 19.12.2026 14:30, Campus block) -- Review + presentations
+% Student-facing, ENGLISH. Compile: pdflatex session11-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% The presentations ARE the A6 oral checkpoint. Reference solutions are released AFTER this.
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{11}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 11]{Session 11: Your verification stories --- and the exam}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Sat 19.12.2026]{Sat 19.12.2026, 14:30 --- Campus Krems}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Your presentations:} five minutes each, the why-trail only.
+          \hfill{\small$\sim$2\,h}
+    \item \textbf{Group critique:} you review each other's models.
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{The whole course in one picture.} \hfill{\small$\sim$25\,min}
+    \item \textbf{The exam:} what it looks like, and how to prepare.
+          \hfill{\small$\sim$25\,min}
+  \end{enumerate}
+  \vspace{0.3em}
+  \centering\small Your presentation \emph{is} the oral checkpoint for A6. No slides required.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Five minutes, four questions --- the same four as always}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item What did you ask the LLM for, and what did it build?
+    \item What was wrong with it? \textbf{Name one concrete thing.}
+    \item How did you catch it --- which check, which number?
+    \item Would you hand it to your winegrower? Where does it break first?
+  \end{enumerate}
+  \vspace{0.5em}
+  \centering\small No slides needed. Your code and your why-trail on the screen is plenty.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What makes a good five minutes}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \good{A specific number that surprised you}, and what you did next.
+    \item The moment you realised the model was cheating. Say it plainly.
+    \item A baseline, stated before your own score. Every time.
+    \item \bad{Not} a tour of your code. We can all read scikit-learn.
+    \item ``I did not beat the baseline, and here is why'' is a strong talk.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Critiquing each other: ask these, not ``nice work''}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item What is your baseline, and what is its MAE in days?
+    \item Which features could not have been known on 31 July?
+    \item Which years are in your test set, and why those?
+    \item What would change if late errors cost three times more?
+    \item Where is the one place you are least sure?
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small These are also the questions I ask in a spot-check. And on the exam.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The whole course, in one picture}
+  \begin{center}
+    \pipeline{}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small S1 data $\cdot$ S2 split $\cdot$ S3--S6 fit $\cdot$ S7 no labels $\cdot$
+    S8 a different world $\cdot$ S9 no labels at all $\cdot$ S10 all of it}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{And the thing that ruins it, in one picture}
+  \begin{center}
+    \leakpipeline{information the model should not have}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    {\small The target in the features. The future in the past. The test set in
+    the scaler. The label in the label-free step. August in a July forecast.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The eight checks you now own}
+  \begin{enumerate}\setlength{\itemsep}{0.55em}
+    \item Read the metadata. Never guess what a code means.
+    \item Could this feature be known at prediction time?
+    \item Is the data ordered in time? Then split by time.
+    \item Is every transformation fitted inside the pipeline?
+    \item What does a stupid baseline score? Say it before your own number.
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small \ldots and three more on the next slide.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The eight checks you now own (2/2)}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \setcounter{enumi}{5}
+    \item Train and validation together --- never one alone.
+    \item Drop the ``most important'' feature and re-fit. Does the story hold?
+    \item Does this score describe the world the model will be used in?
+  \end{enumerate}
+  \vspace{1em}
+  \begin{center}
+    \large Eight questions. They are worth more than any algorithm on the syllabus.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The exam: Sat 16.01.2027, 09:30--11:45, room G.E.11}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{90 minutes, written}, on campus. Worth \textbf{50\%} of the course.
+    \item \textbf{Part 1 --- predict and trace:} hand-compute a metric or a matrix.
+    \item \textbf{Part 2 --- critique the LLM:} unseen code with a flaw in it.
+    \item The flaw is one you have met: leakage, split, baseline, metric, reward.
+    \item You write the \textbf{diagnosis}, not a rewritten program.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How to prepare (and how not to)}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \good{Re-run your own demos.} The recap sheet plus the \texttt{.py} is the syllabus.
+    \item Re-read your six why-trails. You wrote the study guide yourself.
+    \item Practise by hand: a confusion matrix, an accuracy, a baseline.
+    \item \bad{Do not memorise scikit-learn.} No API is examined.
+    \item The reference solutions for A1--A6 go online after today.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{What you can do now that you could not in September}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item You can be handed a model and find out whether it is lying.
+    \item You can say what a score means, and what it does not.
+    \item You can tell a stakeholder where their model breaks first.
+    \item \good{That is the part the machine still cannot do for you.}
+  \end{itemize}
+  \vspace{1em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{}
+  \begin{center}
+    {\LARGE\emph{Thank you --- and good luck\\[0.3em] with the harvest.}}
+  \end{center}
+  \vspace{1.4em}
+  \begin{center}
+    {\small A6 due Fri 18.12. Exam Sat 16.01.2027, 09:30, G.E.11.}
+  \end{center}
+\end{frame}
+
+\end{document}

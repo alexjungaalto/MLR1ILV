@@ -1,0 +1,197 @@
+% MLR1ILV -- Session 5 slides (Wed 21.10.2026 19:00, Virtual EL) -- Non-linear models
+% Student-facing, ENGLISH. Compile: pdflatex session5-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{5}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 5]{Session 5: Non-linear models --- what each one gives up}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Wed 21.10.2026]{Wed 21.10.2026, 19:00 --- online (EL)}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{Why linear is not enough} for weather. \hfill{\small$\sim$20\,min}
+    \item \textbf{Three non-linear models:} tree, SVM, neural net.
+          \hfill{\small$\sim$50\,min}
+    \item \textbf{The through-line:} which nice property each one gives up.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{Is it learning or memorising?} the train--validation gap.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Start A3} + debrief. \hfill{\small$\sim$40\,min}
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are}
+  \begin{center}
+    \pipeline{fit}
+  \end{center}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Still \textbf{FIT} --- but the box stops being a simple one.
+    \item In S3 you could read the optimizer line by line. That ends today.
+    \item The question becomes: \emph{what can I still check when I cannot read it?}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Why a straight line is not enough}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Logistic regression adds up weighted features. One weight per feature.
+    \item So it cannot say: \emph{``humid \textbf{and} falling pressure, but only in summer''}.
+    \item Real weather is full of such combinations. That is \textbf{interaction}.
+    \item Non-linear models can express them. That is the whole reason to use one.
+    \item The price is paid in \good{what you can still verify}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model 1: the decision tree --- a flowchart it wrote itself}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item ``Humidity above 78\%? Then pressure below 1008? Then: wet.''
+    \item It picks each split by trying them all and keeping the best one.
+    \item \good{You can read the whole model out loud.} Nothing is hidden.
+    \item Left alone it grows until every training day is perfectly sorted.
+    \item That is memorising, not learning --- so you \textbf{limit the depth}.
+  \end{itemize}
+  \dictref{decision tree}{decisiontree}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model 2: the SVM --- the widest safe corridor}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Draw the boundary between wet and dry days with the \textbf{widest margin}.
+    \item The days sitting on the edge decide everything. The rest do not matter.
+    \item A \emph{kernel} lets that boundary bend without you writing the bend.
+    \item \bad{Scaling is not optional here} --- distance is the whole idea.
+    \item An unscaled SVM is a common, silent LLM mistake. Check the pipeline.
+  \end{itemize}
+  \dictref{support vector machine}{svm}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model 3: the neural net --- layers of learned features}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Each layer builds new features out of the previous layer's outputs.
+    \item Stack a few and it can express almost any relationship you like.
+    \item It is still fitted by \textbf{gradient descent} --- the S3 loop, scaled up.
+    \item So the learning rate still matters, and scaling still matters.
+    \item \bad{You can no longer read what it learned.} That is the trade.
+  \end{itemize}
+  \dictref{neural network}{neuralnet}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Now the through-line from Session 3}
+  \begin{center}
+    {\LARGE\emph{Each model gives up something\\[0.3em] the linear one had.}}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    {\small Remember the single valley? Watch what happens to it.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What each one gives up}
+  \renewcommand{\arraystretch}{1.3}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Model} & \textbf{How it is fitted} & \textbf{What you lose} \\
+    \midrule
+    Logistic regression & gradient descent, \good{one valley} & --- \\
+    Neural net & gradient descent, \bad{many valleys} & the guarantee of the best fit \\
+    Decision tree & \bad{greedy search}, no gradient & an optimizer you can read \\
+    SVM & convex, but via the margin & direct weights per feature \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}
+    Two different runs of the same neural net can land in \textbf{different places}.
+  \end{center}
+  \dictref{gradient descent, convexity}{gd}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{tree, depth unlimited: train 1.00 \quad val 0.58 \quad baseline 0.61}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large What has this tree actually learned?\\[0.6em]
+    {\small And would you have noticed, if I had shown you only the first number?}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The one check that works on all three}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item You cannot read a neural net. You \emph{can} read its two scores.
+    \item \textbf{Train high, validation low} $\rightarrow$ it memorised.
+    \item \textbf{Both low} $\rightarrow$ it never learned. Check the features.
+    \item \textbf{Both near the baseline} $\rightarrow$ the model is decoration.
+    \item Print train, validation \emph{and} baseline. Always all three.
+  \end{itemize}
+  \dictref{overfitting, generalization}{overfitting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Three models, one honest comparison}
+  \begin{editorbox}{compare.py}
+\begin{lstlisting}[style=editor]
+models = {
+    "tree": DecisionTreeClassifier(max_depth=4),
+    "svm":  SVC(),                       # needs the scaler!
+    "net":  MLPClassifier(hidden_layer_sizes=(16,), max_iter=500),
+}
+for name, m in models.items():
+    pipe = make_pipeline(StandardScaler(), m).fit(X_tr, y_tr)
+    print(name, pipe.score(X_tr, y_tr), pipe.score(X_val, y_val))
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.3em}
+  \centering\small Same split, same scaler, same baseline. Otherwise you compare nothing.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A3 --- due Thu 19.11, 23:59}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Fit a \textbf{tree}, an \textbf{SVM} and a small \textbf{neural net} on your A2 split.
+    \item Report train, validation \emph{and} the baseline for each. One table.
+    \item Say which is memorising, and what you changed to stop it.
+    \item Write one sentence per model: \emph{which nice property did it give up?}
+    \item In S6 you add an ensemble and the feature-importance audit.
+  \end{enumerate}
+  \assignment{A3}{Thu 19.11}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You can name what a tree, an SVM and a net each give up.
+    \item You never judge a model you cannot read without both scores.
+    \item You know why the scaler is mandatory for the SVM.
+    \item \textbf{Next, Sat 31.10 on campus:} many models voting --- and the term project.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

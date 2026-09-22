@@ -1,0 +1,160 @@
+% MLR1ILV -- Session 10 slides (Fri 11.12.2026 18:15, Virtual VC) -- Term project working block
+% Student-facing, ENGLISH. Compile: pdflatex session10-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% This is a WORKING BLOCK: short deck, long lab. Most of the 3.5h is live debugging.
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{10}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 10]{Session 10: The term project --- build it here}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Fri 11.12.2026]{Fri 11.12.2026, 18:15 --- online (VC)}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{The task, restated} --- and your vetted P10 variant.
+          \hfill{\small$\sim$20\,min}
+    \item \textbf{The four traps} this task has waiting for you.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{Build.} You work, I circulate and live-debug.
+          \hfill{\small$\sim$2\,h}
+    \item \textbf{Debrief:} two or three people show where it bit them.
+          \hfill{\small$\sim$25\,min}
+  \end{enumerate}
+  \vspace{0.3em}
+  \centering\small Bring your A1--A3 pipeline. You are not starting from a blank file.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are: all of it, at once}
+  \begin{center}
+    \pipeline{}
+  \end{center}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Ten sessions, one stage at a time. Today the whole strip, on one task.
+    \item Every check you have learned applies, and \textbf{you choose which to run}.
+    \item That choice is what the term project actually grades.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The task, restated}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Predict the \textbf{harvest-start day of year} at Krems.
+    \item From station-46 weather up to \textbf{31 July}. Nothing after it.
+    \item Train with squared error. Judge with \textbf{MAE in days}.
+    \item Beat the \textbf{climatological mean start date}, stated before you start.
+    \item End with a \textbf{stakeholder verdict} for your named winegrower.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Trap 1: the label is made of the features}
+  \begin{center}
+    \leakpipeline{August temperatures, in a July forecast}
+  \end{center}
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item The GDD label is computed from the same station's temperatures.
+    \item So one post-cutoff column hands the model its own answer.
+    \item \bad{Print your feature list and read every name against the cutoff.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Trap 2: calibrating on the test years}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The GDD threshold is \emph{chosen} so crossings match real Lese weeks.
+    \item Choose it using all years and you have tuned on your own test set.
+    \item \textbf{Calibrate on training years only.} Then never touch it again.
+    \item This is the S2 leak, one level up: it hides in the \emph{label builder}.
+    \item Say in the why-trail which years you calibrated on.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Trap 3: ninety rows is not many}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item One label per year since 1936. About \textbf{90 rows}. That is all.
+    \item Twelve seasons only, if you chose the real Klosterneuburg Lese weeks.
+    \item A flexible model will memorise 90 rows without effort.
+    \item Prefer few features and a simple model. Justify every column you keep.
+    \item A single unusual year can move your whole MAE. Look at the errors.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Trap 4: the baseline is better than you think}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Harvest dates cluster. The mean start date is already a decent guess.
+    \item Report the baseline's MAE \textbf{first}, in days. Then yours.
+    \item ``Typically 6 days off'' means nothing until you say the mean gets 8.
+    \item If you do not beat it, \good{say so plainly.} That is a full-credit result.
+    \item An honest failure with a diagnosis outscores a vague success.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The question your why-trail must answer}
+  \begin{block}{}
+    \centering
+    \large Argue why your label is --- or is not ---\\[0.3em]
+    the ``optimal'' harvest date.\\[0.5em]
+    \textbf{Who would disagree, and about what?}
+  \end{block}
+  \vspace{0.9em}
+  \begin{center}
+    {\small The grower, the cellar master and the Weingesetz give three
+    different answers. You picked one.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The stakeholder verdict --- this is where the points are}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Would you hand this model to your named winegrower? Yes or no.
+    \item \textbf{Where does it break first?} Name the failure, not a disclaimer.
+    \item Which year would you not trust it in, and why that one?
+    \item What would you need before you \emph{would} hand it over?
+    \item Three honest sentences beat a page of hedging.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Build --- and what I am circulating for}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Get \textbf{something end-to-end running} today, however rough.
+    \item Save into your \texttt{A6/} folder as you go. That history is evidence.
+    \item Call me over when a number surprises you. That is the useful moment.
+    \item Do not polish. A working ugly pipeline beats an elegant unfinished one.
+    \item \textbf{Due Fri 18.12, 23:59.} You present it at S11 the next day.
+  \end{itemize}
+  \assignment{A6}{Fri 18.12}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item Your pipeline runs end to end on the harvest task.
+    \item You know which of the four traps is the one aimed at \emph{your} variant.
+    \item Your baseline MAE is written down, in days, before your own score.
+    \item \textbf{Next, Sat 19.12 on campus:} you present the why-trail. Five minutes.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

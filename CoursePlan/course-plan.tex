@@ -1,0 +1,1092 @@
+% MLR1ILV -- Machine Learning 1 -- Course Plan 2026 Edition
+% Compile with: pdflatex course-plan.tex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{pdflscape}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{textcomp}
+\usepackage{pifont}
+\usepackage[normalem]{ulem}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue!60!black,citecolor=black]{hyperref}
+
+% --- Dictionary of Applied Machine Learning glossary machinery ---
+% Load the book's real math macros (notation consistency) + glossaries-extra,
+% then the course-scoped entries whose keys/names come from the dictionary.
+\usepackage[automake=false]{glossaries-extra}
+\input{/Users/junga1/dictionaryappliedml/assets/ml_macros.tex}
+\makeglossaries
+\input{plan-glossary.tex}
+% Render every \gls first-use like later uses (no "long (ABBR)" expansion here).
+\glsdisablehyper\glsenablehyper % ensure hyperlinks active
+
+% --- helper macros for symbols used in the source plan ---
+\newcommand{\good}[1]{{\color{green!55!black}\textbf{#1}}}
+\newcommand{\yes}{{\color{green!55!black}\ding{51}}}
+\newcommand{\warn}{{\color{orange!85!black}\ding{52}}}
+\newcommand{\rarrow}{$\rightarrow$}
+\newcommand{\gk}[1]{\texttt{#1}} % literal command/text in prose
+\newcommand{\dg}{$^{\dagger}$}   % term to author (dagger)
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.5em}
+
+\title{\textbf{MLR1ILV --- Machine Learning 1}\\[0.3em]
+\large Course Plan --- \textbf{2026 Edition} (LLM-First / Verify-\&-Steer)}
+\author{A.\ Jung --- IMC Krems}
+\date{WS26/27 --- Cohort 1.\ RAI MA BB}
+
+\begin{document}
+\maketitle
+
+\textbf{Course:} MLR1ILV --- \emph{Machine Learning 1}. Instructor: A.\ Jung, IMC Krems.\\
+\textbf{Term:} WS26/27. Cohort: \textbf{1.\ RAI MA BB} (part-time / berufsbegleitend
+Master's).\\
+\textbf{Core reference:} \emph{Dictionary of Applied Machine Learning} (Springer draft,
+\textbf{dictionaryofml.org}) --- the canonical, consistently-notated glossary students
+consolidate from; slides \gk{\textbackslash gls\{\}} into it. \textbf{Companion:} A.\ Jung,
+\emph{Machine Learning: The Basics} (Springer, 2022).
+
+\textbf{Status:} Canonical plan for the 2026 run. Builds directly on two predecessors:
+\begin{itemize}[leftmargin=1.4em]
+  \item the \textbf{IntroPython / ETP1ILV} verify-\&-steer plan
+  (\texttt{../IntroPython/PlanningMaterial/python-course-plan.tex}) --- same LLM-first spine,
+  one rung higher; \emph{that plan is now structurally aligned back} (recap/runbook standard,
+  student checklist, rubric skeleton --- rev.\ 2026-08-31; delivery deliberately differs:
+  and, since 2026-09-20, the \emph{same} delivery mechanism: a Teams/SharePoint portfolio
+  folder keyed by the student's FH e-mail);
+  \item the \textbf{WS2025 MLR1ILV run} (\texttt{../mlr1ilvWS2025/}: \texttt{courseplan.tex/.txt},
+  \texttt{assignmentspecs/}, \texttt{RefSol/}, \texttt{ml-course-plan-LLMfirst-DRAFT.md}) ---
+  same topic ladder; its GitHub-Classroom delivery is \emph{not} carried over.
+\end{itemize}
+It supersedes the WS2025 \texttt{ml-course-plan-LLMfirst-DRAFT.md} and folds in the
+\textbf{WS2025 student feedback} (\texttt{../mlr1ilvWS2025/StudentFeedback.tex}) as explicit
+design changes --- see the next section.
+
+\section*{What WS2025 students told us \rarrow{} what changed for 2026}
+
+The WS2025 evaluations (\texttt{../mlr1ilvWS2025/StudentFeedback.tex}) were warm on the
+instructor and content (``awesome'', ``top lecturer'', book praised, exam fair). The
+actionable criticism clustered into five things. Each is answered by a concrete change here
+--- not a promise, a mechanism.
+
+\renewcommand{\arraystretch}{1.3}
+\footnotesize
+\begin{longtable}{@{}c L{4.6cm} L{6.6cm} L{2.9cm}@{}}
+\toprule
+\textbf{\#} & \textbf{What students said (WS2025)} & \textbf{Change for 2026} &
+\textbf{Where it lands} \\
+\midrule
+\endhead
+\textbf{F1} & \textbf{Workload too high} --- ``a lot of assignments''; instructor reduced them
+mid-course but students wanted them \emph{revised}, not just fewer. & Consolidate to
+\textbf{one portfolio deliverable per session (A1--A6), each capped at ${\sim}2$--3h}. Working
+code is LLM-cheap and carries little weight, so effort goes to the short why-trail, not volume.
+\textbf{No new heavy content in online check-ins.} & Assessment $\cdot$ Content arc \\
+\textbf{F2} & \textbf{Too theoretical / went very deep into the math} --- ``difficult to
+follow''; asked to ``first introduce concepts in a simpler, more intuitive way before the
+technical details.'' & \textbf{Intuition-first doctrine, now mandatory:} every concept enters
+as a \emph{verifiable question about a model the LLM built} (``is this 99\% real?'')
+\textbf{before} any equation. Math appears only as the vocabulary needed to inspect the answer.
+Deep derivations are opt-in appendix slides. & Format doctrine \\
+\textbf{F3} & \textbf{Whiteboard derivations unstructured / hard to read} --- hard to follow
+the thought process built live on the board. & \textbf{Retire live ad-hoc whiteboard
+derivations.} Anything that used to be built on the board is now a \textbf{pre-built
+incremental slide sequence} (one idea per slide). The live surface is the \emph{code editor +
+LLM}, not chalk. & Format doctrine $\cdot$ Slide standard \\
+\textbf{F4} & \textbf{Slides too sparse to review at home} --- couldn't recap/consolidate
+after class. & \textbf{Self-contained slide standard:} every slide readable standalone. Each
+session ships a \textbf{1-page recap sheet} + the runnable \texttt{.py} demos, so home review =
+re-run the code. & Format doctrine $\cdot$ Per-session deliverables \\
+\textbf{F5} & \textbf{Book $\leftrightarrow$ slides mapping weak} --- ``went to the book and
+felt lost.'' & Adopt \textbf{one core reference} --- the \emph{Dictionary of Applied Machine
+Learning}. Every session lists the exact \textbf{glossary term keys} it covers, and slides
+\gk{\textbackslash gls\{\}} into those same entries. & Content arc (Core-reading column) \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+Plus two concrete requests, both adopted:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{\texttt{.md} assignment specs} (not PDF) --- kept and made standard. The
+  \emph{delivery} mechanism, however, moves off GitHub entirely (rev.\ 2026-09-20): WS2025's
+  GitHub Classroom is being retired by GitHub, and rather than rebuild it as a per-student
+  repository we adopt the \textbf{Teams/SharePoint portfolio folder} already deployed in the
+  Python thread; see \S``Delivery mechanism''. Specs stay \texttt{.md}.
+  \item \textbf{One gradient-descent method, derived and implemented in detail} (``refresh
+  matrix operations'', ``implement a simple algorithm'') --- added as a \textbf{full hand-built
+  GD walkthrough in the Linear Models block (S3), right after the intro}: derive the loss
+  gradient on paper, then implement one plain GD loop by hand, so students can read (and steer)
+  the optimizer the LLM reaches for. This is the one place we go deliberately low-level ---
+  bounded, requested, and matrix-op refreshing. Placing it early also seeds the \textbf{``losing
+  the nice properties'' thread}: S5 revisits GD to show deep nets keep it (as \emph{sub}-gradient
+  descent on a non-convex loss) while decision trees abandon it for combinatorial search, and S9
+  removes the loss altogether (reward only).
+\end{itemize}
+
+\section*{The one idea the whole course rests on}
+
+\begin{quote}
+In the AI era the scarce skill is no longer \emph{building} a model --- an LLM writes the
+scikit-learn in seconds. The scarce skill is \textbf{judging whether the model is
+trustworthy}: catching data leakage, dishonest metrics, train/test contamination, overfitting,
+a ``great'' accuracy that beats no sane baseline, and features that are spurious or forbidden.
+A model is a claim about the world; your job is to tell whether the claim survives contact with
+reality.
+\end{quote}
+
+\textbf{Primary learning outcome:} students can \textbf{verify \& steer an LLM to build ML
+models} --- specify a task, get code + a fitted model, \emph{inspect it, find the flaw, correct
+the steer, re-verify} --- on real data that can bite back.
+
+The loop, postered from day one (identical to the Python thread, one rung higher):
+
+\begin{quote}
+\textbf{SPECIFY \rarrow{} GENERATE \rarrow{} INSPECT \rarrow{} FIND THE FLAW \rarrow{}
+CORRECT \rarrow{} RE-VERIFY}
+\end{quote}
+
+Every session is one or more reps, climbing the ladder: \textbf{data \rarrow{} model \rarrow{}
+claim \rarrow{} deployment judgment.}
+
+\section*{Learning outcomes}
+
+By the end, on a real dataset with an LLM writing the code, a student can:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Verify the DATA} --- spot missing-value sentinels, define a target honestly,
+  split train/test \emph{without contaminating} one with the other.
+  \item \textbf{Verify a MODEL} --- read what the LLM built, check it against a \textbf{sane
+  baseline}, tell whether reported performance is honest or an artifact of leakage/overfitting.
+  \item \textbf{Verify a CLAIM} --- pick the \emph{right} metric (not just \texttt{accuracy}),
+  interrogate imbalance, confusion matrices, spurious correlations.
+  \item \textbf{Exercise DEPLOYMENT JUDGMENT} --- say \emph{``would I trust this in the wine
+  business / the flood office, and why not (yet)?''} and defend it.
+  \item \textbf{Steer, not passenger} --- read a scikit-learn pipeline aloud, read a metric,
+  describe what \texttt{fit} / \texttt{predict} / \texttt{train\_test\_split} does --- and read
+  \emph{and hand-build} a plain gradient-descent loop for the linear model (S3), then say what
+  one step changes and why deep nets keep it but trees do not.
+  \item \textbf{Judge a learned REPRESENTATION (self-supervised)} --- build a representation
+  \emph{without labels} (a linear map pre-trained on reconstruction error), fine-tune a small
+  labeled head on top, and verify the representation \textbf{earned its keep}: it beats training
+  from scratch on the same few labels, and no labels leaked into the label-free pretraining.
+  \item \textbf{Reason about learning from REWARD, not labels (reinforcement)} --- explain the
+  step from batch loss minimisation to \emph{online} learning (data points arrive one at a time)
+  to \textbf{reinforcement learning}, where the true label is never revealed and only a
+  \emph{reward} signal (``good''/``bad'' forecast) arrives. Treat the reward as a \textbf{noisy,
+  possibly biased estimate of negative loss}, and verify the danger it hides: is the reward an
+  honest proxy for what we actually want, or is the agent gaming a mis-specified signal?
+\end{enumerate}
+
+\textbf{Learning-type coverage (syllabus):} the arc now spans \emph{four} problem types ---
+\textbf{supervised} (S1--S6, S8), \textbf{unsupervised} (S7 clustering/PCA),
+\textbf{self-supervised} (S7 reconstruction-pretraining \rarrow{} fine-tuning), and
+\textbf{reinforcement} (S9: online learning \rarrow{} reward-only feedback on the weather
+forecaster). See S7, S9, and verify-targets \#6--\#7 below.
+
+\section*{The spine (the running challenge): \emph{Krems + Finland weather \rarrow{} real ML
+tasks}}
+
+One challenge for the whole course: \textbf{build and critically verify small ML models on
+real climate data --- primarily Krems (GeoSphere Austria), with a contrasting Finnish dataset
+(FMI) the model must survive contact with.}
+
+\subsection*{The running application --- \yes{} PRECIPITATION (decided 2026-08-25)}
+The spine target is \textbf{precipitation at Krems}, giving both course targets from one
+variable:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Classification} --- \texttt{wet = rr > 0} (a wet/dry day),
+  \item \textbf{Regression} --- the 24h precipitation total in mm.
+\end{itemize}
+Chosen over ground-water level and cloud cover because precipitation is the only option that is
+in GeoSphere station 46 directly (open, no key), yields \emph{both} a classification and a
+regression target, carries the richest failure surfaces (imbalance, the \texttt{-1.0}
+\emph{code}, target leakage), has a clean Finnish counterpart for the transfer test, and can be
+\textbf{checked against lived reality} (``it rained / it didn't''). It also inherits the
+IntroPython \texttt{rr}/\texttt{-1.0} instinct at zero cost.
+\begin{itemize}[leftmargin=1.4em]
+  \item \emph{Ground-water level} (eHYD Austrian hydrographic service) is the most
+  business-vivid alternative (Wachau irrigation/drought) but breaks the single-open-source
+  design and has no aligned Finnish data --- so it is kept as an \textbf{optional second
+  question of the term project (A6)}, see \S``The term project''.
+  \item \emph{Cloud cover} was rejected (no clean parameter in station 46; weakest targets and
+  relevance).
+\end{itemize}
+
+\subsection*{Two-dataset spine}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Primary --- GeoSphere Krems (station 46), multi-parameter daily.} Carries the
+  supervised arc (gather \rarrow{} split \rarrow{} classify \rarrow{} regularize \rarrow{}
+  ensemble) with \textbf{precipitation as the target}. Continuity with the Python thread; the
+  \texttt{-1.0} instinct transfers directly. Station 46 is active since 1936
+  (lat 48.419 / lon 15.622) and exposes 130 daily parameters ---
+  \texttt{tl\_mittel}/\texttt{tlmax}/\texttt{tlmin} (temp $^{\circ}$C), \texttt{rr} (24h precip
+  mm, \textbf{the target}), \texttt{rf\_mittel} (humidity \%), \texttt{vv\_mittel} (wind m/s),
+  \texttt{p\_mittel} (pressure hPa), \texttt{cglo\_j} (radiation), \texttt{sh} (snow depth) as
+  the \textbf{feature} matrix. No API key.
+  \item \textbf{Second --- FMI Finland} (\texttt{../mlr1ilvWS2025/RefSol/data/WeatherData.csv},
+  loader \texttt{weather\_io.py}). Used for what a single dataset can't give:
+  \begin{enumerate}[leftmargin=1.4em]
+    \item the \textbf{unsupervised block} (clustering + PCA) runs on the \emph{contrasting}
+    Finnish data;
+    \item a \textbf{distribution-shift session} --- train on Krems, test on Finland (dry
+    ${\sim}48^{\circ}$N vs cold-wet ${\sim}60^{\circ}$N), watch the score collapse: \emph{did
+    the model learn weather, or just memorise Austria?}
+  \end{enumerate}
+  \item \textbf{Third (S7 / assignment A4) --- an aerial photograph of the Wachau} for the
+  \textbf{unsupervised + self-supervised} exercise: basemap.at's open orthophoto tiles
+  (\texttt{mapsneu.wien.gv.at/basemap/bmaporthofoto30cm/normal/google3857/\{z\}/\{y\}/\{x\}.jpeg},
+  CC~BY \emph{basemap.at}, \textbf{no key}, fetched with \texttt{requests} exactly like the
+  GeoSphere call). Verified 2026-09-20: a $2\times2$ tile mosaic at $z{=}15$ over D\"urnstein
+  returns 256$\times$256 RGB JPEGs showing \textbf{Danube, terraced vineyards, village and
+  forested rock} --- four segments a Krems student can check against a place they have walked.
+  The weather tables can't carry this rep: clustering and reconstruction are only
+  \emph{visually} verifiable on an image. It stays on-spine --- those terraces are the same
+  Wachau the term project forecasts the harvest for. \emph{Students fetch the tiles themselves,
+  so nothing is redistributed from the course repo.}
+\end{itemize}
+
+\textbf{Why weather.} Krems is a Danube \textbf{wine region} --- rainfall and temperature drive
+\textbf{harvest quality and flood risk}, so ``predict a wet day / flag an anomalous year'' is a
+business question. A Krems Master's student \emph{knows} it doesn't rain $-12$ mm and
+\emph{knows} 2002 flooded the Danube --- the data is verifiable against lived reality.
+
+\textbf{Why the failures ARE the curriculum.} This data hands us, for free, every verify-target
+the course exists to teach --- all of them things a confident LLM gets wrong:
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{The \texttt{-1.0} code \rarrow{} the trap that eats the dataset.}
+  \warn{} \textbf{Corrected 2026-09-20 against the GeoSphere metadata}, which states for
+  \texttt{rr}: \emph{``-1 = kein Niederschlag, 0 = weniger als 1/10 mm''}. So \texttt{-1.0}
+  means \textbf{no precipitation --- a dry day}, and \texttt{0} means a \emph{trace} below
+  0.1\,mm. It is \textbf{not} a missing-value sentinel, and the earlier editions of this plan
+  (and the Python thread) said it was. The trap is now sharper: an LLM sees \texttt{-1.0},
+  reasons that negative rainfall is impossible, concludes ``sentinel'', and writes
+  \texttt{df.replace(-1.0, np.nan).dropna()} --- \textbf{silently deleting 55\% of the rows and
+  \emph{every dry day} with them}. Verified on station 46, 1996--2025 (10{,}958 days): 6{,}052
+  are \texttt{-1.0}, 714 are exactly \texttt{0}, and the wet share goes from a correct
+  \textbf{38\%} to an absurd \textbf{85\%} once the dry days are dropped. The lesson is the one
+  the course exists for: \emph{you cannot infer a code's meaning from the number --- you read
+  what the provider says.} Correct handling: \texttt{rr\_mm = rr.where(rr >= 0, 0.0)}.
+  \item \textbf{Target leakage} --- predict \texttt{wet = rr > 0} while \texttt{rr} is still in
+  the features \rarrow{} ${\sim}100\%$ accuracy that is a \emph{lie}.
+  \item \textbf{Temporal contamination} --- random \texttt{train\_test\_split(shuffle=True)} on
+  a time series lets tomorrow leak next to today.
+  \item \textbf{Class imbalance / baseline} --- Krems is dry (\textbf{552\,mm/yr,
+  ${\sim}140$ wet days}, measured on station 46 1996--2025), so \textbf{``always predict dry''
+  scores 61.0\%} --- the baseline a naive \texttt{accuracy} hides. \emph{Measured reference
+  (2026-09-20):} logistic regression on the previous day's temperature, humidity, pressure,
+  wind and wet/dry, time-split at 2018, scores \textbf{64.3\%} on 2{,}922 unseen days ---
+  \textbf{3.3 points above the baseline}, with recall on wet days of only \textbf{41.1\%}.
+  That narrow margin \emph{is} the teaching point; slides must quote these numbers, not
+  invented ones.
+  \item \textbf{Scaling-before-split} --- \texttt{StandardScaler().fit(X)} on the whole set
+  before splitting \rarrow{} subtle leakage.
+\end{itemize}
+
+\textbf{Build note:} WS2025's \texttt{WeatherData.csv} is a Sept-2025 snapshot. For 2026,
+refresh via the FMI open API and align both sources on \textbf{precipitation} (the spine
+target) plus shared features (air temperature at minimum) so the Krems\rarrow{}Finland transfer
+test predicts the \emph{same} quantity on both. \texttt{weather\_io.py} is the loader skeleton;
+a GeoSphere station-46 loader is the primary build item.
+
+\section*{Where ML must DIFFER from the Python course (seven new verify-targets)}
+
+The Python thread's verify-targets are \emph{data/picture/claim} level. ML inherits those and
+adds seven with \textbf{no Python-course analog}, taught as first-class content:
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Train/test discipline} --- you may only judge a model on data it never saw.
+  Every rep has a split; verifying the split (no shuffle on a time series, scale \emph{inside}
+  the pipeline) is a standing check.
+  \item \textbf{Data leakage} --- any feature info unavailable at prediction time (the target,
+  future rows, target-derived aggregates). The seeded-bug critique task is built around this.
+  \item \textbf{Metric honesty} --- \texttt{accuracy} is a trap on imbalanced weather; demand a
+  \textbf{baseline}, a \textbf{confusion matrix}, the \emph{right} metric.
+  \item \textbf{Overfitting \& spurious features} --- 100\% on training data can be worthless;
+  verifying = train-vs-validation gap, and asking whether a ``predictive'' feature is real.
+  \item \textbf{Distribution shift / transfer} --- honest on its own data, wrong about the
+  world; verifying = the Krems\rarrow{}Finland test (S8).
+  \item \textbf{Representation quality (self-supervised)} --- a representation learned
+  \emph{without labels} (a linear map fitted on reconstruction error) is only worth keeping if it
+  beats the trivial alternative; verifying = the \textbf{pretrain-vs-scratch} comparison under
+  label scarcity (does a small head on the frozen self-supervised features beat the same head
+  trained from raw pixels on the same few labels?), plus checking \textbf{no labels leaked into
+  pretraining} (S7).
+  \item \textbf{Reward as a loss proxy (reinforcement)} --- when the true label is never
+  observed and only a \emph{reward} arrives (a user rating the forecast ``good''/``bad''), the
+  reward is a \textbf{noisy, possibly mis-specified estimate of negative loss}. Verifying =
+  asking whether maximising this reward actually maximises forecast quality, or whether the agent
+  can score well by \textbf{gaming a badly-designed reward} (reward hacking); and recognising the
+  \textbf{online} setting (points arrive sequentially, the model updates per point) that RL sits
+  on top of (S9).
+\end{enumerate}
+
+Everything else (live-demo-first, \texttt{.py}-not-notebooks, the why-trail, oral checkpoints)
+carries over unchanged --- don't re-invent what already works.
+
+\section*{Tooling --- minimal local env (\texttt{uv} + \texttt{.py})}
+
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Same stack as the Python thread}, so joint students pay zero switching cost:
+  \texttt{uv init} / \texttt{uv add scikit-learn pandas numpy matplotlib requests} /
+  \texttt{uv run main.py}. Editor: \textbf{VS Code}.
+  \item \textbf{\texttt{.py}, NOT Jupyter.} This matters \emph{more} for ML: notebooks' hidden
+  execution state is exactly where leakage hides (a scaler fitted three cells ago, a
+  \texttt{df} mutated out of order). A course about catching train/test contamination cannot run
+  on a medium that hides run-order. \texttt{.py} runs top-to-bottom, same every time =
+  verifiable.
+  \item \textbf{\texttt{uv run script.py}} removes the venv-activation trap and installs Python
+  itself --- identical commands on Windows/macOS/Linux.
+  \item \textbf{Colab stays as the safety net} for anyone whose local setup stalls
+  (${>}{\sim}15$ min); fix it at the next check-in. Nobody is blocked by an install.
+  \item \textbf{Delivery:} a per-student \textbf{Teams/SharePoint portfolio folder} (see the
+  next subsection), specs in \textbf{\texttt{.md}} (per F5/request), seeded with a rubric
+  README, \texttt{SETUP.md}, and one subfolder per assignment holding a template
+  \texttt{A$i$.py} + \texttt{A$i$\_whytrail.md}. The GeoSphere loader and shared \texttt{data/}
+  come from \texttt{refsol/}. \textbf{Pre-work is nil:} bring a laptop, check Teams access.
+\end{itemize}
+
+\subsection*{Delivery mechanism --- the Teams/SharePoint portfolio folder}
+\textbf{Decision 2026-09-20: delivery moves off GitHub and onto the mechanism already deployed
+in the Python thread.} Each student owns a folder
+\textit{FH e-mail}\texttt{/} at the root of the course Team's dedicated \textbf{Portfolio}
+channel (a separate channel, not \emph{General} --- this differs from the Python thread, where
+the folders sit under \texttt{General/Portfolio/}), holding one subfolder per assignment,
+\texttt{A1/}\ldots\texttt{A6/}. \textbf{The folder name is the FH e-mail address}
+(e.g.\ \texttt{26IMC99999@fh-krems.ac.at}) --- the same student key the Python thread uses, and
+the only identifier kept in this repo: no names, no matriculation numbers. Each deliverable is a
+runnable \texttt{A$i$.py} plus \texttt{A$i$\_whytrail.md} (\texttt{.docx} accepted). Colab users
+paste the link \emph{and} upload the exported \texttt{.py}.
+
+\textbf{Process evidence.} Students \textbf{save as they work}, not once at the end:
+\textbf{SharePoint keeps the version history}, so the \emph{``got 97\%, found the leak, fixed
+it, re-ran''} sequence is visible and a night-before dump is visible too. This is weaker than a
+commit graph --- it is per-file, and there is no cheap way to survey it across 30 students --- so
+the weight rests where it already did: on the \textbf{personal why-trail} and the
+\textbf{randomly sampled oral checkpoints} (\S Assessment). That trade-off is accepted, and it is
+the same one the Python thread makes.
+
+\textbf{Why not GitHub.} GitHub Classroom is being retired, and the replacement we drafted (a
+plain org plus \texttt{diary-scripts/}) would have bought a commit graph at the price of an
+account, an invite, an auth setup and a provisioning run \emph{before} S1 --- for a cohort of 30
+that has \textbf{no overlap with the Python cohort} (verified 2026-09-20: 0 of 30 MLR students
+appear in the 74-student ETP1ILV roster), so there was no shared habit to build on either. The
+Teams folder exists the moment the course Team does, which removes the one hard dependency S1
+had. \emph{Accepted cost:} folders in a standard channel are visible to the cohort --- the same
+accepted trade-off as in the Python thread.
+
+\textbf{Assets.} \texttt{refsol/} (A1--A6 reference solutions, \emph{instructor-only} ---
+released per assignment \emph{after} its deadline) and \texttt{session-example-A$i$.md}
+(per-session live-teaching scripts, \emph{never} shared). The drafted GitHub assets
+(\texttt{diary-template/}, \texttt{diary-scripts/}) are \textbf{retired but kept in the repo} in
+case the decision is revisited; they are not part of the WS26/27 run. See \S``Instructor
+runbook'' for release timing.
+
+\section*{How every session runs (format doctrine)}
+
+Live-demo-first (NOT flipped), \textbf{I do \rarrow{} we do \rarrow{} you do}, ${\sim}25\%$
+talk / $75\%$ hands-on.
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{I do --- demo the loop (20--30 min).} Instructor prompts the LLM live to build
+  a model on Krems weather and \emph{deliberately catches a flaw} --- a leaked feature, a
+  shuffled time series, a fake-good accuracy. Concepts enter via \textbf{Predict \rarrow{} Run
+  \rarrow{} Check}: ``the LLM says 99\% --- predict whether that's real, then we check.''
+  \item \textbf{We do --- steer together (20--30 min).} Class dictates the prompt \emph{and the
+  verification} (``how would we even know this model is cheating?''); instructor drives.
+  \item \textbf{You do --- the portfolio lab (the bulk).} Students run the loop on their
+  portfolio task; instructor (+TA) circulates.
+  \item \textbf{Debrief (10--15 min).} One or two students walk \emph{where the model fooled
+  them and how they caught it} --- the money moment.
+\end{enumerate}
+
+\textbf{Online check-ins (EL/VC)} = consolidation, live-debugging submitted work,
+predict-the-metric warm-ups. \textbf{No new heavy content} (F1).
+
+\subsection*{Intuition before math (F2)}
+Every new concept is introduced \textbf{first} as a plain question about a model in front of
+the class, \textbf{then} given exactly as much notation as inspecting the answer requires. Full
+derivations live on clearly-marked \textbf{appendix slides} students can read at home --- never
+as the main line, never built live on the board.
+
+\subsection*{Slide \& board standard (F3, F4)}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{No ad-hoc whiteboard derivations.} What used to be built live is now a
+  \textbf{pre-built incremental slide sequence} (one idea per slide, revealed step by step). The
+  live surface is the \textbf{code editor + LLM}, not chalk.
+  \item \textbf{Self-contained slides:} each readable standalone; diagrams captioned in full
+  sentences; consistent notation via the book's \texttt{ml\_macros.tex}.
+  \item \textbf{Each session ships a 1-page recap sheet + runnable \texttt{.py} demos} so home
+  review = re-run the code (F4).
+\end{itemize}
+
+\section*{Content arc across the schedule}
+
+\begin{quote}
+\textbf{Schedule --- built from the IMC calendar feed; machine-readable copy at
+\texttt{../mlr1ilvWS2025/mlr1ilv\_schedule\_WS2627.csv}.} 11 teaching sessions + exam, cohort
+1.\ RAI MA BB. Durations inferred at 3.5h (feed gives start times only) --- \textbf{confirm with
+study planning}. \textbf{The first block is CONFIRMED} (rev.\ 2026-09-20): S1--S3 run Wed 30.09 /
+Thu 01.10 as scheduled --- the earlier proposal to move them to 25--26.09 is withdrawn, no change.
+\end{quote}
+
+The loop climbs \textbf{data \rarrow{} model \rarrow{} claim \rarrow{} deployment judgment}; ML
+concepts are learned \emph{as the vocabulary needed to inspect what the LLM built.} The
+\textbf{Reading map} column answers F5.
+
+\begin{quote}
+\textbf{Core reading = the \emph{Dictionary of Applied Machine Learning} (Springer draft,
+dictionaryofml.org).} The column below lists the \textbf{glossary term keys} each session
+consolidates; slides \gk{\textbackslash gls\{\}} into these same entries so notation is
+identical everywhere (fixes F5). Keys marked \dg{} are not yet in the draft and are the terms to
+author --- see \texttt{springer-dictionary-gap-report.md}.
+\end{quote}
+
+\begin{landscape}
+\renewcommand{\arraystretch}{1.25}
+\scriptsize
+\begin{longtable}{@{}c L{2.4cm} L{1.5cm} L{2.5cm} L{5.4cm} L{4.6cm} L{4.3cm}@{}}
+\toprule
+\textbf{\#} & \textbf{Date (WS26/27)} & \textbf{Slot} & \textbf{Topic} &
+\textbf{Verify-\&-steer focus} & \textbf{Core reading --- dictionary term keys} &
+\textbf{Portfolio ($\leq$2--3h)} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{\#} & \textbf{Date (WS26/27)} & \textbf{Slot} & \textbf{Topic} &
+\textbf{Verify-\&-steer focus} & \textbf{Core reading --- dictionary term keys} &
+\textbf{Portfolio ($\leq$2--3h)} \\
+\midrule
+\endhead
+1 & Wed 30.09 14:30 & Campus & Data, Model \& Loss &
+\textbf{Challenge Zero + hook.} LLM setup; pull Krems multi-parameter data; verify it (right
+station? \textbf{what does \texttt{-1.0} actually mean} --- read the metadata, do not guess?
+honest units?). Define \texttt{wet = rr > 0} \emph{carefully} --- note this is a \emph{decision}
+about trace days (\texttt{0} = under 0.1\,mm), not an obvious truth.
+\textbf{Labels are \emph{made}, not found:} preview the term project's three harvest labels ---
+what the grower \emph{did} (Lese week, behavioral), what the heat says (GDD crossing,
+physiological), what the law pays for (KMW $\geq 17^{\circ}$ = Kabinett, quality-anchored per
+\S 11 Weingesetz). \emph{Whoever defines the label defines what ``optimal'' means.} &
+\gls{data} $\cdot$ \gls{model} $\cdot$ \gls{loss} $\cdot$ \gls{feature} $\cdot$ \gls{label} $\cdot$
+\gls{tabulardata} & \textbf{A1 starts} --- verified feature table + target + a note on what
+\texttt{-1.0} and \texttt{0} mean and what you did with each \\
+2 & Thu 01.10 12:00 & Campus & Training \& Validation &
+\textbf{The split.} Judge only on unseen data; why \texttt{shuffle=True} is wrong on a time
+series; scale \emph{inside} the pipeline. & \gls{trainset} $\cdot$ \gls{valset} $\cdot$
+\gls{testset} $\cdot$ \gls{generalization} & \textbf{A1 due} (before S4) --- + leakage-free
+split \& written justification \\
+3 & Thu 01.10 16:30 & Campus & Linear Models \textbf{+ full
+hand-built GD} & \textbf{Steer the first MODEL.} Logistic regression wet/dry; verify vs
+\textbf{always-predict-dry} baseline; read the confusion matrix, not just accuracy. \textbf{The
+one deep dive (moved here):} derive the loss gradient on paper, implement one plain GD loop by
+hand --- \emph{this} is how the linear model is fit; read \& steer the optimizer the LLM reaches
+for. & \gls{logreg} $\cdot$ \gls{classification} $\cdot$ \gls{cm} $\cdot$ \gls{accuracy} $\cdot$
+\gls{baseline} $\cdot$ \gls{gd} $\cdot$ \gls{stochGD} $\cdot$ \gls{learnrate} & \textbf{A2 starts} ---
+classifier that \emph{beats a stated baseline}, honest metric \emph{(read/steer the hand-built
+GD loop)} \\
+4 & Fri 09.10 15:00 & Virtual (VC) & Regularization & \textbf{Critique-the-LLM \#1 (seeded
+leakage).} AI code scoring ${\sim}100\%$ by leaking \texttt{rr}; diagnose \& fix
+(\texttt{../mlr1ilvWS2025/ml-critique-tasks/}). Regularization as the honest overfitting fix. &
+\gls{overfitting} $\cdot$ \gls{regularization} $\cdot$ \gls{dataleakage}\dg{} & \textbf{A2 due} (before S5) --- + find
+\& fix the seeded leakage bug \\
+5 & Wed 21.10 19:00 & Virtual (EL, full) & \textbf{Non-Linear Models (deep nets + trees)} &
+\textbf{Losing linreg's nice properties.} Steer a small \textbf{neural net} and a
+\textbf{decision tree}; verify neither is just memorising (train-vs-val gap). The through-line:
+linreg had a \emph{convex} loss GD solves globally; \textbf{deep nets keep GD} but only as
+\emph{sub}-gradient descent on a \emph{non-convex} loss (no global-min guarantee, harder to
+verify); \textbf{decision trees drop GD entirely} --- training is a greedy combinatorial
+\emph{search} over splits, not an optimiser you can read step by step. & \gls{neuralnet} $\cdot$
+\gls{decisiontree} $\cdot$ \gls{gd} $\cdot$ \gls{stochGD} $\cdot$ \gls{learnrate} &
+\textbf{A3 starts} --- deep net + tree + \textbf{SVM}, train/val verdict, a note on
+\emph{which nice property each gives up} \\
+6 & Sat 31.10 10:00 & Campus (block) & Ensembles & \textbf{Steer a Random Forest.} Verify
+\textbf{feature importance} isn't spurious/leaked (does it survive removing the suspect
+feature?). & \gls{ensemble} $\cdot$ \gls{bagging} $\cdot$ \gls{boosting} $\cdot$ \gls{randomforest}
+$\cdot$ \gls{featureimportance}\dg{} & \textbf{A3 due} (before S7) --- + ensemble (RF/boosting) \& feature-importance audit \\
+7 & Fri 20.11 15:00 & Virtual (VC, full) & \textbf{Unsupervised + Self-Supervised
+Representation} (Wachau orthophoto) & \textbf{Steer the CLAIM (unsupervised)} --- \textbf{cut an
+aerial photograph of the Wachau into 4 segments} (k-means, then GMM/EM, PCA on the channels);
+verify the structure is \emph{real}, not an artifact of unscaled channels, $k$ cherry-picking,
+or a cluster that is only hillside shadow. \emph{There is no ground truth here --- the grade is
+the argument.} \textbf{Then the self-supervised rep:} pre-train
+\textbf{one linear map on reconstruction error} (a linear autoencoder --- \emph{same subspace as
+PCA}, no labels used), \textbf{freeze} it, chain a \textbf{small trainable linear head}, and
+\textbf{fine-tune only the head} on a \emph{tiny} hand-labeled patch subset (vineyard / not). Verify the rep
+\textbf{earned its keep}: head-on-frozen-features vs.\ head-from-raw-pixels on the \emph{same few}
+labels; confirm \textbf{no labels leaked} into pretraining; sanity-check linear-AE $\approx$ PCA.
+\textbf{Probabilistic view (with GMM/EM):} fit a distribution to the ${\sim}90$ harvest-start
+dates --- the climatological baseline is just its \emph{mean}, an interval (``week 38 $\pm$ 1'')
+is what the grower can actually book against, and a \emph{quantile} is the risk-aware answer
+(S9). \emph{Is the distribution even stationary?} --- segue to S8.
+& \gls{clustering} $\cdot$ \gls{kmeans} $\cdot$ \gls{em} $\cdot$ \gls{gmm} $\cdot$ \gls{pca}
+$\cdot$ \gls{dimred} $\cdot$ \gls{selfsupervisedlearning} $\cdot$ \gls{autoencoder} $\cdot$
+\gls{featlearn} $\cdot$ \gls{pretraining}\dg{} $\cdot$ \gls{finetuning}\dg{} &
+\textbf{A4} --- (a) the Wachau orthophoto cut into \textbf{4 segments} + evidence the
+structure is real; (b) a self-supervised patch representation that \textbf{beats from-scratch}
+under label scarcity \\
+8 & Sat 21.11 14:30 & Campus (block) & \textbf{Distribution shift (Krems \rarrow{} Finland)} &
+\textbf{The second dataset's payoff.} Take a Krems model, test on FMI, watch it fail. \emph{Did
+it learn weather or memorise Austria?} When is a good score on your own data a lie about the
+world? \textbf{Shift needs no second country:} the harvest-date distribution drifts
+\emph{inside} station 46 --- train on 1936--1990, test on 2000+ (climate warming as domain
+shift); same story across space: Austria \rarrow{} Mosel-Luxembourg / Finger-Lakes ripeness
+(term-project second questions ii--iii). & \gls{distshift}\dg{} $\cdot$ \gls{generalization} $\cdot$ \gls{iidasspt} $\cdot$
+\gls{transferlearning} & \emph{no deliverable} --- ungraded live lab; the shift rep is
+second question (ii)/(iii) of \textbf{A6} \\
+9 & Sat 05.12 10:00 & Campus (block) & \textbf{Reinforcement Learning (reward, not labels)} &
+\textbf{When you never see the right answer.} Open with \textbf{the loss encodes the
+stakeholder's economics}: for the winegrower, picking early costs one quality class (Spätlese
+\rarrow{} Kabinett) but picking late risks rot --- an \emph{asymmetric} (pinball) loss whose
+best constant answer is a low \emph{quantile}, not the mean: ``book the crew early.'' Same
+model, new loss, different decision --- the loss is a \emph{value judgment}. Then
+\textbf{online learning} --- the forecaster updates as days arrive \emph{one at a time}, still
+minimising a per-point loss. Then remove the label: the grower only says at season's end the
+call was \textbf{``good''/``bad''} --- a \textbf{reward}. Frame RL as \emph{constructing a
+loss from reward}: treat reward as a noisy, possibly biased estimate of negative loss, and
+verify \emph{is this reward an honest proxy, or is the agent gaming it?} & \gls{onlinelearning} $\cdot$ \gls{reinforcementlearning} $\cdot$
+\gls{reward} $\cdot$ \gls{policy} $\cdot$ \gls{loss} & \textbf{A5 (Q-learning)} --- reframe the forecaster
+under reward-only feedback + a note on whether the reward is an honest proxy \\
+10 & Fri 11.12 18:15 & Virtual (VC, full) & \textbf{Term project (required for all)} &
+\textbf{Deployment judgment on the harvest task.} LLM drafts a model predicting the
+\textbf{optimal harvest start} for a Wachau winegrower from station-46 weather, per each
+student's P10 plan (GDD-proxy and/or real Klosterneuburg Lese labels + one second question);
+verify start to finish: post-cutoff leakage? honest metric? beats the climatological-mean
+baseline? shift? \emph{would the winegrower trust it, and where does it break first?}
+Full 3.5h working block: start the project, live-debug drafts, predict-the-metric drills, prime
+the exam critique task. & whole-glossary synthesis $\cdot$ \gls{mlpipeline} $\cdot$
+\gls{hyperparameter} & \textbf{A6 starts (term project)} --- verified harvest-start model per the P10
+plan + full why-trail + \textbf{stakeholder verdict} \\
+11 & Sat 19.12 14:30 & Campus (block) & Review \& Group Work & \textbf{Oral checkpoints +
+term-project presentations.} Each student walks their term-project why-trail (\emph{this is}
+the oral checkpoint for A6); group critique of each other's models; random-sample earlier
+why-trails. & dictionary review (recap sheets) & \textbf{A6 due \& presented} \\
+--- & Sat 16.01.2027 09:30--11:45 (G.E.11) & Campus & \textbf{Final Exam} & Predict/trace + a fresh
+critique-the-LLM task (unseen seeded flaw). & --- & --- \\
+\bottomrule
+\end{longtable}
+\end{landscape}
+
+\emph{Design choices: heavy topics on the big campus blocks; the three-session opener
+front-loads data \rarrow{} split \rarrow{} first model. \textbf{The one deliberate deep dive
+(hand-built GD) moves up to S3}, right after the intro, because GD is \emph{how the linear model
+is fit} --- and putting it first seeds a through-line the course then spends: S5's non-linear
+block shows deep nets \textbf{keep} GD (sub-gradient, non-convex) while decision trees
+\textbf{abandon} it for combinatorial search, and S9 \textbf{removes the loss altogether}
+(reward only). \textbf{RL is (re)added as S9}: rather than a grab-bag of algorithms it is taught
+as \emph{constructing a loss from a reward signal} --- online learning first (sequential data,
+per-point loss), then reward-only feedback where the label is never revealed. It reframes the
+\emph{same} weather forecaster (``now the user only says good/bad''), so it extends the spine
+instead of opening a new one. \textbf{Cost of adding RL:} on a fixed 11-slot calendar the
+\textbf{capstone compresses from two sessions to one} (S10, a full virtual working block; due
+before the S11 review) --- the deliberate trade for a full RL session. \textbf{The capstone is
+now a \emph{term project} on one required application --- predicting the optimal harvest start
+for a Wachau winegrower} (declared variants, real Klosterneuburg ripeness labels, stakeholder
+verdict) --- see the dedicated section below.
+\textbf{Clustering + PCA merged} into one representation block on FMI (S7); the freed slot is the
+\textbf{distribution-shift session} (S8). \textbf{Self-supervised learning is folded into S7}
+(not a new session): a linear autoencoder minimising reconstruction error recovers the
+\emph{same subspace as PCA}, so self-supervised pretraining is not new machinery --- it is PCA
+with a new verify-target, then a fine-tuned labeled head turns it into a supervised transfer
+story. This closes the syllabus's \textbf{self-supervised} requirement without adding schedule
+load or breaking the workload cap (the code is LLM-cheap; the labeled set is deliberately tiny).}
+
+\section*{The term project (A6) --- required for all: \emph{``When should the harvest (Lese)
+start?''}}
+
+\textbf{Change for 2026 (rev.\ 2026-08-30):} the capstone is a \textbf{term project on one
+required application, the same for every student}: predict the \textbf{optimal harvest start}
+for a Wachau winegrower from GeoSphere station-46 weather. This replaces the earlier two-track
+(own-domain vs.\ regional) design. One shared task keeps the cohort \textbf{comparable and
+gradeable} --- identical rubric, one reference solution, S11 presentations that can be judged
+against each other --- while staying \textbf{relevant by construction}: the stakeholder
+decision is real (picking crews and machines are booked \emph{weeks} ahead; too early = unripe,
+too late = rot and rain at picking), the data is real and now \emph{in the course repo}, and
+the task exercises \emph{every} verify-target the course teaches: leakage (built in, see
+below), honest baselines, small-$n$ honesty, and climate-warming distribution shift.
+Individuality comes from the \textbf{declared variant} (label tier, variety/site, second
+question --- see the P10 plan), not from hunting for a dataset: the part-time cohort spends its
+scarce hours on \emph{verification}, not data acquisition. Students who bring an own-domain
+dataset may add it as an \emph{ungraded extension} after the required core.
+
+\subsection*{The required task --- one core, declared variants}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Core (everyone):} predict the \textbf{harvest-start day-of-year} at Krems
+  from weather observed \textbf{up to a 31 July cutoff} --- a genuine weeks-ahead forecast ---
+  and verify it end-to-end: leakage-free features, a stated baseline it must beat (the
+  climatological \emph{mean} start date), an honest metric, and a \textbf{stakeholder verdict}
+  for a named Wachau winegrower. \textbf{Loss \& metric are fixed:} \emph{train} with squared
+  error (the exact loss the S3 hand-built GD minimises --- the term project reuses the
+  optimizer students derived on paper), \emph{judge} with \textbf{MAE in days} (``typically
+  $x$ days off''), never week-classification accuracy (a one-week miss and a five-week miss
+  are not equally wrong). \textbf{Mandatory why-trail prompt:} \emph{argue why your label
+  is/isn't the ``optimal'' harvest date --- who would disagree, and about what?}
+  \item \textbf{Label tier (choose in the P10 plan) --- three defensible definitions of
+  ``optimal,'' none of them the truth:}
+  \textbf{(a) GDD proxy (physiological)} --- the day-of-year when cumulative
+  \textbf{growing-degree-days} (from \texttt{tl\_mittel}, base $10^{\circ}$C, accumulated
+  from 1 April) first cross a ripeness threshold: \textbf{one label per year since 1936}
+  (${\sim}90$ samples). The threshold is \emph{calibrated}, not invented: pick the value
+  whose crossing dates best match the real Lese weeks on the overlap years --- using
+  \emph{training years only} (calibrating on test years is leakage rep \#2).
+  \emph{The built-in trap:} the label is \emph{computed from} the same station's
+  temperatures, so any post-cutoff feature leaks the target.
+  \textbf{(b1) Lese week (behavioral)} --- what winegrowers \emph{actually did}, per plot
+  and year, from the \textbf{Klosterneuburg Reifeverlauf} data (below): embeds the grower's
+  whole decision (ripeness, forecast, crews, risk appetite) --- ``optimal'' under the
+  assumption that professionals approximately optimise. Only ${\sim}12$ seasons: the
+  \textbf{small-$n$ honesty} lesson.
+  \textbf{(b2) KMW crossing (quality-anchored)} --- the first week a plot's must weight
+  reaches a \textbf{legal quality class} of the Austrian Weingesetz
+  (Kabinett $= 17^{\circ}$KMW, Spätlese $= 19^{\circ}$KMW): \emph{``the earliest date this
+  plot can legally make a Kabinett''} --- a label with real economic meaning, computed from
+  the weekly KMW curves. The strongest projects use \emph{two tiers} and check:
+  \emph{does the proxy agree with what winegrowers actually did?}
+  \item \textbf{Second question (choose one in the P10 plan):}
+  \textbf{(i)} the \textbf{classification companion} --- will the harvest window
+  (mid-Sep--mid-Oct) be wet? Rain at picking = rot/dilution risk; reuses the wet/dry spine
+  machinery.
+  \textbf{(ii)} the \textbf{warming-shift test} --- train on 1936--1990, test on 2000+:
+  \emph{did it learn ripening physics, or memorise a cooler climate?}
+  \textbf{(iii)} a \textbf{ripeness transfer test} --- does an Austria-trained model survive
+  on Mosel-Luxembourg or Finger-Lakes (NY) monitoring data? (datasets below; mirrors S8).
+  \textbf{(iv)} the \textbf{eHYD ground-water} extension (Wachau irrigation/drought).
+  \textbf{(v)} the \textbf{asymmetric-loss re-evaluation} --- re-judge the finished model
+  under a late-errors-cost-more (pinball) loss and watch the best ``book the crew'' answer
+  move from the mean to an early \emph{quantile}; no retraining, pure evaluation --- the
+  quantitative version of the S9 opener (\emph{the loss is a value judgment}).
+\end{itemize}
+
+\subsection*{Data assets (status 2026-08-30; full survey in
+\texttt{harvest-timing-literature.md})}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Features:} GeoSphere station 46 daily weather --- the course spine, open, no
+  key.
+  \item \textbf{Real ripeness labels --- ACQUIRED:}
+  \texttt{refsol/data/klosterneuburg\_reifeverlauf\_2014-2026.csv} --- 3{,}664 rows scraped
+  from the HBLA Klosterneuburg weekly \emph{Reifeverlauf} PDFs: weekly $^{\circ}$KMW, acidity,
+  pH per monitoring plot for 21 varieties across NÖ/Burgenland/Wien, \textbf{plus real
+  per-plot harvest weeks} (Grüner Veltliner: KW36--40 across years --- 2018 hot \rarrow{}
+  KW36--37, 2020 cool \rarrow{} KW40). Parser + README alongside. Course-internal use; cite
+  HBLA Klosterneuburg.
+  \item \textbf{Transfer datasets (second question iii):} \textbf{Luxembourg IVV} (Mosel) ---
+  weekly Oechsle/acidity as \emph{native Excel}, open archive \textbf{2010--2026};
+  \textbf{Cornell ``V\'eraison to Harvest''} (New York) --- weekly Brix/pH/TA/YAN tables by
+  variety $\times$ region, PDFs \textbf{2007--present} in the open Cornell eCommons archive.
+  \item \textbf{Pending / context:} \textbf{PEP725} \emph{Vitis} phenology for Lower Austria
+  (email request drafted; Austria holds 1{,}662 stations / 734k records; access by email only
+  --- the GeoSphere Data Hub API has \emph{no} phenology dataset). Historical context: the
+  \textbf{Daux GHD database} (European harvest dates back to 1354, at NOAA NCEI) and the
+  \textbf{Beaune 1354--2018} series.
+\end{itemize}
+
+\subsection*{The project plan (P10) --- small, early, vetoable}
+A \textbf{10-line \texttt{P10-plan.md}} in the student's portfolio folder (${\leq}30$ min) declaring the
+variant: \textbf{label tier} (proxy / real / both), \textbf{variety \& site(s)} if using the
+Klosterneuburg data, the chosen \textbf{second question}, the \textbf{named stakeholder}, and
+the trap the student \emph{expects} to fight (post-cutoff leakage? small-$n$? shift?).
+\textbf{Announced at S6} (the 31.10 campus block), \textbf{due with A4 (Fri 04.12)};
+instructor replies \emph{go / adjust} before S9. Formative (submitted/not, no grade) --- its
+job is to force an early, vetted commitment so the S10 working block starts with
+\emph{building}, not choosing.
+
+\subsection*{Same size, same rubric (F1)}
+The term project is still \textbf{one ${\sim}2$--3h deliverable} started live in the S10
+working block. Students are explicitly told to \textbf{reuse their own A1--A5 pipeline}: swap
+the target builder in, keep the split discipline, the stated baseline, the metric argument,
+and the leakage checklist. The standard rubric applies unchanged, with one re-pointing for A6
+only: the why-trail's ``why the final model is trustworthy'' points (12) are earned as the
+\textbf{stakeholder verdict} --- \emph{would you hand this model to the named winegrower, and
+where does it break first?} Because everyone shares the task, there is \textbf{one reference
+solution} (held until after S11) and the S11 presentations --- the term-project why-trails ---
+are \textbf{directly comparable across the cohort}; the declared variants keep them from being
+identical.
+
+\section*{Student activities \& deadlines --- at a glance}
+
+The table above describes the \emph{teaching}; this one is the \textbf{student-facing
+checklist} --- every event a student must act on, in order: \textbf{attend} a session,
+\textbf{start} a deliverable, \textbf{submit} it, sit an \textbf{oral checkpoint}, sit the
+\textbf{exam}.
+
+\textbf{Session dates are FIXED} (first block confirmed 2026-09-20; exam slot from the official
+syllabus). Rule: \emph{six coding assignments (A1--A6, ${\sim}2$--3h each), each started live in a
+session and saved in the student's Teams portfolio folder by 23:59 before the session
+after it}. The \textbf{term-project plan P10} rides along with A4, and the term project
+\textbf{A6} is started in its S10 working block, due before S11, and presented \emph{at} S11.
+\warn{} Only the per-session \textbf{durations} remain unconfirmed (the feed gives start times
+only); they do not move any deadline.
+
+\begin{landscape}
+\renewcommand{\arraystretch}{1.25}
+\footnotesize
+\begin{longtable}{@{}L{3.0cm} L{5.6cm} L{14.2cm}@{}}
+\toprule
+\textbf{Date (fixed)} & \textbf{Event} & \textbf{What the student must DO} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Date (fixed)} & \textbf{Event} & \textbf{What the student must DO} \\
+\midrule
+\endhead
+\emph{before term} & \textbf{Pre-work --- Challenge Zero} & \textbf{Set up \& enrol:} install
+\texttt{uv} + VS Code and check you can open the course Team. \textbf{No account to create
+and nothing to hand in} --- your \texttt{Portfolio/}\textit{your-e-mail}\texttt{/} folder is
+already there. (Colab is the fallback if setup stalls ${>}{\sim}15$\,min.) \\
+\addlinespace
+Wed 30.09 & \textbf{S1} Data, Model \& Loss --- Campus & \textbf{Attend.} \textbf{Start A1} ---
+fetch station 46, verify it, define the target honestly. \\
+Thu 01.10 & \textbf{S2} Training \& Validation --- Campus & \textbf{Attend.} \textbf{Continue A1}
+--- add the leakage-free temporal split + the written justification. \\
+Thu 01.10 & \textbf{S3} Linear Models + hand-built GD --- Campus & \textbf{Attend.}
+\textbf{Start A2} --- classifier that beats a stated baseline; read \& steer the GD loop. \\
+Wed 07.10 & \textbf{Deadline --- A1} & \textbf{Save A1} in your Teams portfolio folder (23:59). \\
+\addlinespace
+Fri 09.10 & \textbf{S4} Regularization --- Virtual (VC) & \textbf{Attend.} \textbf{Finish A2} ---
+find \& fix the seeded leakage bug, add the why-trail. \\
+Tue 20.10 & \textbf{Deadline --- A2} & \textbf{Save A2} in your Teams portfolio folder (23:59). \\
+\addlinespace
+Wed 21.10 & \textbf{S5} Non-Linear Models (deep nets, trees, SVM) --- Virtual (EL, full) &
+\textbf{Attend.} \textbf{Start A3} --- deep net + tree + SVM, train/val verdict. \\
+Sat 31.10 & \textbf{S6} Ensembles --- Campus (block) & \textbf{Attend.} \textbf{Finish A3} --- add
+the ensemble + the feature-importance audit. \emph{Term project announced} --- pick your
+variant; P10 plan due 04.12. \\
+Thu 19.11 & \textbf{Deadline --- A3} & \textbf{Save A3} in your Teams portfolio folder (23:59). \\
+\addlinespace
+Fri 20.11 & \textbf{S7} Unsupervised + Self-Supervised --- Virtual (VC, full) & \textbf{Attend.}
+\textbf{Start A4} --- cut the Wachau orthophoto into 4 segments; then the patch representation. \\
+Sat 21.11 & \textbf{S8} Distribution shift (Krems $\rightarrow$ Finland) --- Campus (block) &
+\textbf{Attend.} \emph{No deliverable} --- ungraded live lab; this is the rehearsal for your A6
+second question. \\
+Fri 04.12 & \textbf{Deadline --- A4 + P10 (project plan)} & \textbf{Save A4} and your
+\textbf{10-line term-project plan} (\texttt{P10-plan.md}: label tier, variety/site, second
+question, named stakeholder, expected trap) in your portfolio folder (23:59). Instructor replies go /
+adjust before S9. \\
+\addlinespace
+Sat 05.12 & \textbf{S9} Reinforcement Learning (Q-learning) --- Campus (block) & \textbf{Attend.}
+\textbf{Start A5} --- reframe the forecaster under reward-only feedback + is the reward honest? \\
+Thu 10.12 & \textbf{Deadline --- A5} & \textbf{Save A5} in your Teams portfolio folder (23:59, before S10). \\
+\addlinespace
+Fri 11.12 & \textbf{S10} Term project --- Virtual (VC, full) & \textbf{Attend.} \textbf{Start A6
+(term project)} in the live block --- the required harvest-start prediction, per your P10 plan
+(instructor live-debugs drafts). \\
+Fri 18.12 & \textbf{Deadline --- A6 (term project)} & \textbf{Save the term project} in your portfolio
+folder (23:59, before S11). \\
+\addlinespace
+Sat 19.12 & \textbf{S11} Review + \textbf{oral checkpoint} --- Campus (block) & \textbf{Attend +
+present your term-project why-trail} (this \emph{is} the A6 oral checkpoint); group critique of
+each other's models. \emph{(Oral spot-checks are also sampled across earlier assignments.)} \\
+\addlinespace
+Sat 16.01.2027 09:30--11:45, G.E.11 & \textbf{Final Exam} --- Campus & \textbf{Sit the exam}
+(90 min, written): predict/trace + a fresh critique-the-LLM task (unseen seeded flaw). \\
+\bottomrule
+\end{longtable}
+\end{landscape}
+
+\textbf{In one line:} \emph{11 sessions, 6 coding assignments (A1--A6) saved in your Teams
+folder, 1 short term-project plan, 1 oral checkpoint (your term-project why-trail), 1 exam}
+--- plus the one-off Challenge-Zero setup (\texttt{uv}, VS Code, Teams access) before the
+course starts.
+
+\section*{Instructor runbook --- the per-session loop \& what to share \emph{when}}
+
+The two tables above say what is \emph{taught} and what the \emph{student} must do. This section
+says what \emph{you} do to run each session --- and, the part that is easy to get wrong,
+\textbf{which material reaches students at which moment}. Governing principle: the graded skill is
+the student's \emph{own} verification story, so the model answers stay back until the attempt is
+over.
+
+\subsection*{Two audiences --- who sees which asset, and when}
+
+Every asset is either \textbf{student-facing} or \textbf{instructor-only}. The reference solutions
+(\texttt{refsol/}) and the live-session scripts (\texttt{session-example-A$i$.md}) are
+\textbf{not} student-facing by default.
+
+\renewcommand{\arraystretch}{1.3}
+\footnotesize
+\begin{longtable}{@{}L{6.6cm} L{3.3cm} L{5.9cm}@{}}
+\toprule
+\textbf{Asset} & \textbf{Audience} & \textbf{Released \emph{when}} \\
+\midrule
+\endhead
+\textit{e-mail}\texttt{/} in the \textbf{Portfolio} channel --- each student's folder (rubric README,
+\texttt{SETUP.md}, \emph{all} \texttt{A1/}--\texttt{A6/} subfolders with template
+\texttt{A$i$.py} + \texttt{A$i$\_whytrail.md}, the \texttt{P10-plan.md} stub, \texttt{data/}
+incl.\ the Klosterneuburg ripeness CSV) & \textbf{Student} (their own folder, Portfolio channel) &
+\textbf{Once}, at deployment before term --- every stub is visible from day one \\
+Per-session \textbf{recap sheet} (1 page) + the \textbf{home-review demo} \texttt{.py} &
+\textbf{Student} & \textbf{End of each session} \\
+\textbf{Seeded-bug task} --- the buggy \texttt{.py} to diagnose (e.g.\ A2) & \textbf{Student} &
+\textbf{At the session} that uses it \\
+\texttt{session-example-A$i$.md} --- your live script (the flaw to plant, the I-do/we-do beats,
+the recap text) & \textbf{Instructor only} & \textbf{Never shared} \\
+\texttt{refsol/a$i$.py} --- the full worked catch (model answer) & Instructor \rarrow{} debrief &
+\textbf{After that assignment's deadline} \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\warn{} \textbf{The rule that prevents the classic mistake:} the assignment you demo in class
+($A_i$) is the \emph{same task the students then do}. So in the ``I do'' you demo the
+\textbf{loop} --- steer the LLM, plant and catch a flaw live --- you do \textbf{not} hand out a
+finished \texttt{refsol/m$i$.py}. Ship the polished reference solution only \emph{after} the
+deadline, as the debrief.
+
+\subsection*{The per-session loop (run every session)}
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Before (T$-$2 to T$-$1 days).} Post the LMS announcement: ``\emph{Session $i$:
+  $\langle$topic$\rangle$. In the lab you start $M_i$ --- $\langle$one-line
+  deliverable$\rangle$, due $\langle$date$\rangle$.}'' Point students at
+  their \texttt{A$i$/} subfolder (already in their portfolio folder). Drop any session-specific
+file there (for A2, the
+  seeded-bug \texttt{.py}). Rehearse from \texttt{session-example-A$i$.md} --- know exactly which
+  flaw you plant.
+  \item \textbf{During (I do \rarrow{} we do \rarrow{} you do).} Demo the loop and catch the
+  planted flaw; the class dictates the prompt \emph{and} the verification; students start $M_i$ in
+  their folder, saving as they go.
+  \item \textbf{After (same day).} Ship the \textbf{recap sheet} + \textbf{home-review demo};
+  remind: \textbf{save in the Teams folder by 23:59 the day before the next session}.
+  \item \textbf{After the deadline.} Sweep \texttt{Portfolio/} for missing or single-save
+  folders (SharePoint's \emph{Modified} column is the quick view; silent students, night-before
+  dumps); \textbf{release} \texttt{refsol/a$i$.py} as the debrief; run a few
+  random 5-min oral checkpoints (``explain your own why-trail'').
+\end{enumerate}
+
+\subsection*{Three reminders that bite}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{The opener (A1--A2) is staggered, not weekly} --- all three start in the first
+  block and are due Sun/Tue/Wed of that first week. Say so in the S1 announcement so nobody assumes
+  a fortnight.
+  \item \textbf{Announce A5 (RL) as a story, not a topic:} ``\emph{until now you knew the right
+  answer and minimised a loss; this week you only get a user's good/bad --- is that reward honest,
+  or gameable?}'' That framing \emph{is} the milestone.
+  \item \textbf{Announce the term project at S6, not S10:} the required task (optimal harvest
+  start), the two label tiers (GDD proxy vs.\ real Klosterneuburg Lese weeks), and the
+  second-question menu --- so students pick their P10 variant with weeks to spare. \textbf{Vet
+  every P10 plan before S9} --- the veto catches over-scoped variants \emph{early} (e.g., a
+  transfer test nobody has parsed the Luxembourg Excel for), while adjusting is still painless.
+  \item \textbf{The term project (A6) spans two sessions:} start it live in S10, due before S11,
+  presented \emph{at} S11 (the presentations are the A6 oral checkpoint, directly comparable
+  because everyone shares the task). \textbf{Hold the reference solution until after S11}; ship
+  refsol variants for both label tiers.
+\end{itemize}
+
+\textbf{All dates above and below are FIXED} (first block confirmed 2026-09-20; exam slot from
+the official syllabus). Only the per-session durations are still to be confirmed.
+
+\section*{Assessment --- AI-defensible (working models are cheap, so we grade judgment)}
+
+\textbf{The official split is FIXED} by the module descriptor
+(\texttt{Syllabus-official-WS2627.pdf}, retrieved 2026-09-20) and is \textbf{not} the WS2025
+three-bucket scheme --- there is \emph{no} Quizzes bucket any more:
+
+\renewcommand{\arraystretch}{1.3}
+\footnotesize
+\begin{longtable}{@{}L{5.6cm} c L{4.0cm} L{5.0cm}@{}}
+\toprule
+\textbf{Official component} & \textbf{Weight} & \textbf{Form} & \textbf{How it is earned here} \\
+\midrule
+\endhead
+\textbf{Portfolio Exercises} & \textbf{50\%} & written, no fixed duration & the six coding
+assignments A1--A6 in the Teams portfolio folder \\
+\textbf{Written Exam} & \textbf{50\%} & written, 90 min, 16.01.2027 09:30--11:45 (G.E.11) &
+predict/trace + a fresh critique-the-LLM task \\
+\textbf{2nd attempt} & \textbf{100\% exam} & written, 90 min & the portfolio does \emph{not}
+carry over \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+\textbf{Definition --- portfolio.} The portfolio is the \emph{complete contents of the
+student's folder} \textit{e-mail}\texttt{/} in the Portfolio channel at the final deadline: every work
+file saved there --- scripts, drafts, experiments, notes, why-trails --- plus the SharePoint
+version history. A1--A6 are the six graded assignments inside it; each must exist as
+\texttt{A$i$.py} + \texttt{A$i$\_whytrail.md} by its deadline. Work files are evidence of the
+loop, never clutter: \textbf{students keep everything and delete nothing.}
+
+\textbf{Inside the 50\% portfolio}, the weight still goes to judgment, not typing --- the
+course's 25/75 artifact-to-why-trail ratio applied within the official component:
+
+\renewcommand{\arraystretch}{1.3}
+\footnotesize
+\begin{longtable}{@{}L{6.6cm} c L{7.4cm}@{}}
+\toprule
+\textbf{Inside the portfolio} & \textbf{of the course grade} & \textbf{Why AI can't fake it} \\
+\midrule
+\endhead
+\textbf{The artifact} --- model that runs \& produces a result & \textbf{12.5\%} &
+intentionally low --- the LLM \emph{can} do this \\
+\textbf{The annotated why-trail} --- what the LLM got wrong (leakage? bad metric? no
+baseline?), how it was caught \& corrected, why the final model is trustworthy &
+\textbf{37.5\%} & un-fakeable by a fresh prompt; it is \emph{their} verification story \\
+\bottomrule
+\end{longtable}
+\normalsize
+
+Each of \textbf{A1--A6 carries the same weight} (one sixth of the portfolio, ${\approx}8.3\%$ of
+the course grade), so no single assignment can sink a student and the rubric stays identical
+across all six.
+
+\warn{} \textbf{Not settled by the descriptor:} it gives no grade scale (no
+percentage~$\rightarrow$~1--5 mapping) and \textbf{no minimum-per-component rule} --- whether
+the portfolio has its own pass floor comes from the programme regulations, not this document.
+Confirm before publishing the rubric.
+
+\textbf{Workload cap (F1):} \textbf{six coding assignments, A1--A6, each ${\sim}2$--3h}
+(${\approx}18$\,h total, well inside the 93.5\,h self-study). Down from ten per-session
+deliverables. No triple-grading the same skill: \textbf{critique-the-LLM tasks run
+formatively and frequently} as practice reps; the \emph{graded} critique is the unseen one on
+the exam. S8 keeps its hands-on lab but hands in nothing --- that is where the saving comes
+from.
+
+\textbf{Oral checkpoints} are the \textbf{honesty backstop} for the why-trail: 5-min ``explain
+your own why-trail'' spot-checks, \textbf{randomly sampled}. They carry more weight here than
+they would on the GitHub route, because SharePoint version history is per-file rather than a
+surveyable commit graph --- \textbf{the oral is what makes the process claim checkable.} This is the anti-cheat that lets us
+\emph{expect} AI use rather than ban it.
+
+\textbf{Standard rubric (identical across A1--A6, 100 points each):}
+\begin{itemize}[leftmargin=1.4em]
+  \item \textbf{Artifact (25):} runs = 12 $\cdot$ produces a defensible result on unseen data = 13
+  \item \textbf{Why-trail (75):} identifies $\geq$1 real ML flaw / leakage risk = 30 $\cdot$
+  states \& beats a sane baseline / uses the honest metric = 25 $\cdot$ correct account of
+  \emph{why the final model is trustworthy} = 20
+  \item \textbf{A4 exception:} the segmentation has \emph{no ground truth}, so the ``defensible
+  result'' points are earned by the \textbf{argument} --- why $k{=}4$, were the channels scaled,
+  is that cluster water or hillside shadow --- never by a score.
+  \item \textbf{A6 exception:} the ``why the final model is trustworthy'' points are earned as
+  the \textbf{stakeholder verdict} --- would you hand this to the named winegrower, and where
+  does it break first?
+\end{itemize}
+
+\textbf{Accepted trade-off:} students may \emph{spot} leakage better than they can
+\emph{engineer a full pipeline from a blank file.} \textbf{Floor at the oral checkpoint:} read a
+scikit-learn pipeline aloud, read a confusion matrix, explain what \texttt{train\_test\_split}
+protects against, and (once) read a plain GD step. That line separates steering from being a
+passenger.
+
+\section*{Open items to finalize}
+
+\begin{enumerate}[leftmargin=1.6em]
+  \item \textbf{Schedule} --- \good{done}: the first block is confirmed on 30.09/01.10 and the
+  exam slot is fixed (16.01.2027 09:30--11:45, G.E.11). \emph{Still open:} per-session
+  \textbf{durations} (the feed has start times only).
+  \item \textbf{GeoSphere loader} --- build a station-46 multi-parameter loader for the starter
+  repo (replaces \texttt{weather\_io.py} as the primary source).
+  \item \textbf{FMI refresh} --- re-fetch current FMI data via the open API; align with
+  GeoSphere on \textbf{precipitation} (+ air temperature) so the S8 transfer test predicts the
+  same quantity on both. \emph{(optional)} eHYD ground-water loader for the term project's
+  second question (iv).
+  \item \textbf{Assessment weights} --- \good{done}: the descriptor fixes
+  \textbf{Portfolio 50\% / Exam 50\%} (2nd attempt: exam 100\%), reconciled above.
+  \emph{Still open:} the grade scale and any per-component pass floor (programme regulations,
+  not the descriptor).
+  \item \textbf{Teams portfolio rollout} \warn{} --- \emph{the one hard dependency for S1.}
+  \good{DONE 2026-09-20} --- deployed to the live \textbf{Portfolio} channel (30 folders,
+  570 files) and mirrored in the repo, via \texttt{Portfolio/fill\_templates.py} (idempotent:
+  a student's started file is never overwritten). Built for all \textbf{30} students from
+  \texttt{student\_emails\_official\_2026-09-20.txt} (the official LMS export; note it uses
+  \texttt{@fh-krems.ac.at}, the same domain as the deployed Python folders --- the older
+  \texttt{student\_emails.txt} with \texttt{@imc.ac.at} is superseded). Each subfolder gets a
+  template \texttt{A$i$.py} + \texttt{A$i$\_whytrail.md}; add the rubric README and
+  \texttt{SETUP.md} at the folder root. Confirm the \textbf{Portfolio} channel is writable for
+  students and that \emph{Class Materials} stays read-only.
+  \emph{Retired:} \texttt{diary-template/}, \texttt{diary-scripts/} (GitHub route, kept for
+  reference only).
+  \item \textbf{Portfolio starters} --- build A1--A4, A5, and the \textbf{A6
+  harvest-start starter (the required task)} against station 46: GDD accumulator from
+  \texttt{tl\_mittel}, yearly proxy-label builder (\textbf{calibrate the GDD threshold
+  against the real Lese weeks on training-year overlap} and document it, so the ${\sim}90$
+  labels are reproducible and non-arbitrary; also implement the \textbf{quality-anchored
+  b2 labels}: first week KMW $\geq 17^{\circ}$/$19^{\circ}$ per Weingesetz), July-cutoff
+  feature table, and a
+  loader for the \textbf{acquired real-label data}
+  (\texttt{refsol/data/klosterneuburg\_reifeverlauf\_2014-2026.csv} --- scraped, parsed,
+  spot-checked 2026-08-30; parser + README in \texttt{refsol/data/}). Dataset survey:
+  \texttt{harvest-timing-literature.md}. \emph{Still pending:} the \textbf{PEP725} \emph{Vitis}
+  extract (email drafted; the Data Hub API has no phenology dataset --- access via
+  \texttt{pep725@geosphere.at} only). \emph{Optional, for second question iii:} parse the
+  \textbf{Luxembourg IVV} Excel archive (2010--) and/or \textbf{Cornell V\'eraison-to-Harvest}
+  PDFs (2007--). (A2 leakage task + key already drafted in
+  \texttt{../mlr1ilvWS2025/ml-critique-tasks/}; A5 = the new RL asset below); add 2--3 more
+  seeded-bug variants (temporal shuffle, scaler-before-split, imbalance-without-baseline).
+  \item \textbf{Term-project logistics (new)} --- add the \texttt{P10-plan.md} stub to each
+  student's portfolio folder (label tier, variety/site, second question, named stakeholder,
+  expected trap); ship the \textbf{Klosterneuburg CSV + README} into each folder's
+  \texttt{data/} (course-internal use, cite HBLA; ask HBLA before redistribution beyond the
+  course); write refsol variants for \textbf{both label tiers}; decide the plan-vetting
+  turnaround (all P10 replies before S9) and the S11 presentation format (${\sim}5$ min per
+  student, why-trail-only, no slides required).
+  \item \textbf{The self-supervised asset (S7)} --- write the reconstruction-pretrain
+  \rarrow{} freeze \rarrow{} fine-tune-a-small-head demo \texttt{.py} (on Wachau orthophoto patches)
+  + slides, plus the \textbf{pretrain-vs-scratch} verification harness that makes the payoff
+  measurable (train the head on $N\in\{20,50,100\}$ labels each way). Seed one instructive flaw
+  variant for the formative critique: \textbf{labels leaking into the label-free pretraining}.
+  \item \textbf{Core reading} --- author the \dg{}-marked terms: \texttt{dataleakage},
+  \texttt{featureimportance}, \texttt{distshift}, the \textbf{two self-supervised keys}
+  (\texttt{pretraining}, \texttt{finetuning}), and the \textbf{new RL keys}
+  (\texttt{onlinelearning}, \texttt{reward}; confirm whether \texttt{reinforcementlearning} and
+  \texttt{policy} exist in the draft or need stubs), + optional \texttt{onehotencoding}. The S5
+  \texttt{neuralnet} and the S7 self-supervised terms (\texttt{selfsupervisedlearning},
+  \texttt{autoencoder}, \texttt{featlearn}) are reused from the draft as-is --- confirm
+  \texttt{neuralnet}'s exact key/name. Promote the ${\sim}30$ syllabus terms onto the Springer
+  list --- see \texttt{springer-dictionary-gap-report.md}.
+  \item \textbf{Recap sheets + self-contained slide pass (F3/F4)} --- convert any remaining
+  live-board derivations to incremental slide sequences; author the per-session 1-page recap.
+  \item \textbf{The hand-built GD asset (S3)} --- write the derive-the-gradient +
+  implement-one-GD-loop demo \texttt{.py} + slides (adopted student request), now the S3 fit
+  mechanism for the linear model rather than a S5 stretch.
+  \item \textbf{The RL asset (S9)} --- write the demo \texttt{.py} + slides that walk
+  \textbf{online learning \rarrow{} reward-only feedback}: (a) an online loop over the weather
+  stream minimising a per-point loss; (b) the \emph{same} forecaster where the label is hidden
+  and only a ``good''/``bad'' \textbf{reward} arrives, framed as \emph{reward = noisy estimate of
+  negative loss}. Seed one instructive flaw for the formative critique: a \textbf{mis-specified
+  reward} the agent can hack (scores ``good'' without forecasting well). Decide the RL scope
+  (bandit-style / policy-gradient-lite) that fits one ${\sim}2$--3h milestone.
+  \item \textbf{Oral-checkpoint logistics} --- sampling rate, when in each block, how recorded.
+  \item \textbf{Coordination with the Python thread} --- if students take both, sequence
+  GeoSphere so ML \emph{assumes} the \texttt{-1.0} instinct rather than re-teaching it.
+  \good{Resolved 2026-09-21:} the Python thread taught \texttt{-1.0} as a \emph{Fehlwert}
+  (missing value); it now teaches the \textbf{Trockencode} (dry-day code), consistently across
+  its plan, E1--E9 decks, recaps, UE specs, answer keys and the 74 deployed Logbuch templates.
+  No ETP1ILV number changed. The two courses now agree about the column, and the deeper lesson
+  (\emph{read the metadata, never guess a code}) stays here, in MLR1ILV S1.
+\end{enumerate}
+
+\vspace{1em}
+\hrule
+\vspace{0.5em}
+\emph{2026 edition. Preserves what was load-bearing in WS2025 (topic ladder, weather data, the
+AJ textbook, the praised content/pace) and the IntroPython LLM-first spine, while answering the
+five WS2025 feedback signals (workload, over-theory, whiteboard structure, slide
+self-sufficiency, book$\leftrightarrow$slide mapping) with concrete mechanisms rather than
+intentions. Delivery leaves GitHub Classroom (being retired) for the \textbf{Teams/SharePoint
+portfolio folder} already deployed in the Python thread --- same student key (the FH e-mail),
+same save-as-you-work process evidence, no account for anyone to create.}
+
+\clearpage
+\section*{Course glossary (mapped to the \emph{Dictionary of Applied Machine Learning})}
+
+Every \gls{model}-related term below is a live \texttt{\textbackslash gls\{key\}} whose key and
+display name are taken verbatim from the dictionary (dictionaryofml.org); the descriptions are
+short course-scoped glosses. Full canonical definitions live in the dictionary. Terms flagged
+\textbf{(†)} --- \gls{dataleakage}, \gls{featureimportance}, \gls{distshift}, \gls{pretraining},
+\gls{finetuning}, and the new RL keys \gls{onlinelearning} and \gls{reward} --- are the to-author
+entries (see \texttt{springer-dictionary-gap-report.md}). Terms already in the draft and reused
+as-is include the S7 self-supervised keys (\gls{selfsupervisedlearning}, \gls{autoencoder},
+\gls{featlearn}), the S5 \gls{neuralnet}, and the RL keys \gls{reinforcementlearning} and
+\gls{policy} (confirm the latter two against the draft).
+
+\renewcommand{\arraystretch}{1.15}
+\setglossarystyle{altlist}
+\printunsrtglossary[title={}, toctitle={}]
+
+\end{document}

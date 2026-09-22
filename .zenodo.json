@@ -1,0 +1,29 @@
+{
+  "title": "MLR1ILV — Machine Learning 1, LLM-first (IMC Krems)",
+  "upload_type": "lesson",
+  "creators": [
+    {
+      "name": "Jung, Alexander",
+      "affiliation": "Department of Computer Science, Aalto University, Finland",
+      "orcid": "0000-0001-7538-0990"
+    }
+  ],
+  "license": "CC-BY-4.0",
+  "language": "eng",
+  "related_identifiers": [
+    {"identifier": "10.5281/zenodo.21569296", "relation": "references", "scheme": "doi"},
+    {"identifier": "https://data.hub.geosphere.at", "relation": "isDerivedFrom", "scheme": "url"}
+  ],
+  "description": "Teaching material for MLR1ILV (Machine Learning 1), a Master's course at IMC Krems, WS 2026/27, redesigned around verifying and steering code written by a large language model. Eleven session decks, the course plan and glossary, the two slide-style checkers, and the learning-diary template that carries the assessment. One running problem spans the semester: predicting the optimal grape-harvest start for the Krems and Wachau wine region from GeoSphere Austria station records, climbing from data and loss through training and validation, regularization, nonlinear models, ensembles, unsupervised representation, distribution shift and reinforcement learning to a capstone. Reference solutions, the phenology extract and all student-facing roster data are withheld; the notes include the data-request template needed to obtain the phenology data independently.",
+  "keywords": [
+    "machine learning",
+    "computing education",
+    "large language models",
+    "AI in education",
+    "model validation",
+    "distribution shift",
+    "viticulture",
+    "open educational resources"
+  ],
+  "notes": "Slides, plan and written material are licensed CC BY 4.0; the scripts, the LaTeX style package and the diary template are licensed MIT (see LICENSE-CODE). Weather data © GeoSphere Austria, CC BY 4.0. Orthophoto tiles © basemap.at, CC BY 4.0. PEP725 phenology data is NOT redistributed: it is supplied under a research/education policy that does not permit it."
+}

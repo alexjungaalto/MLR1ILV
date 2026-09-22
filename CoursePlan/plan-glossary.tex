@@ -1,0 +1,136 @@
+% plan-glossary.tex — glossary entries for the MLR1ILV 2026 course plan.
+%
+% KEYS and display NAMES are taken verbatim from the *Dictionary of Applied
+% Machine Learning* (dictionaryofml.org / chapter_ml_core.tex), so every
+% \gls{} in course-plan.tex maps 1:1 onto a real dictionary entry. The
+% descriptions here are short, course-scoped glosses — the full canonical
+% definitions (with cross-references and citations) live in the dictionary.
+%
+% Terms marked "TO AUTHOR" are the †-keys not yet in the Springer draft
+% (see springer-dictionary-gap-report.md); their entries are local stubs.
+
+% --- Data, model, loss ---
+\newglossaryentry{data}{name={data},
+  description={The raw material of ML: a collection of data points, here daily GeoSphere/FMI weather records.}}
+\newglossaryentry{model}{name={model},
+  description={A hypothesis map from features to a predicted label; a claim about the world to be verified.}}
+\newglossaryentry{loss}{name={loss},
+  description={A function measuring how wrong a prediction is; training minimises average loss.}}
+\newglossaryentry{feature}{name={feature},
+  description={An input quantity describing a data point (e.g.\ temperature, humidity, pressure at Krems).}}
+\newglossaryentry{label}{name={label},
+  description={The quantity to be predicted; here \texttt{wet = rr > 0} (classification) or the mm total (regression).}}
+\newglossaryentry{tabulardata}{name={tabular data},
+  description={Data arranged as rows (data points) $\times$ columns (features/label) — the weather table.}}
+
+% --- Training & validation ---
+\newglossaryentry{trainset}{name={training set},
+  description={The data used to fit the model; performance on it alone is not evidence of generalization.}}
+\newglossaryentry{valset}{name={validation set},
+  description={Held-out data used to tune/choose a model without touching the test set.}}
+\newglossaryentry{testset}{name={test set},
+  description={Data the model never saw during fitting; the only honest judge of performance.}}
+\newglossaryentry{generalization}{name={generalization},
+  description={How well a model performs on unseen data — the property leakage and overfitting silently destroy.}}
+
+% --- Linear models & metrics ---
+\newglossaryentry{logreg}{name={logistic regression},
+  description={A linear model for binary classification (wet/dry); outputs class probabilities.}}
+\newglossaryentry{classification}{name={classification},
+  description={Predicting a categorical label (wet vs.\ dry day).}}
+\newglossaryentry{cm}{name={confusion matrix},
+  description={Counts of true/false positives and negatives; exposes what a single accuracy number hides.}}
+\newglossaryentry{accuracy}{name={accuracy},
+  description={Fraction of correct predictions; a trap on imbalanced data where a constant baseline already scores high.}}
+\newglossaryentry{baseline}{name={baseline},
+  description={A trivial reference model (e.g.\ ``always predict dry'') a real model must beat to be worth anything.}}
+
+% --- Regularization / overfitting ---
+\newglossaryentry{overfitting}{name={overfitting},
+  description={Fitting noise in the training set; large train-vs-validation gap is the tell.}}
+\newglossaryentry{regularization}{name={regularization},
+  description={Constraining a model to reduce overfitting and improve generalization.}}
+
+% --- Non-linear models & optimization ---
+\newglossaryentry{decisiontree}{name={decision tree},
+  description={A non-linear model of nested if/else splits; prone to memorising the training set.}}
+\newglossaryentry{svm}{name={support vector machine (SVM)},
+  description={A margin-based classifier; non-linear via kernels.}}
+\newglossaryentry{gd}{name={gradient descent (GD)},
+  description={Iterative optimiser that steps parameters against the loss gradient; the S3 hand-built walkthrough that fits the linear model, revisited in S5.}}
+\newglossaryentry{stochGD}{name={stochastic gradient descent (SGD)},
+  description={GD using a random subset (mini-batch) of data points per step.}}
+\newglossaryentry{learnrate}{name={learning rate},
+  description={The step size of (S)GD; too large diverges, too small crawls.}}
+\newglossaryentry{neuralnet}{name={neural network},
+  description={A non-linear model of composed weighted layers; still trainable by \emph{sub}-gradient descent, but on a \emph{non-convex} loss --- so it keeps GD from linear models yet loses the global-optimum guarantee. (Confirm exact dictionary key/name.)}}
+
+% --- Ensembles ---
+\newglossaryentry{ensemble}{name={ensemble},
+  description={A model combining many base learners (e.g.\ many trees).}}
+\newglossaryentry{bagging}{name={bootstrap aggregating (bagging)},
+  description={Training base learners on bootstrap resamples and averaging them to cut variance.}}
+\newglossaryentry{boosting}{name={boosting},
+  description={Sequentially training learners that fix their predecessors' errors.}}
+\newglossaryentry{randomforest}{name={random forest},
+  description={A bagged ensemble of decorrelated decision trees; yields feature-importance scores to be sanity-checked.}}
+\newglossaryentry{featureimportance}{name={feature importance},
+  description={\textbf{TO AUTHOR (†):} a score of how much a feature contributes; verify it isn't spurious or leaked.}}
+
+% --- Unsupervised ---
+\newglossaryentry{clustering}{name={clustering},
+  description={Grouping data points by similarity without labels (run on the FMI Finnish data).}}
+\newglossaryentry{kmeans}{name={$k$-means},
+  description={A clustering method partitioning points into $k$ groups around centroids; $k$ must be justified, not cherry-picked.}}
+\newglossaryentry{em}{name={expectation--maximization (EM)},
+  description={An iterative algorithm for fitting latent-variable models such as GMMs.}}
+\newglossaryentry{gmm}{name={Gaussian mixture model (GMM)},
+  description={A probabilistic clustering model of data as a mixture of Gaussians.}}
+\newglossaryentry{pca}{name={principal component analysis (PCA)},
+  description={A linear dimensionality-reduction method; must be fitted inside the split, not before it.}}
+\newglossaryentry{dimred}{name={dimensionality reduction},
+  description={Projecting features to fewer dimensions while preserving structure.}}
+
+% --- Self-supervised representation learning ---
+% selfsupervisedlearning, autoencoder, featlearn already exist in the dictionary
+% (reused verbatim); pretraining & finetuning are the two TO-AUTHOR (†) stubs.
+\newglossaryentry{selfsupervisedlearning}{name={self-supervised learning},
+  description={Using some feature of a data point as its own label (here: reconstruct the input); the label-free pretraining objective. Dictionary term, reused as-is.}}
+\newglossaryentry{autoencoder}{name={autoencoder},
+  description={A model trained to reconstruct its input through a bottleneck; a \emph{linear} autoencoder recovers the same subspace as \gls{pca}. Dictionary term, reused as-is.}}
+\newglossaryentry{featlearn}{name={feature learning},
+  description={Learning useful features (a linear map) rather than hand-crafting them; verified by whether the features help a downstream task under label scarcity. Dictionary term (stands in for ``representation learning'').}}
+\newglossaryentry{pretraining}{name={pretraining},
+  description={\textbf{TO AUTHOR (†):} fitting the first (frozen) map on a label-free objective (reconstruction) before any labeled task touches it.}}
+\newglossaryentry{finetuning}{name={fine-tuning},
+  description={\textbf{TO AUTHOR (†):} training a small labeled head on top of frozen pre-trained features; must beat training from scratch on the same few labels to be worth it.}}
+
+% --- Distribution shift / transfer ---
+\newglossaryentry{distshift}{name={distribution shift},
+  description={\textbf{TO AUTHOR (†):} when test-time data differs from training data (Krems$\rightarrow$Finland); good scores stop transferring.}}
+\newglossaryentry{iidasspt}{name={i.i.d.\ assumption},
+  description={The assumption that data points are independent and identically distributed; broken by time series and by shift.}}
+\newglossaryentry{transferlearning}{name={transfer learning},
+  description={Reusing a model trained on one distribution for another; the S8 Krems$\rightarrow$Finland stress test.}}
+
+% --- Data leakage (to author) ---
+\newglossaryentry{dataleakage}{name={data leakage},
+  description={\textbf{TO AUTHOR (†):} feature information unavailable at prediction time (e.g.\ leaving \texttt{rr} in the features when predicting \texttt{wet}); yields fake $\sim$100\% accuracy.}}
+
+% --- Capstone synthesis ---
+\newglossaryentry{mlpipeline}{name={machine learning pipeline (ML pipeline)},
+  description={The end-to-end sequence data$\rightarrow$split$\rightarrow$transform$\rightarrow$fit$\rightarrow$evaluate; scaling belongs inside it.}}
+\newglossaryentry{hyperparameter}{name={hyperparameter},
+  description={A setting chosen before fitting (tree depth, $k$, regularisation strength); tuned on validation, never on test.}}
+
+% --- Online learning & reinforcement learning (S9) ---
+% onlinelearning & reward are the new TO-AUTHOR (†) stubs; confirm whether
+% reinforcementlearning & policy already exist in the draft before stubbing.
+\newglossaryentry{onlinelearning}{name={online learning},
+  description={\textbf{TO AUTHOR (†):} learning from data points that arrive \emph{one at a time}, updating the model per point (per-point loss) instead of over a fixed batch --- the bridge from batch supervised learning to RL.}}
+\newglossaryentry{reinforcementlearning}{name={reinforcement learning (RL)},
+  description={Learning to act from a \emph{reward} signal rather than labelled examples; here framed as constructing a loss from reward when the true label is never observed. Confirm against the draft.}}
+\newglossaryentry{reward}{name={reward},
+  description={\textbf{TO AUTHOR (†):} the scalar feedback an RL agent receives (a user's ``good''/``bad'' on a forecast); treated as a noisy, possibly mis-specified estimate of negative loss --- verify it is an honest proxy, not something to game.}}
+\newglossaryentry{policy}{name={policy},
+  description={The rule mapping the current situation to an action (which forecast to emit); what RL adjusts to raise expected reward. Confirm against the draft.}}

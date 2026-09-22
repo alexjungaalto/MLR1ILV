@@ -1,0 +1,161 @@
+% MLR1ILV -- Session 8 slides (Sat 21.11.2026 14:30, Campus block) -- Distribution shift
+% Student-facing, ENGLISH. Compile: pdflatex session8-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
+% NO DELIVERABLE: this session is an ungraded live lab. It is the rehearsal for the
+% term project's second question (ii)/(iii). That is deliberate -- it is where the
+% workload saving of six assignments instead of ten comes from.
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{8}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 8]{Session 8: Honest at home, wrong about the world}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Sat 21.11.2026]{Sat 21.11.2026, 14:30 --- Campus Krems}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{The assumption} every model you have built rests on.
+          \hfill{\small$\sim$25\,min}
+    \item \textbf{Krems $\rightarrow$ Finland:} watch a good model fail.
+          \hfill{\small$\sim$45\,min}
+    \item \textbf{Shift without a second country:} the climate moved under you.
+          \hfill{\small$\sim$35\,min}
+    \item \textbf{Open lab:} run the shift test on \emph{your} model, with me here.
+          \hfill{\small$\sim$60\,min}
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small \good{Nothing to hand in today.} This is the rehearsal for your term project.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where we are}
+  \begin{center}
+    \pipeline{judge}
+  \end{center}
+  \vspace{1.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textbf{JUDGE} is an ellipse because it is the only stage that can \emph{lie}.
+    \item Every check so far asked: is this score honest \emph{on my data}?
+    \item Today: is my data the same world the model will be used in?
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The assumption nobody writes down}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A test set only means something if it looks like the future.
+    \item Formally: training and future data come from \textbf{the same distribution}.
+    \item Every score you have reported quietly assumed this.
+    \item It is an assumption, not a fact --- and it is often \bad{false}.
+    \item When it breaks, your honest score is \textbf{true about the wrong world}.
+  \end{itemize}
+  \dictref{i.i.d.\ assumption, generalization}{iidasspt}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before we run it}
+  \begin{center}
+    \claimbox{Krems model, tested on Krems: 0.64 \quad tested on Finland: ?}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large Write down your number now.\\[0.6em]
+    {\small Above, below, or about the same? And by how much?}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The experiment: same model, different country}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Krems: about $48^\circ$N, dry, 552\,mm a year, 140 wet days.
+    \item Finland: about $60^\circ$N, cold and wet, a different rain regime entirely.
+    \item Take your fitted Krems model. \textbf{Change nothing.} Score it on FMI data.
+    \item The features exist in both. The relationship between them does not hold.
+    \item \emph{Did it learn weather --- or did it memorise Austria?}
+  \end{itemize}
+  \dictref{distribution shift}{distshift}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Reading the collapse honestly}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A drop is \textbf{not} proof the model was bad. Krems models suit Krems.
+    \item \bad{Compare against the Finnish baseline}, not the Austrian one.
+    \item Finland is wetter, so ``always dry'' scores differently there.
+    \item A model can drop 20 points and still beat the local baseline. Check.
+    \item Without the local baseline, a collapse is a number without a meaning.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Shift does not need a second country}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Station 46 has recorded since 1936. That is \textbf{ninety years}.
+    \item Train on 1936--1990. Test on 2000 onwards.
+    \item Same station, same instrument, same column. A different climate.
+    \item Grapes ripen earlier now. The harvest-date distribution \textbf{moved}.
+    \item \good{This is term-project second question (ii).} Today is the rehearsal.
+  \end{itemize}
+  \dictref{transfer learning}{transferlearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Why this is the most dangerous failure in the course}
+  \begin{block}{}
+    \centering
+    \large Leakage makes the score \emph{look} too good, and a check finds it.\\[0.5em]
+    Shift makes the score \textbf{correct} --- about a world that no longer exists.
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    {\small No amount of checking \emph{inside} your data will reveal it.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What you can actually do about it}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item \textbf{Say where the model is allowed to be used.} In writing.
+    \item Test on the furthest data you have: another place, another decade.
+    \item Prefer features that travel (physics) over ones that do not (a station's quirks).
+    \item Re-fit on recent data, and say how often that must happen.
+    \item Tell the stakeholder \textbf{which world} the number describes.
+  \end{enumerate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Open lab --- nothing to hand in}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Take your best A3 model. Run \textbf{one} shift test on it.
+    \item Either Krems $\rightarrow$ Finland, or old years $\rightarrow$ recent years.
+    \item Report both baselines. Say what the drop does and does not prove.
+    \item Save it in your folder anyway --- you will reuse it in the term project.
+    \item \textbf{And show me your P10 plan.} It is due Fri 04.12; I would rather see it now.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item You can state the assumption behind every score you have reported.
+    \item You know a collapse must be read against the \emph{local} baseline.
+    \item You have run a shift test once, so the term project is not the first time.
+    \item \textbf{Next, Sat 05.12 on campus:} nobody tells you the right answer at all.
+  \end{itemize}
+  \vspace{0.8em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}

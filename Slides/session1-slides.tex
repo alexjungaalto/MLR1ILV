@@ -1,0 +1,660 @@
+% MLR1ILV -- Machine Learning 1 -- Session 1 slides (Wed 30.09.2026, Campus)
+% Student-facing, ENGLISH. Compile: pdflatex session1-slides.tex
+% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-20).
+% Edit logistics (dates, deadlines, rubric, submission) in the plan FIRST, then propagate here.
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{mlr1ilv-slides}
+\lecturenum{1}
+
+\title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
+\subtitle[Session 1]{Session 1: Data, Model, Loss --- and why a good score can be a lie}
+\author{Alexander Jung}
+\institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
+\date[Wed 30.09.2026]{Wed 30.09.2026, 14:30 --- Campus Krems}
+
+\begin{document}
+
+% ---------------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today --- the roadmap}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{The hook:} a model that scores 97\% and is worthless.
+          \hfill{\small$\sim$35\,min}
+    \item \textbf{How this course works:} sessions, six assignments, grading.
+          \hfill{\small$\sim$30\,min}
+    \item \textbf{Setup:} \texttt{uv} and VS Code running, Teams folder open.
+          \hfill{\small$\sim$40\,min}
+    \item \textbf{The three words:} data, model, loss --- on real Krems weather.
+          \hfill{\small$\sim$45\,min}
+    \item \textbf{Start A1} + debrief: your own verified feature table.
+          \hfill{\small$\sim$60\,min}
+  \end{enumerate}
+\end{frame}
+
+% ================================================================
+% BEAT 1 -- THE HOOK
+% ================================================================
+\begin{frame}[c]{You are a winegrower in the Wachau}
+  \begin{center}
+    {\LARGE\bfseries It is July. You must book the picking crew\\[0.4em]
+    \emph{now} --- for a harvest that starts in September.}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    Too early: unripe fruit. Too late: rot and rain at picking.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{This is a real decision with real money attached}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Crews and machines are booked \textbf{weeks ahead}, not days.
+    \item One quality class lost (Spätlese $\rightarrow$ Kabinett) is real money.
+    \item Krems is a wine region: the Danube, the terraces, the \good{Ried}.
+    \item You have 90 years of weather from the station down the road.
+    \item \textbf{So: can a model tell you when to start?}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Easy --- just ask an AI?}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item ChatGPT, Claude, Copilot --- from here on we just say \textbf{the LLM}.
+    \item ``Build me a model that predicts rain in Krems.''
+    \item Thirty seconds later: working scikit-learn code, a fitted model.
+    \item It reports \textbf{97\% accuracy} and never once hesitates.
+    \item \bad{It is wrong.} Not broken --- \emph{wrong in a way that looks right}.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{}
+  \begin{center}
+    {\LARGE\emph{How would you even know?}}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The one idea this whole course rests on}
+  \begin{block}{}
+    \centering
+    \large Building a model costs nothing now: the LLM writes it in seconds.\\[0.5em]
+    The scarce skill is \textbf{judging whether the model is trustworthy} ---
+    code and claims you did not write yourself.
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    A model is a \emph{claim about the world}. Your job: does the claim survive?
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The verify loop: what you practise in every session}
+  \begin{center}
+    \verifyloop
+  \end{center}
+  \vspace{1em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \textbf{Specify:} you say what model you want, on which data.
+    \item \textbf{Generate:} the LLM writes it. \textbf{Inspect:} you read and run it.
+    \item \textbf{Find the flaw:} leakage? no baseline? the wrong metric?
+    \item \textbf{Correct, re-verify:} fix the steer, run it again.
+    \item Using the LLM is \good{expected} here. Being fooled by it is not.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% BEAT 2 -- THE LIVE DEMO
+% ================================================================
+\begin{frame}{Live demo: I build the 97\% model right now}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item Pull daily weather for \textbf{Krems, station 46} (GeoSphere, open, no key).
+    \item Ask the LLM: ``classify each day as wet or dry.''
+    \item Let it split the data, fit a model, print the accuracy.
+    \item Read the number out loud. Then read the \emph{feature list} out loud.
+    \item \textbf{Find the flaw together.}
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small Station 46 has been recording since 1936, about 3\,km from here.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before I press enter --- predict it}
+  \begin{center}
+    \claimbox{accuracy on unseen days: 0.97}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    \large Hands up: \textbf{is this real?}\\[0.6em]
+    {\small We will do this every single session. Predict, then check.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What just happened: the target was in the features}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item We asked it to predict \texttt{wet}, defined as \texttt{rr > 0}.
+    \item \texttt{rr} --- the rainfall column --- was \emph{still in the feature table}.
+    \item So the model read the answer off the exam paper.
+    \item \bad{97\% is not a result. It is a leak.}
+    \item The LLM did not lie. It did exactly what we asked.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The one picture for the whole semester}
+  \begin{center}
+    \pipeline{}
+  \end{center}
+  \vspace{1.4em}
+  \begin{center}
+    Every model you will build walks left to right.\\[0.4em]
+    {\small Each session lights up one stage. Today: \textbf{DATA}.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{And this is the thing that ruins it}
+  \begin{center}
+    \leakpipeline{information flowing backwards = leakage}
+  \end{center}
+  \vspace{1em}
+  \begin{center}
+    {\small Anything the model could not possibly know at prediction time,
+    sneaking in.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Why weather, why Krems}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item It is \textbf{real, open, and local}: one station, 90 years, no API key.
+    \item You can \textbf{check it against life}: it never rains $-12$\,mm.
+    \item You know 2002 flooded the Danube. The data must agree.
+    \item It hands us every failure the course exists to teach, \emph{for free}.
+    \item And it is the same data your term project forecasts the harvest with.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The failures are the curriculum}
+  \renewcommand{\arraystretch}{1.25}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{What bites} & \textbf{What it looks like} & \textbf{Session} \\
+    \midrule
+    Guessing what \texttt{-1.0} codes & 55\% of days silently deleted & S1 \\
+    Target leakage & 97\% accuracy that is a lie & S1, S4 \\
+    Shuffling a time series & tomorrow sits next to today & S2 \\
+    No baseline & ``always dry'' already scores 61\% & S3 \\
+    Scaling before the split & subtle, invisible contamination & S2 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Every one of these is something a confident LLM gets wrong.
+\end{frame}
+
+% ================================================================
+% BEAT 3 -- HOW THE COURSE WORKS
+% ================================================================
+\begin{frame}{What MLR1ILV is}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Machine Learning 1}, 5~ECTS, 1st semester, part-time (bb).
+    \item \textbf{11 sessions}, 30.09.2026 to 19.12.2026, campus and online.
+    \item Written exam on \textbf{Sat 16.01.2027, 09:30--11:45, room G.E.11}.
+    \item Everything runs on one dataset: \textbf{Krems weather, station 46}.
+    \item One term project at the end: \textbf{when should the harvest start?}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How you are graded: two halves}
+  \renewcommand{\arraystretch}{1.3}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lcl@{}}
+    \toprule
+    \textbf{Component} & \textbf{Weight} & \textbf{What it is} \\
+    \midrule
+    \textbf{Portfolio Exercises} & \textbf{50\%} & six coding assignments, A1--A6 \\
+    \textbf{Written Exam} & \textbf{50\%} & 90 min, 16.01.2027, G.E.11 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.8em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Each assignment is worth the same: one sixth of the portfolio.
+    \item \bad{Second attempt is exam only} --- the portfolio does not carry over.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Inside the portfolio: the code is the cheap half}
+  \renewcommand{\arraystretch}{1.3}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lcl@{}}
+    \toprule
+    \textbf{Part of each assignment} & \textbf{of your grade} & \textbf{Why} \\
+    \midrule
+    The artifact --- it runs, it produces a result & 12.5\% & the LLM can do this \\
+    The \textbf{why-trail} --- what was wrong, how you caught it & \textbf{37.5\%} &
+    the LLM cannot fake this \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    \large We grade your \textbf{verification story}, not your typing.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How every session runs}
+  \begin{enumerate}\setlength{\itemsep}{0.9em}
+    \item \textbf{I do:} I steer the LLM live and catch a flaw in what it built.
+    \item \textbf{We do:} you dictate the prompt \emph{and} the check; I type.
+    \item \textbf{You do:} the bulk. You run the loop on your own assignment.
+    \item \textbf{Debrief:} where did the model fool you, and how did you notice?
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering $\sim$25\,\% talking, $\sim$75\,\% hands-on.
+  \note{The debrief is the money moment -- two students, three minutes each.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Eleven sessions, six assignments}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Sessions S1--S11}: campus blocks and online check-ins.
+    \item \textbf{Assignments A1--A6}: one per topic block, $\sim$2--3\,h each.
+    \item Each is \textbf{started live in a session}, finished at home.
+    \item Online sessions consolidate: \good{never new heavy content}.
+    \item After every session: a \textbf{1-page recap} + the runnable demo.
+  \end{itemize}
+  \note{Six, not ten: fewer and bigger. S8 has a lab but nothing to hand in.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{All eleven sessions}
+  \renewcommand{\arraystretch}{1.08}
+  \scriptsize\setlength{\tabcolsep}{4pt}
+  \begin{center}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    \textbf{S} & \textbf{Date} & \textbf{Where} & \textbf{Topic} & \textbf{Assignment} \\
+    \midrule
+    S1  & Wed 30.09 14:30 & Campus  & today: data, model, loss      & A1 starts \\
+    S2  & Thu 01.10 12:00 & Campus  & training \& validation        & A1 continues \\
+    S3  & Thu 01.10 16:30 & Campus  & linear models, gradient descent & A2 starts \\
+    S4  & Fri 09.10 15:00 & online  & regularization, the seeded leak & A2 finishes \\
+    S5  & Wed 21.10 19:00 & online  & deep nets, trees, SVM         & A3 starts \\
+    S6  & Sat 31.10 10:00 & Campus  & ensembles \emph{(project announced)} & A3 finishes \\
+    S7  & Fri 20.11 15:00 & online  & clustering, PCA, representations & A4 \\
+    S8  & Sat 21.11 14:30 & Campus  & distribution shift            & \emph{lab only} \\
+    S9  & Sat 05.12 10:00 & Campus  & reinforcement learning        & A5 \\
+    S10 & Fri 11.12 18:15 & online  & term project, working block   & A6 starts \\
+    S11 & Sat 19.12 14:30 & Campus  & review + your presentations   & A6 due \\
+    \midrule
+    ---  & Sat 16.01.2027 09:30 & G.E.11 & \textbf{written exam, 90 min} & --- \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The six assignments}
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{} & \textbf{What you build} & \textbf{What you verify} & \textbf{Due} \\
+    \midrule
+    \textbf{A1} & a clean feature table + split & the data is honest & Wed 07.10 \\
+    \textbf{A2} & a wet/dry classifier          & it beats a baseline & Tue 20.10 \\
+    \textbf{A3} & tree, SVM, deep net, ensemble & it is not memorising & Thu 19.11 \\
+    \textbf{A4} & the Wachau photo in 4 pieces  & the structure is real & Fri 04.12 \\
+    \textbf{A5} & a forecaster paid by reward   & the reward is honest & Thu 10.12 \\
+    \textbf{A6} & the harvest-start model       & a winegrower could use it & Fri 18.12 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Plus one 10-line project plan (P10), due with A4 on Fri 04.12.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Every assignment runs the same way (1/2)}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item \textbf{In the session:} you get the task and start it here, with me in the room.
+    \item \textbf{Still here:} save a first version into your folder. Even if broken.
+    \item \textbf{Same evening:} the recap sheet + demo \texttt{.py} appear. Run them.
+    \item \textbf{At home (2--3\,h):} run the verify loop, writing the why-trail as you go.
+  \end{enumerate}
+  \vspace{0.4em}
+  \centering\small The why-trail is written \emph{during} the work, not after it.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Every assignment runs the same way (2/2)}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \setcounter{enumi}{4}
+    \item \textbf{Online session:} bring your error messages. That is what it is for.
+    \item \textbf{Deadline 23:59:} the \texttt{.py} and the why-trail are in the folder.
+    \item \textbf{After:} I release the reference solution and we debrief it.
+    \item \textbf{Spot-check:} 5 minutes, \emph{``walk me through your own why-trail.''}
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering Six assignments, six times the same rhythm.
+  \note{The spot-check is random. If you wrote it yourself it needs no preparation.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Your Teams folder is your portfolio is your grade}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item In the course Team, \textbf{Portfolio} channel: a folder named \emph{your e-mail}.
+    \item It is \textbf{already there}. Nothing to create, no account, no invite.
+    \item One subfolder per assignment: \texttt{A1/} to \texttt{A6/}, plus \texttt{P10-plan.md}.
+    \item \textbf{The portfolio is the whole folder} --- drafts and dead ends included.
+    \item \good{Keep everything, delete nothing.} The mess is the evidence.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Save as you work --- that is the whole trick}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item SharePoint keeps a \textbf{version history} of every file you save.
+    \item So ``got 97\%, found the leak, fixed it, re-ran'' is visible over time.
+    \item \bad{One save at 23:00 the night before} is visible too.
+    \item That is also why the 5-minute spot-checks exist. They are the real check.
+    \item The Portfolio channel is shared, so the cohort can see your folder.
+  \end{itemize}
+  \note{Shared visibility is an accepted trade-off: the grade sits on the personal
+  why-trail plus the sampled orals, not on the code being secret.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{What a why-trail looks like (3 minutes, not a report)}
+  \begin{editorbox}{A1/A1\_whytrail.md}
+\begin{lstlisting}[style=term, basicstyle=\ttfamily\footnotesize]
+## What I asked for
+"load Krems station 46 daily data and build a wet/dry table"
+
+## What came back, and what was wrong
+97% accuracy. rr was still in the features -> it read the answer.
+Also called -1.0 "missing" and dropped it: that is every dry day.
+
+## How I caught it
+Printed the feature names. Read the GeoSphere metadata for rr.
+
+## Why I now trust the table
+rr is the target only. -1 = no precipitation -> 0.0 mm. Wet share
+38%, matching ~140 wet days a year in Krems.
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small Four headings. That is the whole format.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Tools: boring on purpose}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{\texttt{uv}} installs Python and runs it: \texttt{uv run main.py}.
+    \item Same commands on Windows, macOS and Linux. Editor: \textbf{VS Code}.
+    \item \textbf{\texttt{.py} files, not notebooks.} This one matters here.
+    \item A notebook hides run order --- and \bad{hidden run order is where leakage lives}.
+    \item Colab is the safety net if your setup stalls past $\sim$15 minutes.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Reading: one dictionary, one book}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{Core: the Dictionary of Applied Machine Learning} (dictionaryofml.org).
+    \item Every session lists the exact entries it covers. Same words, same notation.
+    \item \textbf{Companion:} Jung, \emph{Machine Learning: The Basics}, Springer 2022.
+    \item These slides are self-contained: you can revise from them alone.
+    \item Full derivations live on marked appendix slides. Optional, at home.
+  \end{itemize}
+  \note{F5 from last year's feedback: people went to the book and felt lost.}
+\end{frame}
+
+% ================================================================
+% BEAT 4 -- SETUP
+% ================================================================
+\begin{frame}[fragile]{Step 0, right now: get it running}
+  \begin{termbox}
+\begin{lstlisting}[style=term]
+uv init mlr1
+cd mlr1
+uv add scikit-learn pandas numpy matplotlib requests
+uv run src/hello.py
+\end{lstlisting}
+  \end{termbox}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Open the Portfolio channel in Teams and find the folder with your e-mail.
+    \item Stuck for more than 15 minutes? Raise your hand. Then use Colab.
+    \item \good{Nobody leaves this room blocked by an install.}
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% BEAT 5 -- DATA, MODEL, LOSS
+% ================================================================
+\begin{frame}[c]{Three words you need before anything else}
+  \begin{center}
+    {\LARGE\bfseries data \quad$\cdot$\quad model \quad$\cdot$\quad loss}
+  \end{center}
+  \vspace{1.2em}
+  \begin{center}
+    Everything else this semester is built out of these three.
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{DATA: a table of rows you want to say something about}
+  \renewcommand{\arraystretch}{1.2}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    \textbf{date} & \texttt{tl\_mittel} & \texttt{rf\_mittel} & \texttt{p\_mittel} &
+    \texttt{vv\_mittel} & \textbf{\texttt{rr}} \\
+    \midrule
+    2024-07-01 & 21.4 & 63 & 1014 & 2.1 & 0.0 \\
+    2024-07-02 & 19.8 & 78 & 1009 & 3.4 & 7.2 \\
+    2024-07-03 & 18.1 & 85 & 1006 & 4.0 & 12.6 \\
+    2024-07-04 & 22.9 & 55 & 1016 & 1.8 & $-1.0$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item One \textbf{row} = one day. The columns you use = \textbf{features}.
+    \item The column you want to predict = the \textbf{label}.
+  \end{itemize}
+  \dictref{data, feature, label}{data}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Spot it: what is wrong with row four?}
+  \begin{center}
+    {\LARGE\texttt{2024-07-04\quad 22.9\quad 55\quad 1016\quad 1.8\quad $-1.0$}}
+  \end{center}
+  \vspace{1.4em}
+  \begin{center}
+    \large It did not rain \bad{minus one} millimetres.\\[0.6em]
+    {\small So \texttt{-1.0} is not a measurement. It is a \emph{code}.\\
+    The question is: a code for \textbf{what}?}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What the LLM will tell you it means}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item ``Negative rainfall is impossible, so \texttt{-1.0} is a missing value.''
+    \item That is a reasonable guess. It is also \bad{wrong}, and it is expensive.
+    \item It then writes \texttt{df.replace(-1.0, np.nan).dropna()}.
+    \item Now look at what is left: \textbf{85\% of days are wet} in Krems.
+    \item You live here. \good{You know that is absurd.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What it actually means --- read it, do not guess}
+  \begin{center}
+    \sourcebox{GeoSphere Austria, klima-v2-1d metadata}{rr: -1 = kein Niederschlag, 0 = weniger als 1/10 mm}
+  \end{center}
+  \vspace{0.9em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \texttt{-1.0} means \textbf{no precipitation}. A dry day. Not missing.
+    \item \texttt{0} means a \emph{trace}: it rained, but under 0.1\,mm.
+    \item Dropping \texttt{-1.0} deletes \bad{55\% of the rows --- every dry day}.
+    \item Correct handling is one line: \texttt{rr.where(rr >= 0, 0.0)}.
+  \end{itemize}
+  \dictref{data, missing value}{data}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{The lesson, and it is the whole course in one column}
+  \begin{block}{}
+    \centering
+    \large You cannot work out what a code means \textbf{by looking at the number}.\\[0.5em]
+    You read what the people who recorded it say it means.
+  \end{block}
+  \vspace{1em}
+  \begin{center}
+    {\small The LLM guessed confidently and would have destroyed the dataset.\\
+    The check that caught it: \textbf{does 85\% wet match the Krems you live in?}}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{MODEL: a rule that turns a row into a guess}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Input: one row of features. Output: one guess about that row.
+    \item ``Humidity above 80\% and falling pressure $\rightarrow$ wet'' is a model.
+    \item So is a neural network. Same job, more knobs.
+    \item The knobs are \textbf{fitted} from data --- that is what \texttt{fit} does.
+    \item A model is not truth. It is a \textbf{claim} you have to check.
+  \end{itemize}
+  \dictref{model, hypothesis space}{model}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{LOSS: the number that says how wrong one guess is}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Guessed 12\,mm, it rained 9\,mm. The loss puts a price on those 3\,mm.
+    \item Fitting a model = \textbf{turning the knobs until total loss is small}.
+    \item Squared error charges $3^2 = 9$. Absolute error charges $3$.
+    \item \textbf{Which one you pick changes the model you get.}
+    \item So the loss is not a technicality. It is a \good{value judgment}.
+  \end{itemize}
+  \dictref{loss, empirical risk}{loss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Keep this one sentence}
+  \begin{block}{}
+    \centering
+    \large \textbf{Data} is what happened. A \textbf{model} is a rule for guessing.
+    A \textbf{loss} is the price of guessing wrong.\\[0.6em]
+    Machine learning is choosing the rule that pays the smallest price.
+  \end{block}
+\end{frame}
+
+% ================================================================
+% BEAT 6 -- LABELS ARE MADE + THE TERM PROJECT PREVIEW
+% ================================================================
+\begin{frame}{And now the part nobody warns you about}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item We said: the label is ``the column you want to predict''.
+    \item For rain that is easy: \texttt{wet = rr > 0}. The sky settles it.
+    \item For your term project it is \textbf{not} easy.
+    \item \emph{When should the harvest start?} --- there is no such column.
+    \item \bad{Labels are made, not found.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three honest answers to ``when is the harvest optimal?''}
+  \renewcommand{\arraystretch}{1.25}
+  \small
+  \begin{center}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{Label} & \textbf{Says} & \textbf{Answers} \\
+    \midrule
+    \textbf{Lese week} & what the grower actually did & behaviour \\
+    \textbf{GDD crossing} & when the heat says it is ripe & physiology \\
+    \textbf{KMW $\geq 17^\circ$} & when it may legally be Kabinett & the law and the money \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.9em}
+  \begin{center}
+    \large None of the three is the truth.\\[0.4em]
+    \textbf{Whoever defines the label defines what ``optimal'' means.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{You will not face that cold}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A1--A5 build the pipeline the term project reuses, piece by piece.
+    \item The project is \textbf{announced at S6} --- six weeks of warning.
+    \item You declare your variant in a \textbf{10-line plan}; I veto the over-scoped ones.
+    \item Same task for everyone, so the S11 presentations are comparable.
+    \item Same rubric, same size: one $\sim$2--3\,h deliverable, like the rest.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% BEAT 7 -- A1
+% ================================================================
+\begin{frame}{Your first assignment: A1 --- an honest table}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Steer the LLM to fetch \textbf{Krems station 46} daily data.
+    \item Verify it: right station? right units? \textbf{look up} what \texttt{-1.0} codes.
+    \item Define the target \texttt{wet = rr > 0} --- and keep \texttt{rr} out of the features.
+    \item Say what \texttt{-1.0} and \texttt{0} mean, and what you did with each.
+    \item In S2 you add the split; then A1 is due \textbf{Wed 07.10, 23:59}, in \texttt{A1/}.
+  \end{enumerate}
+  \assignment{A1}{Wed 07.10}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The four questions your why-trail must answer}
+  \begin{enumerate}\setlength{\itemsep}{1em}
+    \item What did you ask the LLM for?
+    \item What came back, and what was wrong with it?
+    \item How did you catch it? (the actual check you ran)
+    \item Why do you now trust this table?
+  \end{enumerate}
+  \vspace{0.7em}
+  \centering\small Four headings, a few lines each. Written as you work.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Before you go}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item \texttt{uv run} works on your laptop, and \texttt{A1/} has a first file.
+    \item You can say what data, model and loss mean, in your own words.
+    \item You know why 97\% was a lie, and why guessing a code is expensive.
+    \item \textbf{Thursday, S2:} how to split data so a score means something.
+  \end{itemize}
+  \vspace{1em}
+  \begin{center}
+    \verifyloop
+  \end{center}
+\end{frame}
+
+\end{document}
