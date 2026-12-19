@@ -23,6 +23,12 @@
 \RequirePackage{listings}
 \RequirePackage{upquote}% straight ' and " in code, so copied code runs
 \RequirePackage{tikz}
+% The decks live in sessions/ (19.12.2026); assets/ is shared with the assignment sheets and
+% stays at the repository root. \input and \includegraphics fall back to ../ so every
+% assets/... path in the decks keeps working unchanged.
+\def\input@path{{../}}
+\graphicspath{{../}}
+\AtBeginDocument{\@ifpackageloaded{pgfplots}{\pgfplotsset{table/search path={.,..,../assets/dict}}}{}}
 \usetikzlibrary{positioning,shapes.geometric,shapes.symbols,arrows.meta,fit,backgrounds}
 \RequirePackage{tcolorbox}
 \tcbuselibrary{skins}

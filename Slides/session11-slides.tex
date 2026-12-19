@@ -577,32 +577,9 @@
   \vspace{0.1em}
   \begin{center}
     {\small A step that hits a tree, or leaves the piste at either side, ends the run.
-     The bottom row is the finish, and ends it too.\par}
+     The bottom row is the finish, and ends it too. Reward: $1$ for a step that lands on
+     snow, $0$ for one that does not. The skier is not told where the trees are.\par}
   \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{A Deterministic MDP}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The same move in the same cell always lands in the same cell.
-    \item And always returns the same reward. Nothing here is random.
-    \item The reward: $1$ for a step that lands on snow, $0$ for one that does not.
-    \item The skier is not told where the trees are. It finds out by hitting one.
-    \item \bad{Everything on the next eight slides you can check with a pen.}
-  \end{itemize}
-  \dictref{reinforcement learning (RL)}{reinforcementlearning}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Role of the Discount Factor}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Gravity means no run lasts longer than four steps.
-    \item No cell is ever visited twice: there is nothing to circle in.
-    \item So the return is a sum of at most four ones, and $\gamma = 1$.
-    \item \good{$Q(s,a)$: the steps you still survive.}
-    \item \bad{An infinite ski slope needs a discount factor $\gamma < 1$.}
-  \end{itemize}
-  \dictref{reward}{reward}
 \end{frame}
 
 % ---------------------------------------------------------------
@@ -888,6 +865,36 @@ a = (Q[s].argmax() if random() > eps
     {\small The same right-hand side. Only Q-learning can be run by a skier who is not told
      where the trees are.\par}
   \end{center}
+\end{frame}
+
+
+% ---------------------------------------------------------------
+% WHAT THE SLOPE LEAVES OUT (19.12.2026, issue #1 of the public repo): the two frames that
+% stood before the table -- "A Deterministic MDP" and "Role of the Discount Factor" -- now
+% close the method block, reworded as limitations. The room first works the example with a
+% pen and only then hears what the example cannot show. Reward rule and "not told where the
+% trees are" stayed early, on the rules frame.
+\begin{frame}{What the slope leaves out: nothing on it is random}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The same move in the same cell always lands in the same cell, same reward.
+    \item That is why $\eta = 1$ made the update an assignment a pen can check.
+    \item A real slope is not: ice, a gust, another skier. Then $s'$ and $r$ are random.
+    \item The update then averages: $\eta < 1$, and an entry needs many visits, not one.
+    \item The table and the rule stay as they are. Only the arithmetic gets longer.
+  \end{itemize}
+  \dictref{reinforcement learning (RL)}{reinforcementlearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What the slope leaves out: it is finite, and every run ends}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Twelve cells, three actions, 36 numbers. A real state is a feature vector.
+    \item Then the table becomes a model $Q(s,a;w)$, the update a gradient step.
+    \item No run lasts more than four steps, no cell is seen twice: $\gamma = 1$ was enough.
+    \item A task that never ends needs $\gamma < 1$, or the return is infinite.
+    \item \good{$Q(s,a)$ kept one meaning here: the steps you still survive.}
+  \end{itemize}
+  \dictref{reward}{reward}
 \end{frame}
 
 
