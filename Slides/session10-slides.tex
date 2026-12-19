@@ -1,17 +1,64 @@
-% MLR1ILV -- Session 10 slides (Fri 11.12.2026 18:15, Virtual VC) -- Term project working block
+% MLR1ILV -- Session 10 slides (Fri 11.12.2026 17:15--19:00, Virtual VC) -- online learning, then
+% reinforcement learning as its last rung.
 % Student-facing, ENGLISH. Compile: pdflatex session10-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-% This is a WORKING BLOCK: short deck, long lab. Most of the 3.5h is live debugging.
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth;
+% terms per terminology-sheet.md (Dictionary of Applied ML), rev. 2026-09-28.
+%
+% WHY THIS FILE IS WHAT IT IS (03.12.2026). Session 9, Sat 05.12, is a hackathon for its whole
+% 3.5 hours, so the online-learning lecture it displaced moved here: first as a self-study deck
+% (02.12), then, once A6 was dropped and S10 freed, as this session. Parts 1-3 are that lecture
+% unchanged and are examinable like any session; part 4 is three statement frames that hand the
+% reinforcement-learning block over to session 11, where it lives again since 09.12.2026. The
+% grid those frames end on is \skigrid, which moved into mlr1ilv-slides.sty on 13.12.2026
+% because S11 runs Q-learning on the same 4 x 4 grid. Q-learning itself is not examined.
+%
+% STRUCTURE. The picture in its flavours and the one thing they share (offline: a dataset
+% in, model parameters out), how ERM builds that map, then one ladder, one rung per part, each rung
+% taking ONE thing away:
+%   1  ERM on a training set                      -- S4 recalled (roadmap and scatter frame removed 07.12.2026)
+%      then: data points arrive in time (a sentence, Krems one pair a day, the ski frames)
+%   2  the same thing, one data point per round   -- online learning, scored by regret
+%      with the round protocol named: w^{(t)} incurs L_{t}(w^{(t)}), then r^{(t)} arrives
+%   3  the same thing, with the feedback r^{(t)} shrunk to one bit
+%   4  the method's own actions decide which data points it sees -- three statement frames
+%      (forecasts leave the weather alone, the skier's turns do not, the skier on a grid) that
+%      hand over to session 11, where the reinforcement-learning block lives again since
+%      09.12.2026 (it was here from 03.12 to 09.12)
+% Parts 1-3 follow the dictionary entry `onlinelearning`, which defines the territory in that
+% order.
+% Figures lead, as in S2, S3 and S5: every picture is its own frame, never bullets beside one.
+% Numbers and figures: refsol/make_s9_figures.py, make_s9_tikz.py, make_s10_pairs.py (Krems
+% 2023: one data point per DAY, x = the temperature at 06:00 UTC, y = at 15:00 UTC, days with
+% x > 0; the clock tick of every Krems slide is the day, 07.12.2026), sessions/demo_S9.py (the
+% RL gridworld, which prints every number part 4 quotes).
 \documentclass[11pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{10}
 
+% the two S4-recall figures are tikz now (annotation, 02.12.2026): refsol/make_s9_tikz.py
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
+% the feature-learning flavour frame reuses S8's picture, so it needs S8's notation macros
+\usepackage{bm}% \meanvec in ml_macros.tex is {\bm \mu}
+\input{assets/dict/ml_macros.tex}
+\renewcommand{\featuretrafovec}{\bm{\Phi}}% {\bf \Phi} of ml_macros renders as a breve here
+\newcommand{\phifig}[1]{{\renewcommand{\hypothesis}{\featuretrafovec}#1}}
+
+% A strike-through for the part of the batch step that the online step drops. The bars are
+% thin (1.1pt, was 2.6pt on 02.12.2026): the crossed-out formula is the GD step of S4 and has
+% to stay readable underneath, or the slide shows two formulas and explains only one.
+\newcommand{\crossedhard}[1]{%
+  \tikz[baseline=(c.base)]{\node[inner sep=2pt] (c) {#1};
+    \draw[red, line width=1.1pt, opacity=0.85] (c.south west) -- (c.north east);
+    \draw[red, line width=1.1pt, opacity=0.85] (c.north west) -- (c.south east);}}
+
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 10]{Session 10: The term project --- build it here}
+\subtitle[Session 10]{Session 10: Online Learning}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Fri 11.12.2026]{Fri 11.12.2026, 18:15 --- online (VC)}
+\date[Fri 11.12.2026]{Fri 11.12.2026, 17:15--19:00 --- online (VC)}
 
 \begin{document}
 
@@ -20,141 +67,787 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{The task, restated} --- and your vetted P10 variant.
-          \hfill{\small$\sim$20\,min}
-    \item \textbf{The four traps} this task has waiting for you.
-          \hfill{\small$\sim$30\,min}
-    \item \textbf{Build.} You work, I circulate and live-debug.
-          \hfill{\small$\sim$2\,h}
-    \item \textbf{Debrief:} two or three people show where it bit them.
-          \hfill{\small$\sim$25\,min}
-  \end{enumerate}
-  \vspace{0.3em}
-  \centering\small Bring your A1--A3 pipeline. You are not starting from a blank file.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Where we are: all of it, at once}
+% The first slide says what the session is about (07.12.2026): the teaser S9 showed on
+% Sat 05.12 when this lecture moved here, four lines and the three POV ski frames one
+% second apart, each with the arrow the parameter w^{(t)} would choose. Then the deck's
+% usual opening, the picture in its flavours, as in S7 and S8.
+\begin{frame}{What this session is about}
+  % slide-lint: allow F1   the three video frames belong under these four lines
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \textbf{Online learning}: methods that never stop.
+    \item They run continuously, as new data points arrive over time $t = 1, 2, \ldots$
+    \item At each time $t$ they compute a prediction and receive a feedback $r^{(t)}$.
+    \item From that feedback the model parameters are updated: $w^{(t)} \mapsto w^{(t+1)}$.
+  \end{itemize}
+  \vspace{0.2em}
   \begin{center}
-    \pipeline{}
+    \foreach \i/\lab/\ang in {0/{t-1}/105, 1/{t}/90, 2/{t+1}/70} {%
+      \begin{tikzpicture}
+        \node[anchor=south west, inner sep=0] (img) at (0,0)
+          {\includegraphics[height=3.3cm]{assets/s10/turn-\i s.png}};
+        \draw[->, red, line width=1.4pt] ([yshift=-0.4cm]img.center) -- ++(\ang:1.5cm)
+          node[pos=1, above, font=\small, fill=white, fill opacity=0.75, text opacity=1,
+               inner sep=1.5pt] {$w^{(\lab)}$};
+      \end{tikzpicture}\hspace{0.5cm}}
   \end{center}
-  \vspace{1.2em}
-  \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Ten sessions, one stage at a time. Today the whole strip, on one task.
-    \item Every check you have learned applies, and \textbf{you choose which to run}.
-    \item That choice is what the term project actually grades.
-  \end{itemize}
+  \dictref{online learning}{onlinelearning}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{The task, restated}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Predict the \textbf{harvest-start day of year} at Krems.
-    \item From station-46 weather up to \textbf{31 July}. Nothing after it.
-    \item Train with squared error. Judge with \textbf{MAE in days}.
-    \item Beat the \textbf{climatological mean start date}, stated before you start.
-    \item End with a \textbf{stakeholder verdict} for your named winegrower.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Trap 1: the label is made of the features}
+% the shared \mlpictureframe of the style file adds a "Today: ..." line under the picture;
+% this deck shows the picture and the one sentence only (09.12.2026), so the frame is
+% written out here rather than the macro changed for every deck.
+\begin{frame}{The ML Principle}
   \begin{center}
-    \leakpipeline{August temperatures, in a July forecast}
+    \resizebox{0.66\textwidth}{!}{\mlpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}Training picks the hypothesis $h$ with the smallest average loss.\end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The opening of S7 and S8, frame for frame: the one picture in its flavours, so this deck
+% starts where the clustering and feature-learning decks started. Then the one thing all of
+% them share, on a slide of its own (03.12.2026): they are offline -- a dataset in, model
+% parameters out -- which is what the rest of this session takes away.
+\begin{frame}{The same principle for classification}
+  \begin{center}
+    \resizebox{0.66\textwidth}{!}{\mlpictureclf}
+  \end{center}
+  \vspace{0.4em}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Clustering}
+  \begin{center}
+    \resizebox{!}{4.9cm}{\mlpictureclugmm}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small S7: no label is given, and the label a method produces is the cluster.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Feature learning: a long vector in, a short one out}
+  \begin{center}
+    \phifig{\resizebox{0.66\textwidth}{!}{\input{assets/s8/dimred-1-wide.tex}}}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small S8: the map $\bm{\Phi}$ is learned, and the short vector feeds the next step.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{All these are offline ML methods}
+  \begin{center}
+    They read in a dataset $\dataset$ and deliver model parameters $\widehat{w}$: one map,\\[1.0em]
+    {\Large $\algomap:\; \dataset \;\mapsto\; \algomap(\dataset)$}\\[1.0em]
+    applied once, after the whole dataset $\dataset$ has been collected.
+  \end{center}
+  \dictref{training}{training}
+\end{frame}
+
+% ---------------------------------------------------------------
+% One frame (07.12.2026) between the offline map and part 1: the map A is not a black box
+% but constructed, by ERM. The loss is written L((x,y),h) as the dictionary's symbol list
+% has it. The formula alone (bullets removed 07.12.2026); part 1 then fills
+% it in for one parameter and the squared error loss, so the online rounds of part 2 have an
+% exact thing to take apart.
+\begin{frame}[c]{Empirical Risk Minimization}
+  \begin{center}
+    {\Large $\displaystyle \algomap(\trainset) \;\defeq\;
+      \argmin_{\mathbf{w} \in \mathbb{R}^{d}}\;
+      \underbrace{\frac{1}{m}\sum_{r=1}^{m}
+        L\bigl((\mathbf{x}^{(r)}, y^{(r)}),\, h^{(\mathbf{w})}\bigr)}_{%
+        f(\mathbf{w}),\ \text{the empirical risk on } \trainset}$}
+  \end{center}
+  \dictref{empirical risk minimization (ERM)}{erm}
+\end{frame}
+
+% ===============================================================
+% PART 1 -- WHAT YOU ALREADY HAVE
+% ===============================================================
+\begin{frame}{Linear Regression}
+  \vspace{0.3em}
+  \begin{center}
+    {\large $\displaystyle f(w) \;=\; \frac{1}{m}\sum_{r=1}^{m}
+      \bigl(y^{(r)} - w\,x^{(r)}\bigr)^{2}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The training set: $m = 327$ days of Krems 2023, one pair $(x, y)$ each.
+    \item $x$: the temperature at 06:00 UTC. $y$: the one at 15:00 UTC.
+    \item \good{On that record the solution is $w^{*} = 1.41$.}
+  \end{itemize}
+  \dictref{empirical risk minimization (ERM), squared error loss}{erm}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The training error as a function of $w$}
+  \begin{center}
+    \input{assets/s9/bowl.tex}
+  \end{center}
+  \dictref{training error}{trainerr}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Find the minimum via gradient steps}
+  \vspace{0.2em}
+  \begin{center}
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;+\; \eta\,\frac{2}{m}
+     \sum_{r=1}^{m} \bigl(y^{(r)} - w^{(t)} x^{(r)}\bigr)\, x^{(r)}$}
+  \end{center}
+  \vspace{0.6em}
+can be computed only after all data points $r=1,\ldots,m$ are collected.
+  \dictref{gradient descent (GD)}{gd}
+\end{frame}
+
+% ===============================================================
+% PART 2 -- ONE DATA POINT PER ROUND
+% ===============================================================
+% Part 2 opens with two statements and no title (07.12.2026; upright since 08.12.2026 --
+% the empty frame carries the emphasis, and \emph stays for the one-word stress of 10.33):
+% sequential data, and that the
+% future data depend on the predictions made now, which part 4 takes up. Then the
+% pictures (the ski still, Krems daily pairs, four frames of the run) illustrate it. The three POV
+% frames one second apart, with the arrow w^{(t)} would choose, are the deck's second
+% slide now; they are not repeated here. refsol/make_s10_pairs.py writes the pairs figure.
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE In many applications, data points are\\[0.4em]
+    collected sequentially over time.}\\[1.6em]
+    {\LARGE Moreover, the data points collected in the future\\[0.4em]
+    depend on the predictions made now.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{New weather recording each day}
+  \begin{center}
+    \input{assets/s10/krems-pairs.tex}
+  \end{center}
+  \vspace{0.1em}
+  {\centering\small GeoSphere station 46, July 2023: each day is one data point, the pair
+  $(x^{(t)}, y^{(t)})$, and the next one does not exist yet when the current one arrives.\par}
+  \dictref{data point}{datapoint}
+\end{frame}
+
+% The arrows are computed, not drawn by hand: refsol/make_s9_ski_frames.py takes the
+% dominant optical flow of the snow over 0.75 s and negates it -- the world streams past a
+% moving camera the other way. The skis are excluded: they move WITH the camera.
+% Four of its eight frames (08.12.2026), 1/3/5/7: large enough to read the arrow, and that
+% is the pair the question below asks for -- 1 and 3 swing left, 5 and 7 right.
+\begin{frame}{Prediction at time $t$ chooses data point at $t+1$}
+  \vspace{0.4em}
+  \begin{center}
+    \includegraphics[height=4.9cm]{assets/s9/ski1.png}\hspace{0.9cm}%
+    \includegraphics[height=4.9cm]{assets/s9/ski3.png}\hspace{0.9cm}%
+    \includegraphics[height=4.9cm]{assets/s9/ski5.png}\hspace{0.9cm}%
+    \includegraphics[height=4.9cm]{assets/s9/ski7.png}%
+  \end{center}
+  \vspace{0.8em}
+  {\centering Prediction at time $t$: left or right swing?\par}
+\end{frame}
+
+% ---------------------------------------------------------------
+% A bridge (08.12.2026) between the pictures of sequential data and the method built for it:
+% what part 2 is about, and that part 4 stands on it. The shape of the deck's other
+% statement frames -- no title, upright, two blocks, the line breaks set by hand.
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE We next discuss online learning, which addresses\\[0.4em]
+    the online nature of data sources.}\\[1.6em]
+    {\LARGE This also sets the stage for the final ML flavour\\[0.4em]
+    of this course: reinforcement learning.}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The counterpart of the offline statement at the top of the deck (03.12.2026): the same
+% sentence shape, the opposite behaviour. The title names the round, not the claim
+% (08.12.2026): the picture is ONE round, and "never stop" is the caption's job below it.
+\begin{frame}[c]{One round of online learning: observe, predict, update}
+  \begin{center}
+    They continuously read in data points, make predictions, and update the model
+    parameters $\mathbf{w}$. One round, from $w^{(0)}$ to $w^{(1)}$:
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tikzpicture}[font=\footnotesize, >=Stealth, node distance=0.35cm,
+        box/.style={draw=black!60, thick, rounded corners=2pt, inner sep=4pt,
+                    minimum height=1.0cm, align=center}]
+      \node[box, fill=black!6] (w0) {$w^{(0)}$};
+      \node[box, right=of w0] (obs) {observe\\$x^{(0)}$};
+      \node[box, right=of obs] (pred) {predict\\$\hat y^{(0)} = w^{(0)} x^{(0)}$};
+      \node[box, right=of pred] (fb) {get feedback\\$y^{(0)}$};
+      \node[box, right=of fb] (upd) {update\\$w^{(0)} + \eta\,(y^{(0)} - \hat y^{(0)})\,x^{(0)}$};
+      \node[box, fill=black!6, right=of upd] (w1) {$w^{(1)}$};
+      \foreach \a/\b in {w0/obs, obs/pred, pred/fb, fb/upd, upd/w1}
+        \draw[->, thick, accent] (\a) -- (\b);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  {\centering\small Then the next data point arrives, and the round repeats from $w^{(1)}$.\par}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The trace (07.12.2026): the round of the previous frame, repeated, one row per clock tick.
+% The previous frame drew ONE round; this table shows what a run of the method leaves behind,
+% and that the last column of a row is the w of the next. The clock is the DAY, as on every
+% Krems slide of this deck: x the 06:00 UTC reading of day t, y the 15:00 UTC one, h(x) = w x
+% with w(1) = 1, and a fixed step size small enough that eta * x^2 < 1 for every x of 2023.
+% The numbers are print_trace() in refsol/make_s10_pairs.py. (04.01. is missing: its 06:00
+% reading is below zero, and the deck keeps the days with x > 0, as S4 did.)
+\begin{frame}{An Online Method in Action}
+  \vspace{0.1em}
+  {\centering\small The 327 Krems days in calendar order: $x^{(t)}$ at 06:00 UTC of day $t$,
+  $y^{(t)}$ at 15:00 UTC,\\ $w^{(1)} = 1$, $\eta = 0.001$, and the update
+  $w^{(t+1)} = w^{(t)} + \eta\,\bigl(y^{(t)} - \hat y^{(t)}\bigr)\,x^{(t)}$\par}
+  \vspace{0.2em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.05}
+    \begin{tabular}{rlrrrrr}
+      $t$ & day & $x^{(t)}$ & $w^{(t)}$ & $\hat y^{(t)} = w^{(t)} x^{(t)}$ & $y^{(t)}$ & $w^{(t+1)}$ \\[0.2em]
+      \hline\\[-0.8em]
+      1 & 01.01. & $0.4$ & $1.000$ & $0.40$ & $3.6$ & $1.001$ \\
+      2 & 02.01. & $5.2$ & $1.001$ & $5.21$ & $5.1$ & $1.001$ \\
+      3 & 03.01. & $3.6$ & $1.001$ & $3.60$ & $7.5$ & $1.015$ \\
+      4 & 05.01. & $12.8$ & $1.015$ & $12.99$ & $11.7$ & $0.998$ \\
+      $\vdots$ & & & $\vdots$ & & & $\vdots$ \\
+      327 & 30.12. & $10.8$ & $1.367$ & $14.76$ & $11.6$ & $1.333$ \\
+    \end{tabular}
+  \end{center}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Both steps as gradients of data-point-wise losses (08.12.2026), so that what the online
+% step drops is one object and not a rearranged formula: the batch step averages all m of
+% the L_r, the online step uses the single L_t of the round. The explicit linear-regression
+% instance moved to the frame below, which is also where the factor 2 of the squared error
+% surfaces. The step size carries the round index from here on: eta_t.
+\begin{frame}{Online Gradient Descent}
+  \vspace{0.1em}
+  {\centering\small $L_{r}(w) \defeq L\bigl((x^{(r)}, y^{(r)}),\, h^{(w)}\bigr)$, the loss of
+  $w$ on the data point $r$ alone.\par}
+  \vspace{0.5em}
+  \begin{center}
+    \crossedhard{\small\color{gray} $w^{(t+1)} = w^{(t)} - \eta\,\tfrac{1}{m}
+      \sum_{r=1}^{m} \nabla L_{r}\bigl(w^{(t)}\bigr)$}\\[0.9em]
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;-\; \eta_{t}\,
+      \nabla L_{t}\bigl(w^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \good{The index $t$ now represents the real time.}
+    \item The sum needs all $m$ data points; the step needs only the one of round $t$.
+    \item The step size $\eta_{t}$ may change from round to round.
+  \end{itemize}
+  \dictref{online learning, stochastic gradient descent (SGD)}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The step of the frame above, written out for the running example (08.12.2026): the deck
+% had the general rule and the trace's numbers but never the derivative between them. Every
+% kept Krems day has x > 0 (S4's convention), which is what makes the two reading bullets
+% true. The factor 2 is the one the trace absorbs into eta = 0.001.
+\begin{frame}{Online GD for the Krems temperature model}
+  \vspace{0.1em}
+  {\centering\small Day $t$: $x^{(t)}$ at 06:00 UTC, $y^{(t)}$ at 15:00 UTC, prediction
+  $\hat y^{(t)} = w^{(t)} x^{(t)}$.\par}
+  \vspace{0.5em}
+  \begin{center}
+    $\displaystyle L_{t}(w) \;=\; \bigl(y^{(t)} - w\,x^{(t)}\bigr)^{2}
+      \qquad\Longrightarrow\qquad
+      \nabla L_{t}(w) \;=\; -2\,\bigl(y^{(t)} - w\,x^{(t)}\bigr)\, x^{(t)}$\\[0.9em]
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} - \eta_{t}\, \nabla L_{t}\bigl(w^{(t)}\bigr)
+      \;=\; w^{(t)} \;+\; 2\,\eta_{t}\, \bigl(y^{(t)} - \hat y^{(t)}\bigr)\, x^{(t)}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Predicted too cold ($\hat y^{(t)} < y^{(t)}$): the step raises $w$.
+    \item A milder morning $x^{(t)}$ moves $w$ further: the step scales with $x^{(t)}$.
+    \item The factor 2 is absorbed into the step size $\lrate_{\timeidx}$.
+  \end{itemize}
+  \dictref{squared error loss, gradient descent (GD)}{erm}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Two different clocks}
+  \vspace{1.0em}
+  \begin{itemize}\setlength{\itemsep}{1.4em}
+    \item in \textbf{GD for linear regression}: $t$ counts the iterations of the algorithm
+    \item in \textbf{online learning}: $t$ counts the time instants of data generation
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+% tikz, from the numbers of the run itself (08.12.2026): refsol/make_s9_tikz.py writes
+% assets/s9/online-w.tex, so the first stems are the rows of the trace table and the step
+% size the run used is named inside the axis box.
+\begin{frame}{One gradient step per day}
+  \vspace{0.2em}
+  \begin{center}
+    \input{assets/s9/online-w.tex}
+  \end{center}
+  \vspace{0.2em}
+  {\centering\small The 327 Krems days in calendar order, $w^{(1)} = 1$, one step per day;
+  the first 100 shown.\par}
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The symbol the third rung needs, named here once: the feedback r^{(t)}. The round
+% protocol, the letter and the three kinds of feedback follow the dictionary entry
+% `onlinelearning`, which writes the update as w^{(t+1)} = F^{(t)}(w^{(t)}, r^{(t)}).
+\begin{frame}{After the prediction, a feedback $r^{(t)}$ arrives}
+  \vspace{0.2em}
+  \begin{center}
+    {\small commit $w^{(t)}$ \quad$\rightarrow$\quad incur the loss
+     $L_{t}\bigl(w^{(t)}\bigr)$ \quad$\rightarrow$\quad receive $r^{(t)}$}\\[0.8em]
+    {\large $\displaystyle w^{(t+1)} \;=\; \mathcal{F}^{(t)}\bigl(w^{(t)},\, r^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item $r^{(t)}$ is the only signal about usefulness of $w^{(t)}$ 
+    \item full information: $r^{(t)}$ is the data point $z^{(t)} = (x^{(t)}, y^{(t)})$
+    \item full information allows to evaluate $L_{t}(w) = L\bigl(z^{(t)}, h^{(w)}\bigr)$ for every $w$
+    \item partial/bandit feedback: $r^{(t)}=L_{t}(w^{(t)})$, and no more.
+  \end{itemize}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The two algorithmic models side by side (07.12.2026; moved after the feedback frame on
+% 10.12.2026, so that F^(t) is read once r^(t) has been named; the offline output is the scalar
+% \widehat{w} since 09.12.2026, one parameter like everything else in the deck). Before, the offline map was on 10.6
+% and 10.7 and the online update map only on the feedback frame below, four frames into
+% part 2. A table, not bullets: one row per property, so the two columns are read against
+% each other (the rows 'reads' and 'runs' were removed 07.12.2026; the caption keeps the
+% constant-memory point).
+\begin{frame}{Two algorithmic models}
+  \vspace{0.3em}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{16pt}
+    \begin{tabular}{lll}
+      & \textbf{offline} & \textbf{online} \\[-0.2em]
+      \hline\\[-1.3em]
+      the map & {\large $\algomap:\; \dataset \;\mapsto\; \widehat{w}$}
+              & {\large $\mathcal{F}^{(t)}:\; \bigl(w^{(t)},\, r^{(t)}\bigr) \;\mapsto\; w^{(t+1)}$} \\
+      in      & the whole dataset $\dataset$ & one feedback $r^{(t)}$ per round \\
+      out     & one $\widehat{w}$, once & $w^{(1)}, w^{(2)}, \ldots$, one per round \\
+    \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  {\centering\small The online step stores no past data point: constant memory, however
+  long it runs.\par}
+  \dictref{training, online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Minimize Regret}
+  \vspace{0.2em}
+  At each time instant $t$, an online method\par
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item computes a prediction using the current parameter $w^{(t)}$,
+    \item incurs the loss $L_{t}\bigl(w^{(t)}\bigr)$ of that prediction, then receives $r^{(t)}$.
+  \end{itemize}
+  \vspace{0.5em}
+  The regret after $T$ rounds, against an optimal $w^{*}$, is\par
+  \vspace{0.3em}
+  \begin{center}
+    {\large $\displaystyle R_{T} \;=\; \sum_{t=1}^{T} L_{t}\bigl(w^{(t)}\bigr)
+      \;-\; L_{t}\bigl(w^{*}\bigr)$}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item $w^{*}$ may be chosen in hindsight, using all $T$ data points.
+    \item \good{An online method should minimize the regret.}
+  \end{itemize}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+% A sketch of the regret analysis of online GD (07.12.2026), four frames, for ONE parameter
+% so that every line is school algebra: the two assumptions, then expand one step's squared distance to the hindsight
+% w*, use that a convex loss lies above its tangent, telescope the distances -- which is
+% where the step size is fixed to a constant (08.12.2026), and not before -- and read the
+% step-size rule off the bound. Zinkevich's argument; the dictionary entry `onlinelearning`
+% states the result (`regret` and `onlineGD` exist in the source but are not live, 07.12.2026). It is here to motivate the step size: the deck quoted two schedules (a fixed
+% 0.001 on the trace, 0.001/(1+0.001t) on the regret figure) and gave no reason for either.
+% Both schedules absorb the factor 2 of the squared-error gradient (see 10.19), so they are
+% half the eta of this analysis; the shape of the bound is what matters here, not the 2.
+\begin{frame}{Basic Analysis for Convex Loss Function}
+  \vspace{0.1em}
+  \textbf{Assumptions:}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item $w$ varies over an interval of width $D$.
+    \item each $L_{t}(w)$ is convex, with gradient no larger than $G$.
+  \end{itemize}
+  \vspace{0.7em}
+  The analysis starts from the squared distance of $w^{(t+1)}$ to a reference $w^{*}$:\par
+  \vspace{0.2em}
+  \begin{center}
+    {\large $\displaystyle \bigl(w^{(t+1)} - w^{*}\bigr)^{2}$}
+  \end{center}
+  \vspace{0.2em}
+  Insert the online GD step $w^{(t+1)} = w^{(t)} - \lrate_{t}\, g^{(t)}$, with
+  $g^{(t)} \defeq \nabla L_{t}\bigl(w^{(t)}\bigr)$:\par
+  \vspace{0.2em}
+  \begin{center}
+    {\large $\displaystyle \bigl(w^{(t)} - \lrate_{t}\, g^{(t)} - w^{*}\bigr)^{2}
+      \;=\; \bigl(w^{(t)} - w^{*}\bigr)^{2} \;-\; 2\lrate_{t}\, g^{(t)} \bigl(w^{(t)} - w^{*}\bigr)
+      \;+\; \lrate_{t}^{2} \bigl(g^{(t)}\bigr)^{2}$}
+  \end{center}
+  \dictref{online learning}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Convexity: the middle term is at least the regret of the round}
+  \vspace{0.1em}
+  A convex $L_{t}(w)$ lies above its tangent:\par
+  \vspace{0.3em}
+  \begin{center}
+    $\displaystyle L_{t}\bigl(w^{(t)}\bigr) - L_{t}\bigl(w^{*}\bigr)
+      \;\le\; g^{(t)} \bigl(w^{(t)} - w^{*}\bigr)$
+  \end{center}
+  \vspace{0.3em}
+  Solve the identity of the last slide for $g^{(t)} \cdot \bigl(w^{(t)} - w^{*}\bigr)$ and insert:\par
+  \vspace{0.3em}
+  \begin{center}
+    {\large $\displaystyle
+      \underbrace{L_{t}\bigl(w^{(t)}\bigr) - L_{t}\bigl(w^{*}\bigr)}_{%
+        \text{regret of using } w^{(t)} \text{ instead of } w^{*}}
+      \;\le\;
+      \underbrace{\frac{\bigl(w^{(t)} - w^{*}\bigr)^{2} - \bigl(w^{(t+1)} - w^{*}\bigr)^{2}}{2\lrate_{t}}
+      \;+\; \frac{\lrate_{t}}{2} \bigl(g^{(t)}\bigr)^{2}}_{%
+        \text{drop in distance, plus a price}}$}
+  \end{center}
+  \dictref{convex function}{convex}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Sum over $T$ rounds}
+  \vspace{0.1em}
+  For a constant step size $\lrate_{t} = \eta$, summing the per-round regrets yields\par
+  \vspace{0.4em}
+  \begin{center}
+    {\large $\displaystyle R_{T} \;\le\; \frac{\bigl(w^{(1)} - w^{*}\bigr)^{2}}{2\eta}
+      \;+\; \frac{\eta}{2} \sum_{t=1}^{T} \bigl(g^{(t)}\bigr)^{2}
+      \;\le\; \underbrace{\frac{D^{2}}{2\eta}}_{\text{(I)}}
+      \;+\; \underbrace{\frac{\eta\, G^{2}}{2}\, T}_{\text{(II)}}$}
+  \end{center}
+  \vspace{0.9em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item (I): impact of worst-case initialization far from $w^{*}$
+    \item (II): impact of noisy partial feedback
+    \item \bad{A large $\eta$ shrinks (I) and grows (II).}
+  \end{itemize}
+  \dictref{online learning (regret)}{onlinelearning}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What the bound says about the step size}
+  \vspace{0.2em}
+  \textbf{For a given horizon $T$:} choose $\lrate$ to minimize the regret bound.\par
+  \vspace{0.3em}
+  \begin{center}
+    $\displaystyle \eta \;=\; \frac{D}{G\sqrt{T}}
+      \quad\Longrightarrow\quad R_{T} \;\le\; D\,G\sqrt{T},
+      \qquad \frac{R_{T}}{T} \;\le\; \frac{D\,G}{\sqrt{T}} \;\xrightarrow{\,T\to\infty\,}\; 0$
   \end{center}
   \vspace{0.7em}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item The GDD label is computed from the same station's temperatures.
-    \item So one post-cutoff column hands the model its own answer.
-    \item \bad{Print your feature list and read every name against the cutoff.}
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Trap 2: calibrating on the test years}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The GDD threshold is \emph{chosen} so crossings match real Lese weeks.
-    \item Choose it using all years and you have tuned on your own test set.
-    \item \textbf{Calibrate on training years only.} Then never touch it again.
-    \item This is the S2 leak, one level up: it hides in the \emph{label builder}.
-    \item Say in the why-trail which years you calibrated on.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Trap 3: ninety rows is not many}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item One label per year since 1936. About \textbf{90 rows}. That is all.
-    \item Twelve seasons only, if you chose the real Klosterneuburg Lese weeks.
-    \item A flexible model will memorise 90 rows without effort.
-    \item Prefer few features and a simple model. Justify every column you keep.
-    \item A single unusual year can move your whole MAE. Look at the errors.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Trap 4: the baseline is better than you think}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Harvest dates cluster. The mean start date is already a decent guess.
-    \item Report the baseline's MAE \textbf{first}, in days. Then yours.
-    \item ``Typically 6 days off'' means nothing until you say the mean gets 8.
-    \item If you do not beat it, \good{say so plainly.} That is a full-credit result.
-    \item An honest failure with a diagnosis outscores a vague success.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{The question your why-trail must answer}
-  \begin{block}{}
-    \centering
-    \large Argue why your label is --- or is not ---\\[0.3em]
-    the ``optimal'' harvest date.\\[0.5em]
-    \textbf{Who would disagree, and about what?}
-  \end{block}
-  \vspace{0.9em}
+  \textbf{Without a fixed time horizon:} keep $\eta$ constant and run on.\par
+  \vspace{0.3em}
   \begin{center}
-    {\small The grower, the cellar master and the Weingesetz give three
-    different answers. You picked one.}
+    $\displaystyle \frac{R_{T}}{T} \;\le\; \frac{D^{2}}{2\eta\,T}
+      \;+\; \frac{\eta\,G^{2}}{2} \;\xrightarrow{\,T\to\infty\,}\; \frac{\eta\,G^{2}}{2}$
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \bad{The floor $\eta G^{2}/2$ is determined by the learning rate $\eta$.}
+    \item \good{A smaller $\eta$ lowers the floor but slows down convergence.}
+  \end{itemize}
+  \dictref{learning rate, online learning}{learnrate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Regret of Online GD}
+  \vspace{-0.2em}
+  {\centering\small computed for
+   $w^{(t+1)} = w^{(t)} + \eta_{t} \bigl(y^{(t)} - w^{(t)} x^{(t)}\bigr) x^{(t)}$,
+   $\eta_{t} = 0.001/(1 + 0.001\,t)$,\\ the factor 2 absorbed into $\eta_{t}$\par}
+  \vspace{0.2em}
+  \begin{center}
+    \input{assets/s9/regret.tex}
+  \end{center}
+\end{frame}
+
+% ===============================================================
+% PART 3 -- THE LABEL BECOMES ONE BIT
+% ===============================================================
+\begin{frame}{From Full Information to Partial Feedback}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item online GD needs the label $y^{(t)}$ to form $y^{(t)} - w^{(t)} x^{(t)}$
+    \item some applications allow only bandit feedback
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    {\large $\displaystyle r^{(t)} \;=\; \begin{cases}
+      -1, & \textbf{prediction too high:}\; w^{(t)} x^{(t)} > y^{(t)}\\[0.35em]
+      +1, & \textbf{prediction too low:}\; w^{(t)} x^{(t)} < y^{(t)}
+    \end{cases}$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}
+    \item \bad{How to learn from such a feedback $r^{(t)}$?}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+% p16 annotation: a figure of y - wx against y, with its sign as the approximation
+\begin{frame}{Partial Feedback as Approximation}
+  \vspace{0.2em}
+  \begin{center}
+    \begin{tikzpicture}[scale=0.92]
+      \draw[->, gray] (-0.3,0) -- (6.6,0) node[right, black] {$y^{(t)}$};
+      \draw[gray, dashed] (3,-1.9) -- (3,2.1);
+      \draw[accent, very thick] (0.2,-1.54) -- (6.2,1.76)
+            node[right, black, align=left] {$y^{(t)} - w^{(t)} x^{(t)}$};
+      \draw[wine, very thick] (0.2,-1.0) -- (2.98,-1.0);
+      \draw[wine, very thick] (3.02,1.0) -- (6.2,1.0)
+            node[right, black] {$\mathrm{sign}\bigl(y^{(t)} - w^{(t)} x^{(t)}\bigr)$};
+      \filldraw[wine] (3,-1.0) circle (1.6pt);
+      \filldraw[wine] (3,1.0) circle (1.6pt);
+      \node[black, anchor=east] at (0.12,-1.0) {$-1$};
+      \node[black, anchor=south west] at (3.1,1.06) {$+1$};
+      \node[wine] at (1.5,-1.42) {\small too high};
+      \node[wine] at (5.0,1.46) {\small too low};
+      \filldraw[accent] (3,0) circle (2.0pt);
+      \node[accent, anchor=north, font=\small] at (3,-2.0)
+            {$y^{(t)} = w^{(t)} x^{(t)}$};
+    \end{tikzpicture}
   \end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{The stakeholder verdict --- this is where the points are}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Would you hand this model to your named winegrower? Yes or no.
-    \item \textbf{Where does it break first?} Name the failure, not a disclaimer.
-    \item Which year would you not trust it in, and why that one?
-    \item What would you need before you \emph{would} hand it over?
-    \item Three honest sentences beat a page of hedging.
+% Moved here from after the subgradient frames (07.12.2026): first the update as it is
+% actually run, the full-information step struck out and the sign in its place; the three
+% frames that follow then show that this is a gradient step on another loss.
+\begin{frame}{The update with the sign approximation}
+  \vspace{0.2em}
+  \begin{center}
+    \crossedhard{\small\color{gray} $w^{(t+1)} = w^{(t)} + \eta_{t}\,
+      2\bigl(y^{(t)} - w^{(t)} x^{(t)}\bigr)\, x^{(t)}$}\\[0.9em]
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;+\; \eta_{t}\, r^{(t)}\, x^{(t)},
+      \qquad r^{(t)} = \mathrm{sign}\bigl(y^{(t)} - w^{(t)} x^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The full-information step needs the error $y^{(t)} - w^{(t)} x^{(t)}$: not available.
+    \item The feedback $r^{(t)}$ is its sign, so the sign takes its place.
+    \item Every step now has the size $\eta_{t}\, x^{(t)}$, however small the error.
+    \item \bad{Is this still a gradient step? The next two slides: yes, on another loss.}
   \end{itemize}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Build --- and what I am circulating for}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Get \textbf{something end-to-end running} today, however rough.
-    \item Save into your \texttt{A6/} folder as you go. That history is evidence.
-    \item Call me over when a number surprises you. That is the useful moment.
-    \item Do not polish. A working ugly pipeline beats an elegant unfinished one.
-    \item \textbf{Due Fri 18.12, 23:59.} You present it at S11 the next day.
-  \end{itemize}
-  \assignment{A6}{Fri 18.12}
+\begin{frame}{S3 put three losses on one prediction. Now look at their slopes}
+  \begin{center}
+    \includegraphics[width=0.86\textwidth]{assets/s9/two-losses.pdf}
+  \end{center}
+  \dictref{squared error loss}{sqerrloss}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item Your pipeline runs end to end on the harvest task.
-    \item You know which of the four traps is the one aimed at \emph{your} variant.
-    \item Your baseline MAE is written down, in days, before your own score.
-    \item \textbf{Next, Sat 19.12 on campus:} you present the why-trail. Five minutes.
+% The frame answers the question 10.32 asks (08.12.2026): it leads with the (sub)gradient of
+% the absolute error loss and ends on the identity, instead of differentiating both losses
+% and leaving the reader to match the factors. The squared error is one bullet now; its
+% derivative is on 10.19, where the online step for it is written out.
+\begin{frame}{The update with partial feedback is a (sub)gradient step}
+  \vspace{0.1em}
+  The (sub)gradient of the absolute error loss, in $w$ and not in the error:\par
+  \vspace{0.3em}
+  \begin{center}
+    {\large $\displaystyle \nabla L_{t}(w) \;=\; \nabla \bigl|\,y^{(t)} - w\,x^{(t)}\,\bigr|
+      \;=\; -\,\mathrm{sign}\bigl(y^{(t)} - w\,x^{(t)}\bigr)\, x^{(t)} \;=\; -\,r^{(t)}\, x^{(t)}$}
+  \end{center}
+  \vspace{0.5em}
+  Thus the update with partial feedback is exactly a (sub)gradient step for it:\par
+  \vspace{-0.1em}
+  \vspace{0.3em}
+  \begin{center}
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;+\; \lrate_{t}\, r^{(t)}\, x^{(t)}
+      \;=\; w^{(t)} \;-\; \lrate_{t}\, \nabla L_{t}\bigl(w^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.5em}
+  \dictref{gradient descent (GD)}{gd}
+\end{frame}
+
+% ---------------------------------------------------------------
+% tikz, from the three runs themselves (08.12.2026): refsol/make_s9_tikz.py writes
+% assets/s9/onebit-w.tex and prints the spreads the panels quote.
+\begin{frame}{A constant step size never settles}
+  \vspace{0.2em}
+  \begin{center}
+    \input{assets/s9/onebit-w.tex}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Why the step size has to shrink}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The step is $\eta_{t} \cdot \mathrm{sign}(y - h(x)) \cdot x$, and its size never falls.
+    \item Close to the answer a wrong sign still moves $w$ by a full step.
+    \item With a constant $\eta_{t}$ the parameter therefore circles for ever.
+    \item Let $\eta_{t}$ fall as $t$ grows and the circling closes in.
   \end{itemize}
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+% ---------------------------------------------------------------
+% ===============================================================
+% PART 4 -- THE METHOD CHOOSES ITS OWN DATA POINTS
+% ===============================================================
+% The two statements part 4 turns on (08.12.2026), each over the picture that showed it in
+% parts 1-3: the Krems stems, where the method's predictions leave the stream alone, and the
+% ski frames, where they do not. They replace the one-line contrast that stood here before
+% ("The forecaster never changed the weather. A walker changes where it stands."), which
+% said it in a figure of speech and without either picture.
+\begin{frame}
+  \vspace{0.2em}
+  {\centering\large\bfseries Online learning of weather forecasts has a negligible effect\\[0.2em]
+  on the future weather.\par}
+  \vspace{0.6em}
+  \begin{center}
+    \input{assets/s10/krems-pairs.tex}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% each ski frame is a data point (08.12.2026): the two features under the picture and the
+% prediction to be made from them, left blank to be filled in while talking.
+% #1 clip frame, #2 round t, #3 lat, #4 lon, #5 the prediction. The coordinates are example
+% numbers one second apart (about 11 m at four decimals), the predictions are what the arrow
+% in the frame shows (09.12.2026).
+\newcommand{\skiframe}[5]{%
+  \begin{minipage}[t]{0.19\textwidth}
+    \includegraphics[height=3.2cm]{assets/s9/ski#1.png}\\[0.35em]
+    {\footnotesize lat: $#3$\\ lon: $#4$\\ $h(x^{(#2)}) = $ #5}
+  \end{minipage}}
+\begin{frame}
+  \vspace{0.2em}
+  {\centering\large\bfseries Online learning of turning left or right impacts\\[0.2em]
+  the future observations of a skier.\par}
   \vspace{0.8em}
   \begin{center}
-    \verifyloop
+    \skiframe{1}{1}{47.8621}{15.3704}{left}\hspace{0.5cm}%
+    \skiframe{3}{2}{47.8620}{15.3705}{left}\hspace{0.5cm}%
+    \skiframe{5}{3}{47.8619}{15.3706}{right}\hspace{0.5cm}%
+    \skiframe{7}{4}{47.8618}{15.3707}{right}
   \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The skier on a grid (09.12.2026): the same three rounds as the frames above, with the
+% position reduced to a cell. Three copies of one 4 x 4 grid, the cell of the skier filled,
+% the cells it came from in grey, and the turn that took it there written on the arrow
+% between the copies. The gridworld of part 4 is this picture with 275 cells.
+% \skigrid{r}{c}{<earlier cells, as tikz coordinates>}: the skier at row r, column c. The
+% macro moved into mlr1ilv-slides.sty on 13.12.2026, because session 11 runs Q-learning on
+% this same grid and both decks have to draw it identically.
+\begin{frame}
+  \vspace{0.2em}
+  {\centering\large\bfseries The position of the skier is a cell of a $4 \times 4$ grid.\\[0.2em]
+  Each turn moves it to a neighbouring cell.\par}
+  \vspace{0.9em}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.9cm}}c@{\hspace{0.9cm}}c@{}}
+      \skigrid{1}{2}{} &
+      \skigrid{2}{1}{(1,3)} &
+      \skigrid{3}{2}{(1,3),(0,2)} \\[0.4em]
+      $t = 1$ & $t = 2$ & $t = 3$
+    \end{tabular}\\[0.6em]
+    {position $x^{(1)}$ \quad$\xrightarrow{\ \textstyle h(x^{(1)}) = \text{left}\ }$\quad $x^{(2)}$
+     \quad$\xrightarrow{\ \textstyle h(x^{(2)}) = \text{right}\ }$\quad $x^{(3)}$\par}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The last frame of the ladder (10.12.2026): one round as a signal flow, laid out in the
+% order things happen, left to right. Top row: the state, the action the hypothesis picks at
+% it, the next state. Middle: the online update map F^(t) of the "two algorithmic models"
+% frame. Bottom row: the hypothesis before and after. So the action is taken, THEN the new
+% state returns the feedback, THEN F^(t) updates the hypothesis, and the next round starts
+% from h^(t+1) -- a reader can trace the round with a finger. The feedback of round t is
+% r^(t), as on the feedback frame and on F^(t): it comes back with the next state, but it
+% is round t's feedback. One and a half rounds are drawn; the dashed stubs continue.
+\begin{frame}{A Markov Decision Process}
+  \vspace{0.2em}
+  \begin{center}
+    \resizebox{0.97\textwidth}{!}{%
+    \begin{tikzpicture}[>=Stealth, font=\small,
+        st/.style={draw=black!60, thick, rounded corners=2pt, inner sep=5pt, minimum width=1.5cm,
+                   minimum height=0.8cm, fill=black!4},
+        hy/.style={draw=black!60, thick, rounded corners=2pt, inner sep=5pt, minimum width=1.5cm,
+                   minimum height=0.8cm, fill=white},
+        act/.style={draw=accent, thick, rounded corners=2pt, inner sep=5pt, minimum height=0.8cm,
+                    fill=white, text=accent},
+        op/.style={draw=accent, very thick, inner sep=5pt, minimum height=0.95cm, fill=white}]
+      % round t, top: state, action, next state
+      \node[st]  (x0) at (0,0)        {$x^{(t)}$};
+      \node[act] (a0) at (2.6,0)      {$h^{(t)}(x^{(t)})$};
+      \node[st]  (x1) at (5.7,0)      {$x^{(t+1)}$};
+      % the update, after the feedback has come back
+      \node[op]  (F0) at (7.3,-1.7)   {$\mathcal{F}^{(t)}$};
+      % the hypothesis before and after
+      \node[hy]  (h0) at (0,-3.4)     {$h^{(t)}$};
+      \node[hy]  (h1) at (9.1,-3.4)   {$h^{(t+1)}$};
+      % round t+1 begins
+      \node[act] (a1) at (11.5,0)     {$h^{(t+1)}(x^{(t+1)})$};
+      \node[st]  (x2) at (14.7,0)     {$x^{(t+2)}$};
+      \draw[->, thick] (x0) -- (a0);
+      \draw[->, thick] (h0) -- (a0);
+      \draw[->, thick, accent] (a0) -- (x1) node[pos=0.5, above, text=accent, inner sep=2pt] {action};
+      \draw[->, thick, wine] (x1) -- (F0)
+        node[pos=0.5, above right, text=wine, inner sep=2pt] {feedback $r^{(t)}$};
+      \draw[->, thick] (h0) -- (F0);
+      \draw[->, thick] (F0) -- (h1);
+      \draw[->, thick] (h1) -- (a1);
+      \draw[->, thick] (x1) -- (a1);
+      \draw[->, thick, accent] (a1) -- (x2) node[pos=0.5, above, text=accent, inner sep=2pt] {action};
+      \draw[->, thick, black!50, dashed] (x2) -- ++(0.9,0);
+      \draw[->, thick, black!50, dashed] (h1) -- ++(1.2,0);
+    \end{tikzpicture}}
+  \end{center}
+  \vspace{0.3em}
+  {\centering\small Round $t$, left to right: $h^{(t)}$ picks the action at $x^{(t)}$, the action
+  moves to $x^{(t+1)}$, which returns the feedback $r^{(t)}$, and $\mathcal{F}^{(t)}$ updates
+  $h^{(t)}$ to $h^{(t+1)}$ --- together, a Markov decision process.\par}
+  % `mdp' is cross-referenced throughout the dictionary but not a live page (checked
+  % 10.12.2026, like `regret' and `onlineGD'); the RL entry carries the MDP's definition.
+  \dictref{reinforcement learning (RL), policy (reinforcement learning)}{reinforcementlearning}
+\end{frame}
+
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{What's next?}
+  \begin{itemize}\setlength{\itemsep}{1.1em}
+    \item \textbf{A5 is due Fri 18.12, 23:59.}
+    \item We skip A6.
+    \item Final lecture, Sat 19.12: reinforcement learning methods for MDPs.
+  \end{itemize}
+\end{frame}
+
+%% ---------------------------------------------------------------
+\begin{frame}{Four dictionary entries for this session}
+  \begin{dictlist}
+    \dictrow{onlinelearning}{online learning}{one data point per round, one update after each}
+    \dictrow{stochGD}{stochastic gradient descent (SGD)}{the gradient replaced by a cheaper estimate}
+    \dictrow{learnrate}{learning rate}{the step size $\eta$, which here has to shrink}
+    \dictrow{reinforcementlearning}{reinforcement learning (RL)}{learning to act from reward alone; its model, the Markov decision process, is defined there}
+  \end{dictlist}
 \end{frame}
 
 \end{document}

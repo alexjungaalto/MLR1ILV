@@ -1,19 +1,94 @@
-% MLR1ILV -- Session 7 slides (Fri 20.11.2026 15:00, Virtual VC) -- Unsupervised + self-supervised
+% MLR1ILV -- Session 7 slides (Fri 20.11.2026 14:00--17:30, Virtual Classroom) -- Clustering
 % Student-facing, ENGLISH. Compile: pdflatex session7-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-% Assets: assets/wachau_orthophoto.png (basemap.at, CC BY) and assets/wachau_kmeans4.png
-% (k-means k=4 on raw RGB, built by the course; the river lands with the bright roofs --
-% that failure IS the slide).
-\documentclass[11pt,aspectratio=169]{beamer}
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth; terms per terminology-sheet.md.
+% Rewritten from scratch 2026-11-16 in the S6 mindset: the deck presents five entries of the
+% Dictionary of Applied ML -- clustering, k-means, GMM (with EM), DBSCAN, spectral clustering --
+% and nothing else. Every figure is that entry's own figure, \input{} from assets/dict/*.tex
+% (written by refsol/make_dictionary_figures.py, which since 2026-11-16 also copies the
+% photographs an entry shows into assets/dict/pythondemos/), and every number on a slide is the
+% number the entry prints for it. The code snippets quote the entries' demo scripts
+% (assets/dict/pythondemos/<entry>.py), published at dictionaryofml.org/terms/<entry>-demo.html.
+% Photographs: the Oetscher massif (k-means, GMM) and the Wachau hillside (clustering) are the
+% dictionary author's own; the Wachau orthophoto (DBSCAN) is basemap.at, CC BY 4.0, credited on
+% every slide that shows it (assets/README-wachau.md).
+% The demo section (sessions/demo_S7.py) takes two frames, one second apart, of the feratel livecam
+% at the Hopsi Express Talstation on the Planai (Schladming), Tue 27.01.2026 12:14. A data point is a
+% patch of 8 x 8 pixels with its mean colour in frame A followed by its mean colour in frame B (d = 6);
+% the four methods on those 32400 points (one GMM component is the patches that changed), then that
+% component's patches clustered by position with DBSCAN (the moving skiers) and, with DBSCAN's number
+% handed to them, with k-means, a GMM and spectral clustering. Pictures at half size in assets/s7/,
+% every number on those frames is what the demo prints. Credit on every frame that shows one
+% (\webcamcredit); the clip is downloaded by the demo and not shipped.
+% Four patches of the Oetscher photograph as data points in feature space (assets/s7/oetscher_*.png and
+% their feature vectors) come from sessions/make_s7_oetscher_points.py.
+% The spectrogram of the opening question (assets/s7/spectrogram_original.png) is the 20-second take
+% playground/VoiceSeparation/GoodOldFashioned/original.wav of 17.11.2026, drawn by
+% sessions/make_s7_spectrogram.py; its scrolling video with sound, spectrogram.mp4 in that folder,
+% is played in class on that slide. The elbow curve's errors are sklearn KMeans(n_init=10) on the
+% dictionary's 972 Oetscher patches (assets/dict/pythondemos/kmeans_points.csv), k = 1..8.
+% A4 is announced here (session1-slides.tex: A4 starts in S7, due Fri 04.12). Its sheet,
+% A4_Clustering_spec.tex, allows sklearn.cluster only: the GMM frames say so.
+\documentclass[12pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{7}
+% The figures of this deck are the Dictionary of Applied ML's own TikZ source, \input{} from
+% assets/dict/*.tex. This is what that source needs.
+\usepackage{pgfplots}
+\usepackage{algpseudocode}% the DBSCAN algorithm box
+\pgfplotsset{compat=1.18, table/search path={assets/dict}}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes,shapes.geometric,shapes.misc,
+                patterns,fit,decorations.pathreplacing,backgrounds,plotmarks,
+                intersections,matrix,shadows,trees,3d}
+\usepackage{mleftright}
+\usepackage{bm}% \meanvec in ml_macros.tex is {\bm \mu}
+\input{assets/dict/ml_macros.tex}
+\graphicspath{{assets/dict/}}
+\setbeamertemplate{sections/subsections in toc}[sections numbered]
+\setbeamerfont{section in toc}{size=\large}
+
+% One frame that announces a section: \sectionframe{title}{the dictionary entry it presents}.
+% The \section feeds the Outline frame; the subtitle names the entry the section's frames quote.
+\newcommand{\sectionframe}[2]{%
+  \section{#1}
+  \begin{frame}[c]
+    \begin{center}
+      {\LARGE\bfseries #1}\\[0.8em]
+      {\large\color{black!60}#2}
+    \end{center}
+  \end{frame}}
+% The photograph credit the Wachau orthophoto carries on every slide that shows it.
+\newcommand{\orthocredit}{{\scriptsize\color{black!60}Orthophoto: basemap.at (CC BY 4.0); parcels: INVEKOS 2025, AgrarMarkt Austria (CC BY 3.0 AT).}}
+% The webcam frames of the demo, credited on every frame that shows one (feratel livecam, Planai).
+\newcommand{\webcamcredit}{{\scriptsize\color{black!60}Livecam: feratel media technologies AG / Planai-Hochwurzen-Bahnen, \href{https://webtv.feratel.com/webtv/?cam=5425}{\textcolor{accent}{webtv.feratel.com}}, 27.01.2026.}}
+
+% The three-patch graph of the spectral clustering frames (sky, cloud, forest; numbers from
+% sessions/make_s7_patch_graph.py), drawn once here and shown on two frames.
+\newcommand{\patchgraph}[1]{%  #1 = 1: name and feature vector under each patch; 0: name only
+    \begin{tikzpicture}[x=1cm, y=1cm, font=\small,
+        gnode/.style={circle, draw, thick, fill=white, minimum size=0.8cm, inner sep=0pt},
+        patch/.style={inner sep=0pt, outer sep=0pt},
+        plabel/.style={font=\scriptsize, align=center, inner sep=1pt}]
+      \node[gnode] (1) at (0, 0) {$1$};
+      \node[gnode] (2) at (5.6, 0) {$2$};
+      \node[gnode] (3) at (2.8, -2.4) {$3$};
+      \node[patch, left=10pt of 1] (p1) {\includegraphics[width=1.1cm]{assets/s7/patch_sky.png}};
+      \node[patch, right=10pt of 2] (p2) {\includegraphics[width=1.1cm]{assets/s7/patch_cloud.png}};
+      \node[patch, below=6pt of 3] (p3) {\includegraphics[width=1.1cm]{assets/s7/patch_forest.png}};
+      \node[plabel, anchor=north east] at (p1.south east) {sky\ifnum#1=1\\$\featurevec^{(1)}\!=\!(0.41, 0.60, 0.86)$\fi};
+      \node[plabel, anchor=north west] at (p2.south west) {cloud\ifnum#1=1\\$\featurevec^{(2)}\!=\!(0.74, 0.80, 0.90)$\fi};
+      \node[plabel, anchor=west, align=left] at ([xshift=4pt]p3.east) {forest\ifnum#1=1\\$\featurevec^{(3)}\!=\!(0.18, 0.21, 0.17)$\fi};
+      \draw[line width=2pt, accent] (1) -- node[above, font=\footnotesize, text=black] {$\edgeweight_{1,2} = 0.43$} (2);
+      \draw[line width=0.4pt, accent] (1) -- node[below left=-2pt, font=\footnotesize, text=black, pos=0.5] {$\edgeweight_{1,3} = 0.02$} (3);
+      \draw[line width=0.4pt, accent, dashed] (2) -- node[below right=-2pt, font=\footnotesize, text=black, pos=0.5] {$\edgeweight_{2,3} = 0.00$} (3);
+    \end{tikzpicture}}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 7]{Session 7: No labels at all --- structure, and whether it is real}
+\subtitle[Session 7]{Session 7: Clustering}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Fri 20.11.2026]{Fri 20.11.2026, 15:00 --- online (VC)}
+\date[Fri 20.11.2026]{Fri 20.11.2026, 14:00--17:30, Virtual Classroom}
 
 \begin{document}
 
@@ -22,214 +97,1622 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Learning without labels:} clustering the Wachau from the air.
-          \hfill{\small$\sim$40\,min}
-    \item \textbf{Is the structure real?} the hardest verify-target yet.
-          \hfill{\small$\sim$30\,min}
-    \item \textbf{PCA, and a representation that teaches itself.}
-          \hfill{\small$\sim$40\,min}
-    \item \textbf{A distribution, not a number:} harvest dates as a spread.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Start A4} + debrief. \hfill{\small$\sim$45\,min}
-  \end{enumerate}
+\begin{frame}{ML learns a hypothesis to predict a label from features}
+  \begin{center}
+    \resizebox{0.74\textwidth}{!}{\mlpicture}
+  \end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Where we are --- and what is missing}
+\begin{frame}{The same picture for classification: a decision boundary}
   \begin{center}
-    \pipeline{judge}
+    \resizebox{0.66\textwidth}{!}{\mlpictureclf}
   \end{center}
-  \vspace{1em}
+  \vspace{0.4em}
+  \centering\small Two classes, $\bullet$ and $\times$; the label $y$ is the class. The hypothesis $h$ predicts
+  a class for every point of the plane: its decision boundary is where that prediction switches.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Clustering}
+  \begin{center}
+    \resizebox{!}{4.9cm}{\mlpictureclu}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small The same data points, no labels given. The label is the cluster assignment.
+\end{frame}
+
+% ---------------------------------------------------------------
+% Bridge from the three pictures to the workflow: ERM once, and the loss behind each picture. The
+% clustering row is the k-means objective of section 2 (slide 'The k-means principle'), seen early.
+\begin{frame}{One principle, three losses}
+  \begin{center}
+    {\large $\displaystyle \widehat{h} \in \arg\min_{h \in \hypospace}
+      \frac{1}{\samplesize}\sum_{\sampleidx=1}^{\samplesize} L\big((\featurevec^{(\sampleidx)}, y^{(\sampleidx)}), h\big)$}
+  \end{center}
+  \vspace{0.1em}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{picture} & \textbf{the label $y$} & \textbf{the loss $L\big((\featurevec, y), h\big)$ of one data point} \\
+    \midrule
+    regression & a number & the squared error $\big(y - h(\featurevec)\big)^{2}$ \\
+    classification & a class & the $0/1$ loss: $1$ if $h(\featurevec) \neq y$, else $0$ \\
+    clustering & not given & the squared distance $\normgeneric{\featurevec - \clustercentroid{h(\featurevec)}}{2}^{2}$ to its centroid \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \dictrefs{\dterm{erm}{empirical risk minimization (ERM)}, \dterm{sqerrloss}{squared error loss}, \dterm{zerooneloss}{$0/1$ loss}, \dterm{clusteringerror}{clustering error}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Outline}
+  \vspace{0.4em}
+  \setlength{\parskip}{0.5em}
+  \tableofcontents
+\end{frame}
+
+% ===============================================================
+% 1  INTRODUCTION TO CLUSTERING
+% ===============================================================
+\sectionframe{Introduction to clustering}{dictionary entry: clustering}
+
+% ---------------------------------------------------------------
+\begin{frame}{972 patches of a picture, two numbers each}
+  \begin{center}
+    \includegraphics[width=0.44\textwidth]{pythondemos/kmeans_oetscher_raster.png}
+  \end{center}
+  \centering\small The Oetscher massif with the patch grid drawn on it. Each patch is one data point;
+  its feature vector $\featurevec \in \reals^{2}$ holds how green and how blue the patch is on average.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{featurevec}{feature vector}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four of the 972 patches as points of the plane, the patch itself beside each point
+% (assets/s7/oetscher_<name>.png and the feature vectors: sessions/make_s7_oetscher_points.py).
+\begin{frame}{Four of the 972 data points, in feature space}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.62\textwidth, height=0.40\textwidth,
+        xlabel={greenness of the patch}, ylabel={blueness of the patch},
+        axis lines=left, xmin=0, xmax=1.12, ymin=0, ymax=1.12, clip=false,
+        tick label style={font=\small}, label style={font=\small},
+        ]
+        \addplot[only marks, mark=*, mark size=2.2pt, black] coordinates {(0.69,0.99) (0.43,0.60) (0.20,0.18) (0.52,0.08)};
+        \node[anchor=east, inner sep=0pt] at (axis cs:0.65,0.99) {\includegraphics[width=0.7cm]{assets/s7/oetscher_sky.png}};
+        \node[anchor=west, font=\small, xshift=3pt] at (axis cs:0.69,0.99) {$\featurevec^{(1)} = (0.69, 0.99)$: sky};
+        \node[anchor=east, inner sep=0pt] at (axis cs:0.39,0.60) {\includegraphics[width=0.7cm]{assets/s7/oetscher_mountain.png}};
+        \node[anchor=west, font=\small, xshift=3pt] at (axis cs:0.43,0.60) {$\featurevec^{(2)} = (0.43, 0.60)$: mountain};
+        \node[anchor=east, inner sep=0pt] at (axis cs:0.16,0.18) {\includegraphics[width=0.7cm]{assets/s7/oetscher_forest.png}};
+        \node[anchor=west, font=\small, xshift=3pt] at (axis cs:0.20,0.22) {$\featurevec^{(3)} = (0.20, 0.18)$: forest};
+        \node[anchor=east, inner sep=0pt] at (axis cs:0.48,0.07) {\includegraphics[width=0.7cm]{assets/s7/oetscher_meadow.png}};
+        \node[anchor=west, font=\small, xshift=3pt] at (axis cs:0.52,0.08) {$\featurevec^{(4)} = (0.52, 0.08)$: meadow};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.4em}
+  \centering\small Patch $r$ sits at its feature vector $\featurevec^{(r)} = (\text{greenness}, \text{blueness})$. Next slide: all 972.
+  \dictrefs{\dterm{datapoint}{data point}, \dterm{featurevec}{feature vector}, \dterm{featurespace}{feature space}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three cluster centroids, and the boundaries they induce}
+  \begin{center}
+    \resizebox{0.40\textwidth}{!}{\input{assets/dict/kmeans-1.tex}}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Crosses: the three centroids of $k$-means. A patch belongs to the nearest one;
+  each dashed boundary bisects the segment between two centroids.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{clustercentroid}{cluster centroid}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What clustering is}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A dataset $\dataset = \{\featurevec^{(1)}, \ldots, \featurevec^{(\samplesize)}\}$ of feature vectors. No labels.
+    \item Clustering decomposes $\dataset$ into a few subsets, the \textbf{clusters}.
+    \item Data points in one cluster are more similar to each other than to the rest.
+    \item Each method fixes what \emph{similar} means and what represents a cluster.
+    \item The number $\nrcluster$ of clusters is an input ($k$-means) or an output (DBSCAN).
+  \end{itemize}
+  \dictrefs{\dterm{clustering}{clustering}, \dterm{cluster}{cluster}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four application classes, each tied to a session example where there is one. References are the
+% entries the Dictionary of Applied ML cites (assets/Literature.bib keys: WedelKamakura2000, ShiMalik2000,
+% Lloyd1982, Chandola2009AnomalySurvey, JainMurtyFlynn1999); the decks carry no bibliography, so they
+% are typed here.
+\begin{frame}{What clustering is used for}
   \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Until now every row came with an answer attached. A label.
-    \item Today there is \textbf{no label} --- and therefore no accuracy, no baseline.
-    \item So the only thing left to judge is \good{the claim itself}.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The data today: a photograph of your own valley}
-  \begin{center}
-    \includegraphics[height=0.62\textheight]{assets/wachau_orthophoto.png}
-  \end{center}
-  \vspace{0.2em}
-  \centering\small Dürnstein from above. Open orthophoto tiles from \textbf{basemap.at}
-  (CC~BY), fetched with \texttt{requests} --- exactly like the GeoSphere call in A1.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{What you can see, and what the computer sees}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item \textbf{You} see: the Danube, terraced vineyards, the village, forest and rock.
-    \item \textbf{The computer} sees 262\,144 rows, each one pixel: three numbers, R G B.
-    \item No labels. Nobody wrote down which pixel is water.
-    \item \textbf{Clustering:} group the rows so similar ones sit together.
-    \item We ask for \textbf{four} groups, because we expect four kinds of ground.
-  \end{itemize}
-  \dictref{clustering, k-means}{clustering}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{k-means, in one slide}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item Drop $k$ points at random into the space of colours.
-    \item Assign every pixel to the nearest of them.
-    \item Move each point to the middle of the pixels it just won.
-    \item Repeat until nothing moves.
-  \end{enumerate}
-  \vspace{0.6em}
-  \centering\small No labels were used. Nothing was predicted. It only \emph{grouped}.
-  \dictref{k-means}{kmeans}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Predict before I show you}
-  \begin{center}
-    {\LARGE\emph{Four clusters, on this photograph.\\[0.4em]
-    Which one will be the river?}}
-  \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    {\small Say it out loud before the next slide. Then we check.}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{k-means, $k=4$, on the raw pixels}
-  \begin{center}
-    \includegraphics[height=0.62\textheight]{assets/wachau_kmeans4.png}
-  \end{center}
-  \vspace{0.2em}
-  \centering\small Four colours = the four groups it found. It looks like a map.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Look again: the river is the same colour as the rooftops}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The Danube came out in the \textbf{same group as bright roads and roofs}.
-    \item Not because they are alike. Because they are equally \textbf{bright}.
-    \item k-means grouped by colour distance, and brightness dominates it.
-    \item \bad{The map is real-looking and wrong.} Nothing warned you.
-    \item There is \textbf{no accuracy score here} to catch this. Only your eyes.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Four ways an unsupervised ``finding'' fools you}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item \textbf{Unscaled channels:} one dimension shouts, the rest whisper.
-    \item \textbf{You chose $k$.} Ask for four groups, receive four groups. Always.
-    \item \textbf{Cherry-picked seed:} a different random start, a different map.
-    \item \textbf{Naming after the fact:} calling a cluster ``vineyard'' does not make it one.
-  \end{enumerate}
-  \vspace{0.6em}
-  \centering\small Run it with $k = 3$ and $k = 6$. If your story survives both, it may be real.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{The rule for A4}
-  \begin{block}{}
-    \centering
-    \large There is \textbf{no ground truth} in this assignment.\\[0.5em]
-    So the grade is \good{the argument}, never the picture.
-  \end{block}
-  \vspace{1em}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Why $k = 4$? What did $k = 3$ and $k = 6$ do?
-    \item Did you scale the channels? What changed when you did?
-    \item Is that cluster water --- or is it hillside shadow?
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{PCA: the same idea, pointed at the axes}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Three colour channels, but they move together: bright is bright.
-    \item PCA finds the directions along which the data actually varies.
-    \item Keep the first two and you lose little --- and can plot it.
-    \item \bad{Fit PCA on training rows only.} Fitting on everything is leakage.
-    \item It is a \emph{transformation}, so it belongs inside the pipeline.
-  \end{itemize}
-  \dictref{principal component analysis}{pca}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{A representation that teaches itself}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Cut the photo into small patches. Still no labels anywhere.
-    \item Train one linear map to \textbf{rebuild each patch from a short code}.
-    \item To rebuild it well, the code must capture what patches are made of.
-    \item That is \textbf{self-supervised}: the data supplies its own target.
-    \item A linear version of this recovers \emph{the same subspace as PCA}.
-  \end{itemize}
-  \dictref{self-supervised learning, autoencoder}{selfsupervisedlearning}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Then borrow it for a job with almost no labels}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item Hand-label a \emph{tiny} set of patches: vineyard, or not vineyard.
-    \item \textbf{Freeze} the learned code. Train a small head on top of it.
-    \item Separately, train the same head on \textbf{raw pixels}, same few labels.
-    \item Compare. Did the free representation earn its keep?
-  \end{enumerate}
-  \vspace{0.6em}
-  \centering\small That comparison \emph{is} the verification. Without it you have a claim, not a result.
-  \dictref{pretraining, fine-tuning}{pretraining}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{And check nothing leaked into the free part}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The pre-training must use \textbf{no labels}. That is the entire claim.
-    \item If your labelled patches were in the pre-training set, you cheated.
-    \item It is the S2 leak wearing a new coat: information reaching the model early.
-    \item \good{Same picture, same check.}
-  \end{itemize}
-  \vspace{0.5em}
-  \begin{center}
-    \leakpipeline{a label that slipped into the label-free step}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Back to the harvest: a date is not a number}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item About 90 harvest-start dates. Fit a \textbf{distribution} to them, not a mean.
-    \item The climatological baseline is just that distribution's \textbf{mean}.
-    \item An \emph{interval} --- ``week 38 $\pm$ 1'' --- is what a grower can book against.
-    \item A \emph{quantile} is the risk-aware answer. That is S9.
-    \item And: is the distribution even the same in 1950 and 2020? That is S8.
-  \end{itemize}
-  \dictref{Gaussian mixture model, EM}{gmm}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Start A4 --- due Fri 04.12, 23:59, with your P10 plan}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item Fetch a Wachau tile yourself and cut it into \textbf{four segments}.
-    \item Defend $k = 4$: show $k = 3$ and $k = 6$, scaled and unscaled.
-    \item Name each segment --- and say how you checked the name.
-    \item Then the patch representation: frozen-code vs.\ raw-pixel, same few labels.
-    \item \textbf{Plus \texttt{P10-plan.md}}: ten lines, your term-project variant.
-  \end{enumerate}
-  \assignment{A4}{Fri 04.12}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You know why a convincing map can still be wrong.
-    \item You never report a clustering without varying $k$ and the scaling.
-    \item You can say what makes a learned representation worth keeping.
-    \item \textbf{Next, Sat 21.11 on campus:} honest at home, wrong about the world.
+    \item \textbf{Customer segmentation:}\textsuperscript{1} groups of customers who buy alike.
+    \item \textbf{Image segmentation:}\textsuperscript{2} regions of a picture (see A4).
+    \item \textbf{Compression:}\textsuperscript{3} represent a data point by its cluster.
+    \item \textbf{Anomaly detection:}\textsuperscript{4} a point far from every cluster (the skiers).
   \end{itemize}
   \vspace{0.8em}
+  {\scriptsize\color{black!70}\setlength{\parskip}{0.1em}
+  \textsuperscript{1} M.\ Wedel, W.\,A.\ Kamakura, \emph{Market Segmentation}, Kluwer, 2000.\par
+  \textsuperscript{2} J.\ Shi, J.\ Malik, Normalized cuts and image segmentation, \emph{IEEE Trans.\ Pattern Anal.\ Mach.\ Intell.}\ 22, 2000.\par
+  \textsuperscript{3} S.\ Lloyd, Least squares quantization in PCM, \emph{IEEE Trans.\ Inf.\ Theory} 28, 1982 (Lloyd's algorithm).\par
+  \textsuperscript{4} V.\ Chandola, A.\ Banerjee, V.\ Kumar, Anomaly detection: a survey, \emph{ACM Comput.\ Surv.}\ 41, 2009.\par
+  General: A.\,K.\ Jain, M.\,N.\ Murty, P.\,J.\ Flynn, Data clustering: a review, \emph{ACM Comput.\ Surv.}\ 31, 1999.\par}
+  \dictrefs{\dterm{clustering}{clustering}, \dterm{imagesegmentation}{image segmentation}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Why cluster: a recording nobody has labelled. In class: play spectrogram.mp4 (original, then the
+% separated voice and orchestra) from playground/VoiceSeparation/GoodOldFashioned/.
+\begin{frame}{What is the voice, what is the background?}
   \begin{center}
-    \verifyloop
+    \includegraphics[width=0.74\textwidth]{assets/s7/spectrogram_original.png}
+  \end{center}
+  \vspace{-0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item 20 s of a singer with orchestra: loudness per time and frequency.
+    \item $256 \times 1723 = 441088$ cells; each cell a data point, its feature the dB.
+    \item No label says which cells are the voice. Clustering must find out alone.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The demo of section 6, shown first as the second question of the day: the pictures are the ones
+% that section explains (assets/s7/, sessions/demo_S7.py).
+\begin{frame}{Where are the skiers? What clustering alone finds}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.012\textwidth}}c@{\hspace{0.012\textwidth}}c@{}}
+      \includegraphics[width=0.30\textwidth]{assets/s7/frame_a.jpg} &
+      \begin{tabular}[b]{@{}c@{\hspace{0.004\textwidth}}c@{}}
+        \includegraphics[width=0.148\textwidth]{assets/s7/kmeans_ab.png} &
+        \includegraphics[width=0.148\textwidth]{assets/s7/gmm_ab.png} \\[-0.1em]
+        \includegraphics[width=0.148\textwidth]{assets/s7/dbscan_ab.png} &
+        \includegraphics[width=0.148\textwidth]{assets/s7/spectral_ab.png}
+      \end{tabular} &
+      \includegraphics[width=0.30\textwidth]{assets/s7/moving_dbscan.png} \\
+      {\small a webcam frame, 32400 patches} & {\small four clusterings of its colours} & {\small the 15 moving objects}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item Two frames one second apart, no labels. Which patches are a skier?
+  \end{itemize}
+  \vspace{-0.4em}
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Clustering flavours}
+  \vspace{1em}
+  Clustering methods differ \ldots
+  \begin{itemize}\setlength{\itemsep}{1.5em}
+    \item in the data type, e.g., numeric, text, networks, \ldots
+    \item in how they represent a cluster (subsets, Gaussians, \ldots),
+    \item in the algorithms for learning the cluster parameters.
+  \end{itemize}
+  \dictref{clustering}{clustering}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three flavours of clustering methods}
+  \begin{center}
+    \resizebox{0.90\textwidth}{!}{\input{assets/dict/clustering-2.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small (a) hard clustering: every data point in exactly one cluster, the nearest centroid.
+  (b) soft clustering: a degree of belonging to each cluster.
+  (c) graph clustering: the data points are nodes, a cluster is a densely connected subset.
+  \dictrefs{\dterm{hardclustering}{hard clustering}, \dterm{softclustering}{soft clustering}, \dterm{graphclustering}{graph clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where today's four methods sit}
+  \begin{center}
+    \resizebox{0.92\textwidth}{!}{\input{assets/s7/clustering-tree-today.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Highlighted: this session's four methods. Left branch: vectors in $\reals^{\featuredim}$,
+  the methods differ in the cluster shapes they can represent. Right branch: the nodes of a graph.
+  \dictref{clustering}{clustering}
+\end{frame}
+
+% ===============================================================
+% 2  HARD CLUSTERING WITH K-MEANS
+% ===============================================================
+\sectionframe{Hard clustering with $k$-means}{dictionary entry: $k$-means}
+
+% ---------------------------------------------------------------
+% Six data points and two centroids, nothing else: a cluster is represented by one point.
+\begin{frame}{A cluster is represented by a centroid}
+  \begin{center}
+    \begin{tikzpicture}[x=1.7cm, y=1.1cm, font=\normalsize]
+      \draw[->, gray] (0,0) -- (5,0) node[below left, black] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.4) node[below right, black] {$x_{2}$};
+      % cluster 1: mean (1.20,1.47); cluster 2: mean (3.53,2.07)
+      \foreach \p in {(0.7,0.7),(2.0,1.2),(0.9,2.5)} \fill \p circle (3pt);
+      \foreach \p in {(3.3,3.0),(4.4,1.8),(2.9,1.4)} \fill \p circle (3pt);
+      % the clustering error of one data point: its squared distance to its centroid
+      \draw[dashed, thick, accent] (0.9,2.5) -- (1.2,1.47)
+        node[midway, left=3pt, black, font=\small] {$\normgeneric{\featurevec^{(3)} - \clustercentroid{1}}{2}^{2}$};
+      \node[above right=1pt] at (0.9,2.5) {$\featurevec^{(3)}$};
+      \node[mark size=5pt, very thick, accent] at (1.2,1.47) {\pgfuseplotmark{x}};
+      \node[mark size=5pt, very thick, accent] at (3.53,2.07) {\pgfuseplotmark{x}};
+      \node[below right=2pt, accent] at (1.2,1.47) {$\clustercentroid{1}$};
+      \node[above right=2pt, accent] at (3.53,2.07) {$\clustercentroid{2}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small Six data points $\featurevec^{(1)}, \ldots, \featurevec^{(6)}$, two clusters represented by
+  \textbf{centroids} $\clustercentroid{1}, \clustercentroid{2} \in \reals^{\featuredim}$.
+  Dashed: the \textbf{clustering error} of $\featurevec^{(3)}$, its squared distance to its centroid.
+  \dictrefs{\dterm{clustercentroid}{cluster centroid}, \dterm{kmeans}{$k$-means}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The same six points and two centroids; the centroids determine a hypothesis h: x -> the index of
+% the nearest centroid. Its two decision regions are the half-planes cut by the perpendicular
+% bisector of w^(1)=(1.2,1.47) and w^(2)=(3.53,2.07). The axes are scaled differently (x=1.7cm, y=1.2cm),
+% so the bisector is computed in cm so that it is perpendicular ON SCREEN: through (2.59,0) and (2.16,3.4).
+\begin{frame}{Centroids determine a hypothesis}
+  \begin{center}
+    \begin{tikzpicture}[x=1.7cm, y=1.1cm, font=\normalsize]
+      \fill[accent!10] (0,0) -- (2.59,0) -- (2.16,3.4) -- (0,3.4) -- cycle;
+      \fill[wine!10] (2.59,0) -- (5,0) -- (5,3.4) -- (2.16,3.4) -- cycle;
+      \draw[thick, dashed, black!60] (2.59,0) -- (2.16,3.4);
+      \draw[thin, black!60] (1.2,1.47) -- (3.53,2.07);
+      \node[font=\small, text=accent] at (1.35,3.05) {$h(\featurevec) = 1$};
+      \node[font=\small, text=wine] at (4.3,0.6) {$h(\featurevec) = 2$};
+      \draw[->, gray] (0,0) -- (5,0) node[below left, black] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.4) node[below right, black] {$x_{2}$};
+      \foreach \p in {(0.7,0.7),(2.0,1.2),(0.9,2.5)} \fill[accent] \p circle (3pt);
+      \foreach \p in {(3.3,3.0),(4.4,1.8),(2.9,1.4)} \fill[wine] \p circle (3pt);
+      \node[mark size=5pt, very thick, accent] at (1.2,1.47) {\pgfuseplotmark{x}};
+      \node[mark size=5pt, very thick, wine] at (3.53,2.07) {\pgfuseplotmark{x}};
+      \node[below right=2pt, accent] at (1.2,1.47) {$\clustercentroid{1}$};
+      \node[above right=2pt, wine] at (3.53,2.07) {$\clustercentroid{2}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small The centroids $\clustercentroid{1}, \clustercentroid{2}$ determine a hypothesis
+  $h(\featurevec) = \argmin_{\clusteridx} \normgeneric{\featurevec - \clustercentroid{\clusteridx}}{2}$:
+  every $\featurevec$ goes to the nearest centroid. Dashed: the \textbf{decision boundary}.
+  This is \textbf{hard clustering}: each data point is assigned to exactly one cluster.
+  \dictrefs{\dterm{hypothesis}{hypothesis}, \dterm{decisionboundary}{decision boundary}, \dterm{hardclustering}{hard clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four of the hypotheses in H_2: each panel is one choice of two centroids, with the decision
+% regions and the boundary it induces. The boundary is the bisector computed in screen cm (the
+% panels scale x and y differently), as on the previous slide.
+\begin{frame}{Hypothesis space}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.9cm}}c@{}}
+    \begin{tikzpicture}[x=1cm, y=1cm, scale=0.88]
+      \begin{scope}
+        \clip (0,0) rectangle (3.90,1.90);
+        \fill[accent!10] (-1.52,19.17) -- (5.20,-17.18) -- (-12.97,-20.54) -- (-19.69,15.81) -- cycle;
+        \fill[wine!10] (-1.52,19.17) -- (5.20,-17.18) -- (23.38,-13.82) -- (16.66,22.53) -- cycle;
+        \draw[thick, dashed, black!60] (-1.52,19.17) -- (5.20,-17.18);
+      \end{scope}
+      \draw[->, gray] (0,0) -- (3.90,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,1.90) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \node[mark size=3.5pt, very thick, accent] at (0.94,0.82) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (2.75,1.16) {\pgfuseplotmark{x}};
+      \node[below right=1pt, accent, font=\scriptsize] at (0.94,0.82) {$\clustercentroid{1}$};
+      \node[below right=1pt, wine, font=\scriptsize] at (2.75,1.16) {$\clustercentroid{2}$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=1cm, y=1cm, scale=0.88]
+      \begin{scope}
+        \clip (0,0) rectangle (3.90,1.90);
+        \fill[accent!10] (11.39,22.82) -- (-7.65,-20.86) -- (-29.49,-11.34) -- (-10.45,32.34) -- cycle;
+        \fill[wine!10] (11.39,22.82) -- (-7.65,-20.86) -- (14.19,-30.38) -- (33.23,13.30) -- cycle;
+        \draw[thick, dashed, black!60] (11.39,22.82) -- (-7.65,-20.86);
+      \end{scope}
+      \draw[->, gray] (0,0) -- (3.90,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,1.90) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \node[mark size=3.5pt, very thick, accent] at (0.78,1.46) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (2.96,0.50) {\pgfuseplotmark{x}};
+      \node[below right=1pt, accent, font=\scriptsize] at (0.78,1.46) {$\clustercentroid{1}$};
+      \node[below right=1pt, wine, font=\scriptsize] at (2.96,0.50) {$\clustercentroid{2}$};
+    \end{tikzpicture} \\[0.5em]
+    \begin{tikzpicture}[x=1cm, y=1cm, scale=0.88]
+      \begin{scope}
+        \clip (0,0) rectangle (3.90,1.90);
+        \fill[accent!10] (-10.37,4.13) -- (14.27,-2.11) -- (11.15,-14.43) -- (-13.49,-8.19) -- cycle;
+        \fill[wine!10] (-10.37,4.13) -- (14.27,-2.11) -- (17.39,10.21) -- (-7.25,16.45) -- cycle;
+        \draw[thick, dashed, black!60] (-10.37,4.13) -- (14.27,-2.11);
+      \end{scope}
+      \draw[->, gray] (0,0) -- (3.90,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,1.90) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \node[mark size=3.5pt, very thick, accent] at (1.79,0.39) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (2.11,1.62) {\pgfuseplotmark{x}};
+      \node[below right=1pt, accent, font=\scriptsize] at (1.79,0.39) {$\clustercentroid{1}$};
+      \node[below right=1pt, wine, font=\scriptsize] at (2.11,1.62) {$\clustercentroid{2}$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=1cm, y=1cm, scale=0.88]
+      \begin{scope}
+        \clip (0,0) rectangle (3.90,1.90);
+        \fill[accent!10] (-4.77,27.53) -- (8.67,-25.51) -- (-17.85,-32.23) -- (-31.29,20.81) -- cycle;
+        \fill[wine!10] (-4.77,27.53) -- (8.67,-25.51) -- (35.19,-18.79) -- (21.75,34.25) -- cycle;
+        \draw[thick, dashed, black!60] (-4.77,27.53) -- (8.67,-25.51);
+      \end{scope}
+      \draw[->, gray] (0,0) -- (3.90,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,1.90) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \node[mark size=3.5pt, very thick, accent] at (0.62,0.67) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (3.28,1.34) {\pgfuseplotmark{x}};
+      \node[below right=1pt, accent, font=\scriptsize] at (0.62,0.67) {$\clustercentroid{1}$};
+      \node[below right=1pt, wine, font=\scriptsize] at (3.28,1.34) {$\clustercentroid{2}$};
+    \end{tikzpicture}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small Each choice of two centroids is one hypothesis $h\colon$ feature space $\to \{1,2\}$.
+  The \textbf{hypothesis space} $\hypospace_{\nrcluster}$ consists of all such clusterings.
+  \dictrefs{\dterm{hypospace}{hypothesis space}, \dterm{clustercentroid}{cluster centroid}, \dterm{kmeans}{$k$-means}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The $k$-means principle}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Choose the clustering with the smallest average \textbf{clustering error}.
+    \item \textbf{This is an instance of ERM.} Hypothesis space: $\hypospace_{\nrcluster}$, previous slide.
+    \item Loss of a data point: the squared distance to the centroid of its cluster.
+  \end{itemize}
+  \vspace{0.6em}
+  \begin{center}
+    {\large $\displaystyle \min_{\clustercentroid{1}, \ldots, \clustercentroid{\nrcluster}}
+      \;\frac{1}{\samplesize}\sum_{\sampleidx=1}^{\samplesize}
+      \underbrace{\min_{\clusteridx = 1, \ldots, \nrcluster}
+      \normgeneric{\featurevec^{(\sampleidx)} - \clustercentroid{\clusteridx}}{2}^{2}}_{%
+      \textstyle L\big((\featurevec^{(\sampleidx)}, y^{(\sampleidx)}), h\big)}$}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Inner $\min$: $\featurevec^{(\sampleidx)}$ goes to its nearest centroid. Outer $\min$: move the centroids.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{clusteringerror}{clustering error}, \dterm{erm}{empirical risk minimization (ERM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Lloyd's algorithm: two steps, repeated}
+  \textbf{assignment:} each data point goes to its nearest centroid,
+  \[\widehat{\clusteridx}^{(\sampleidx)} \defeq \argmin_{\clusteridx = 1, \ldots, \nrcluster}
+    \normgeneric{\featurevec^{(\sampleidx)} - \clustercentroid{\clusteridx}}{2}
+    \quad \text{for } \sampleidx = 1, \ldots, \samplesize\text{.}\]
+  \textbf{averaging:} each centroid moves to the mean of its data points,
+  \[\clustercentroid{\clusteridx} \defeq
+    \frac{1}{\big|\{\sampleidx : \widehat{\clusteridx}^{(\sampleidx)} = \clusteridx\}\big|}
+    \sum_{\sampleidx : \widehat{\clusteridx}^{(\sampleidx)} = \clusteridx} \featurevec^{(\sampleidx)}
+    \quad \text{for } \clusteridx = 1, \ldots, \nrcluster\text{.}\]
+  \centering\small Repeat until no assignment changes. No step increases the clustering error.
+  \dictref{$k$-means}{kmeans}
+  \pycall{KMeans(n\_clusters=k).fit(X); .labels\_, .cluster\_centers\_, .inertia\_}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The two steps, as code}
+  \begin{editorbox}{kmeans.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+def assign(A, cents):                 # index of the nearest centroid per row
+    return ((A[:, None, :] - cents) ** 2).sum(axis=2).argmin(axis=1)
+def lloyd(A, cents):
+    lab = assign(A, cents)
+    for _ in range(300):
+        new = np.stack([A[lab == c].mean(axis=0) for c in range(len(cents))])
+        new_lab = assign(A, new)
+        if np.array_equal(new_lab, lab) and np.allclose(new, cents):
+            return new_lab, new
+        lab, cents = new_lab, new
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{-0.3em}
+  \demoref{$k$-means}{kmeans}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The workflow, as Python}
+  \begin{editorbox}{workflow.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+X = load_patches()                   # dataset D: feature vectors only, no y
+H = KMeans(n_clusters=4)             # hypothesis space H: 4 cluster centroids
+h = H.fit(X)                         # ERM: h in H, smallest clustering error
+c = h.predict(X)                     # the cluster index of every data point
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small The workflow of sessions 5 and 6, as code: dataset $\dataset$, hypothesis space $\hypospace$, ERM. What changed: \texttt{.fit(X)} gets no \texttt{y}.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The clusters, on the photograph}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.23\textwidth]{pythondemos/kmeans_oetscher_original.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/kmeans_oetscher_vegetation.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/kmeans_oetscher_mountain.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/kmeans_oetscher_sky.png} \\
+      {\small all patches} & {\small cluster 1: vegetation} & {\small cluster 2: mountain, haze} & {\small cluster 3: sky}
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Hard clustering: every patch is bright in exactly one copy and black in the other two,
+  so the three copies add back up to the photograph.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{hardclustering}{hard clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Pictures and numbers from sessions/make_s7_compression.py: patch size 1, every pixel a data point
+% with x = (R, G, B); k-means fitted on 200,000 sampled pixels, every one of the 16,054,528 pixels
+% painted with its nearest centroid colour. Stored: k x 3 colour values (8 bits) plus one index of
+% log2(k) bits per pixel, against 24 bits per pixel. Ratios 10.3, 7.2, 6.1 : 1; errors 0.018, 0.009, 0.006.
+\begin{frame}{The same photograph, compressed}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.23\textwidth]{assets/s7/compress_original.png} &
+      \includegraphics[width=0.23\textwidth]{assets/s7/compress_k5.png} &
+      \includegraphics[width=0.23\textwidth]{assets/s7/compress_k10.png} &
+      \includegraphics[width=0.23\textwidth]{assets/s7/compress_k15.png} \\
+      {\small 16 million pixels} & {\small $\nrcluster = 5$: ratio $10.3 : 1$} & {\small $\nrcluster = 10$: ratio $7.2 : 1$} & {\small $\nrcluster = 15$: ratio $6.1 : 1$}
+    \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Patch size $1$: every pixel is a data point, $\featurevec = (R, G, B)$, $\featuredim = 3$.
+    \item Each pixel painted with its centroid's colour: the picture has $\nrcluster$ colours.
+    \item Stored: $\nrcluster \times 3$ colour values, then $\operatorname{log}_{2} \nrcluster$ bits per pixel instead of $24$.
+  \end{itemize}
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{clustercentroid}{cluster centroid}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The number $\nrcluster$ is a hyperparameter}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.02\textwidth}}c@{\hspace{0.02\textwidth}}c@{}}
+      \includegraphics[width=0.29\textwidth]{pythondemos/kmeans_oetscher_k2.png} &
+      \includegraphics[width=0.29\textwidth]{pythondemos/kmeans_oetscher_k3.png} &
+      \includegraphics[width=0.29\textwidth]{pythondemos/kmeans_oetscher_k4.png} \\
+      {\small $\nrcluster = 2$: error $0.034$} & {\small $\nrcluster = 3$: error $0.018$} & {\small $\nrcluster = 4$: error $0.011$}
+    \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item The error falls with $\nrcluster$; it is $0$ when every point is its own centroid.
+    \item \bad{So the error cannot choose $\nrcluster$ by itself.} The use of the clusters does.
+  \end{itemize}
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{hyperparameter}{hyperparameter}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The elbow: clustering error of k-means on the 972 Oetscher patches for k = 1..8
+% (sklearn KMeans(n_clusters=k, n_init=10, random_state=0).inertia_ / 972; k = 2, 3, 4 agree with
+% the dictionary's 0.034, 0.018, 0.011 on the previous slide).
+\begin{frame}{Choose $\nrcluster$ by elbow or validation}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.62\textwidth, height=0.26\textwidth,
+        xlabel={number of clusters $\nrcluster$}, ylabel={clustering error},
+        axis lines=left, xmin=0.5, xmax=8.5, ymin=0, ymax=0.16, xtick={1,...,8},
+        ytick={0,0.05,0.10,0.15}, yticklabel style={/pgf/number format/fixed},
+        tick label style={font=\small}, label style={font=\small}, clip=false,
+        ]
+        \addplot[thick, black, mark=*, mark size=2pt] coordinates
+          {(1,0.147) (2,0.034) (3,0.018) (4,0.011) (5,0.0077) (6,0.0059) (7,0.0048) (8,0.0041)};
+        \draw[accent, thick] (axis cs:3,0.018) circle (5pt);
+        \node[anchor=south west, font=\small, text=accent] at (axis cs:3.3,0.035) {the elbow: $\nrcluster = 3$};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item \textbf{Elbow:} steep fall, then slow. Take $\nrcluster$ at the bend: here $3$.
+    \item \textbf{Validation:} the $\nrcluster$ with the smallest validation error of the later task.
+  \end{itemize}
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{hyperparameter}{hyperparameter}, \dterm{valerr}{validation error}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four points (+-2, +-0.5), k=2. Start A: centroids left and right -> fixed point (-2,0),(2,0), error
+% 0.5^2 = 0.25. Start B: centroids above and below -> fixed point (0,0.5),(0,-0.5), error 2^2 = 4. Both
+% are fixed points of the two steps; the error of B is 16 times that of A. Dashed: decision boundary.
+\begin{frame}{The same data, two starts, two answers}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.8cm}}c@{}}
+    \begin{tikzpicture}[x=0.95cm, y=0.95cm]
+      \fill[accent!10] (-2.9,-1.5) rectangle (0,1.5);
+      \fill[wine!10] (0,-1.5) rectangle (2.9,1.5);
+      \draw[->, gray] (-3,0) -- (3,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.7) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, dashed, black!60] (0,-1.5) -- (0,1.5);
+      \fill[accent] (-2.0,-0.5) circle (2.4pt);
+      \fill[accent] (-2.0,0.5) circle (2.4pt);
+      \fill[wine] (2.0,-0.5) circle (2.4pt);
+      \fill[wine] (2.0,0.5) circle (2.4pt);
+      \node[mark size=4.5pt, very thick, accent] at (-2.0,0.0) {\pgfuseplotmark{x}};
+      \node[mark size=4.5pt, very thick, wine] at (2.0,0.0) {\pgfuseplotmark{x}};
+      \node[font=\small, anchor=south] at (0,1.75) {start A: clustering error $0.25$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.95cm, y=0.95cm]
+      \fill[accent!10] (-2.9,0) rectangle (2.9,1.5);
+      \fill[wine!10] (-2.9,-1.5) rectangle (2.9,0);
+      \draw[->, gray] (-3,0) -- (3,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.7) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, dashed, black!60] (-2.8,0) -- (2.8,0);
+      \fill[wine] (-2.0,-0.5) circle (2.4pt);
+      \fill[accent] (-2.0,0.5) circle (2.4pt);
+      \fill[wine] (2.0,-0.5) circle (2.4pt);
+      \fill[accent] (2.0,0.5) circle (2.4pt);
+      \node[mark size=4.5pt, very thick, accent] at (0.0,0.5) {\pgfuseplotmark{x}};
+      \node[mark size=4.5pt, very thick, wine] at (0.0,-0.5) {\pgfuseplotmark{x}};
+      \node[font=\small, anchor=south] at (0,1.75) {start B: clustering error $4.00$};
+    \end{tikzpicture}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \centering\small Four data points $(\pm 2, \pm 0.5)$, $k = 2$. Start A: centroids left and right. Start B: above and below.
+  Both are fixed points of Lloyd's two steps; B has 16 times the error of A.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{clusteringerror}{clustering error}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Three uniform starts of Lloyd's algorithm on the 972 patches (greenness, blueness), k = 3, the
+% clustering error after every iteration; sessions/make_s7_errorcurves.py -> assets/s7/errorcurve_*.csv.
+% Seeds 1 and 6 reach 0.0179 in 10 iterations, seed 0 stops at 0.0248 after 15 (two centroids share
+% the vegetation). Every curve is monotone.
+\begin{frame}{Three starts on the 972 patches: three error curves}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.66\textwidth, height=0.30\textwidth, scaled y ticks=false,
+        xlabel={iteration of Lloyd's algorithm}, ylabel={clustering error},
+        axis lines=left, xmin=-0.3, xmax=15.5, ymin=0, ymax=0.095, xtick={0,5,10,15},
+        ytick={0,0.025,0.05,0.075}, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=3},
+        tick label style={font=\small}, label style={font=\small}, clip=false,
+        ]
+        \addplot[thick, accent, mark=*, mark size=1.6pt] table[col sep=comma, x=it, y=err]{assets/s7/errorcurve_1.csv};
+        \addplot[thick, leaf, mark=square*, mark size=1.6pt] table[col sep=comma, x=it, y=err]{assets/s7/errorcurve_2.csv};
+        \addplot[thick, wine, mark=triangle*, mark size=2pt] table[col sep=comma, x=it, y=err]{assets/s7/errorcurve_3.csv};
+        \node[anchor=west, font=\small, text=wine] at (axis cs:15.3,0.0248) {start 3: $0.025$};
+        \node[anchor=west, font=\small, text=accent] at (axis cs:15.3,0.0140) {starts 1 and 2: $0.018$};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Three uniform starts, three patches each; $\nrcluster = 3$ as on the photograph.
+    \item Every curve falls at every step; all stop within 15 iterations.
+    \item Where it stops depends on the start: $0.018$ twice, $0.025$ once.
+  \end{itemize}
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{clusteringerror}{clustering error}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Local minima, and what to do about them}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The clustering error is not convex in the centroids.
+    \item One data point at $x = 0$, two centroids: $\min\big((w^{(1)})^{2}, (w^{(2)})^{2}\big)$.
+    \item Both $(1,0)$ and $(0,1)$ reach $0$; their midpoint $(0.5, 0.5)$ gives $0.25$.
+    \item Lloyd's algorithm can stop at a local minimum: it depends on the start.
+    \item \good{Several starts, keep the smallest error.} $k$-means++ picks the start.
+  \end{itemize}
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{kmeanspp}{$k$-means++}}
+  \pycall{KMeans(n\_clusters=k, n\_init=10, init="k-means++")}
+\end{frame}
+
+% ---------------------------------------------------------------
+% k-means++ on the four-point toy. First centroid drawn uniformly, here (2, 0.5). D(x)^2 of the other
+% three points: (2,-0.5) -> 1, (-2,0.5) -> 16, (-2,-0.5) -> 17; sum 34. The second centroid lands on
+% the left with probability 33/34; start B (both centroids on one side) has probability 1/34.
+\begin{frame}{$k$-means++: draw the start far apart}
+  \begin{center}
+    \begin{tikzpicture}[x=0.9cm, y=0.7cm]
+      \draw[->, gray] (-3,0) -- (3,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.2) -- (0,1.2) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \fill (2,0.5) circle (2.4pt);
+      \draw[very thick, accent] (2,0.5) circle [radius=0.22];
+      \node[accent, font=\small, anchor=south west] at (2.15,0.65) {first centroid};
+      \fill (2,-0.5) circle (2.4pt);
+      \node[font=\small, anchor=north west] at (2.1,-0.6) {$D^{2} = 1$, $\;p = \tfrac{1}{34}$};
+      \fill (-2,0.5) circle (2.4pt);
+      \node[font=\small, anchor=south east] at (-2.1,0.6) {$D^{2} = 16$, $\;p = \tfrac{16}{34}$};
+      \fill (-2,-0.5) circle (2.4pt);
+      \node[font=\small, anchor=north east] at (-2.1,-0.6) {$D^{2} = 17$, $\;p = \tfrac{17}{34}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item First centroid: a data point, drawn uniformly at random.
+    \item Next centroid: a data point $\featurevec$, drawn with probability $\propto D(\featurevec)^{2}$.
+    \item $D(\featurevec)$: the distance of $\featurevec$ to the nearest centroid chosen so far.
+    \item Repeat until $\nrcluster$ centroids are chosen, then Lloyd's algorithm as before.
+    \item On the toy: start B, both centroids on one side, has probability $\tfrac{1}{34}$.
+  \end{itemize}
+  \dictrefs{\dterm{kmeanspp}{$k$-means++}, \dterm{kmeans}{$k$-means}}
+  \pycall{KMeans(n\_clusters=k, init="k-means++")  (the default)}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The remedy of the previous slide as code: lloyd() from 'The two steps, as code', run from ten
+% random starts (k data points drawn without replacement), keeping the smallest clustering error.
+% In scikit-learn the same loop is the n_init parameter of KMeans and of GaussianMixture.
+\begin{frame}[fragile]{Several starts, as code}
+  \begin{editorbox}{kmeans.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+def clustering_error(A, lab, cents):
+    return ((A - cents[lab]) ** 2).sum(axis=1).mean()
+best = None
+for seed in range(10):                     # ten starts, k data points each
+    rng = np.random.default_rng(seed)
+    start = A[rng.choice(len(A), NRCLUSTER, replace=False)]
+    lab, cents = lloyd(A, start)
+    err = clustering_error(A, lab, cents)
+    if best is None or err < best[0]:                  # keep the smallest error
+        best = (err, lab, cents)
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{-0.5em}
+  \centering\small Built in as \texttt{n\_init=10} for \texttt{KMeans} (each start by $k$-means++) and \texttt{GaussianMixture}.
+  \dictrefs{\dterm{kmeans}{$k$-means}, \dterm{kmeanspp}{$k$-means++}}
+\end{frame}
+
+% ===============================================================
+% 3  SOFT CLUSTERING WITH A GMM
+% ===============================================================
+\sectionframe{Soft clustering with a GMM}{dictionary entries: Gaussian mixture model, expectation maximization}
+
+% ---------------------------------------------------------------
+% Six points, one group along 0 degrees, one along 90 degrees (so that the covariance matters). Each cluster: the Gaussian with the
+% cluster's sample mean and (ML) covariance; curve = Mahalanobis radius 1.6. Cluster 1: mean (1.10,1.37),
+% semi-axes 1.05/0.38 at 0 deg. Cluster 2: mean (4.33,1.73), semi-axes 1.24/0.38 at 89 deg.
+% With p_1 = p_2 = 1/2 the mixture
+% density at x^(3) = (1.9,1.2) is 0.19, so its loss is 1.66.
+\begin{frame}{A cluster is represented by a Gaussian}
+  \begin{center}
+    \begin{tikzpicture}[x=1.05cm, y=1.05cm, font=\normalsize]
+      \draw[->, gray] (0,0) -- (5,0) node[below left, black] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black] {$x_{2}$};
+      \draw[very thick, accent] (1.10,1.37) ellipse [x radius=1.05, y radius=0.38, rotate=0.0];
+      \draw[very thick, wine] (4.33,1.73) ellipse [x radius=1.24, y radius=0.38, rotate=89.4];
+      \foreach \p in {(0.3,1.2),(1.1,1.7),(1.9,1.2)} \fill \p circle (3pt);
+      \foreach \p in {(4.5,0.8),(4.0,1.7),(4.5,2.7)} \fill \p circle (3pt);
+      \node[mark size=5pt, very thick, accent] at (1.10,1.37) {\pgfuseplotmark{x}};
+      \node[mark size=5pt, very thick, wine] at (4.33,1.73) {\pgfuseplotmark{x}};
+      \node[below right=1pt] at (1.9,1.2) {$\featurevec^{(3)}$};
+      \node[above=16pt, accent] at (1.10,1.37) {$\meanvec{1}, \covmtx{1}$};
+      \node[right=10pt, wine] at (4.33,1.73) {$\meanvec{2}, \covmtx{2}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Six data points, two clusters represented by \textbf{Gaussians} $\mvnormal{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}$: mean and covariance
+  matrix, an ellipse. Loss of $\featurevec^{(3)}$: $-\ln$ of the density there, $1.66$.
+  \dictrefs{\dterm{gmm}{Gaussian mixture model (GMM)}, \dterm{mvndist}{multivariate normal distribution}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The same, on the 972 patches}
+  \begin{center}
+    \resizebox{0.44\textwidth}{!}{\input{assets/dict/gmm-1.tex}}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Three Gaussians on the 972 patches. Each curve: a contour of one multivariate normal $\mvnormal{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}$,
+  a mean and a covariance matrix, so a cluster is an ellipse.
+  \dictrefs{\dterm{gmm}{Gaussian mixture model (GMM)}, \dterm{mvndist}{multivariate normal distribution}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The GMM: a probability model with $\nrcluster$ Gaussians}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Draw a cluster index $I \in \{1, \ldots, \nrcluster\}$ with probability $\prob{I = \clusteridx} = p_{\clusteridx}$.
+    \item Given $I = \clusteridx$, draw $\featurevec$ from $\mvnormal{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}$.
+    \item So $\featurevec$ has the density $\sum_{\clusteridx} p_{\clusteridx}\, \mvneval{\featurevec}{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}$: a \textbf{mixture} of Gaussians.
+    \item Model parameters: $p_{\clusteridx}$, $\meanvec{\clusteridx}$, $\covmtx{\clusteridx}$ for $\clusteridx = 1, \ldots, \nrcluster$.
+  \end{itemize}
+  \dictrefs{\dterm{gmm}{Gaussian mixture model (GMM)}, \dterm{maxlikelihood}{maximum likelihood}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The two Gaussians of the previous slide with p_1 = p_2 = 1/2; the marked x = (3.50, 1.45) has
+% h(x) = (0.41, 0.59).
+\begin{frame}{Gaussians determine a hypothesis}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.9cm, y=0.9cm, font=\small]
+      \draw[->, gray] (0,0) -- (5,0) node[below left, black] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black] {$x_{2}$};
+      \draw[very thick, accent] (1.10,1.37) ellipse [x radius=1.05, y radius=0.38, rotate=0.0];
+      \draw[very thick, wine] (4.33,1.73) ellipse [x radius=1.24, y radius=0.38, rotate=89.4];
+      \foreach \p in {(0.3,1.2),(1.1,1.7),(1.9,1.2)} \fill \p circle (2.4pt);
+      \foreach \p in {(4.5,0.8),(4.0,1.7),(4.5,2.7)} \fill \p circle (2.4pt);
+      \node[mark size=5pt, very thick, accent] at (1.10,1.37) {\pgfuseplotmark{x}};
+      \node[mark size=5pt, very thick, wine] at (4.33,1.73) {\pgfuseplotmark{x}};
+      \node[circle, draw, very thick, fill=accent!30, inner sep=2pt] (x) at (3.50,1.45) {};
+      \node[above=2pt of x] {$\featurevec$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \small
+      The parameters $p_{\clusteridx}, \meanvec{\clusteridx}, \covmtx{\clusteridx}$ determine a hypothesis
+      $h(\featurevec) = \big(h_{1}(\featurevec), \ldots, h_{\nrcluster}(\featurevec)\big) \in [0,1]^{\nrcluster}$,
+      {\footnotesize\[h_{\clusteridx}(\featurevec) \defeq \prob{I = \clusteridx \mid \featurevec} =
+        \frac{p_{\clusteridx}\, \mvneval{\featurevec}{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}}
+             {\sum_{\clusteridx'} p_{\clusteridx'}\, \mvneval{\featurevec}{\meanvec{\clusteridx'}}{\covmtx{\clusteridx'}}}\text{.}\]}
+      For the marked $\featurevec = (3.50, 1.45)$: $h(\featurevec) = (0.41, 0.59)$.
+
+      \smallskip
+      $h$ is vector-valued: a \textbf{degree of belonging} to every cluster.
+      This is \textbf{soft clustering}.
+    \end{column}
+  \end{columns}
+  \dictrefs{\dterm{hypothesis}{hypothesis}, \dterm{dob}{degree of belonging}, \dterm{softclustering}{soft clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four of the hypotheses in H_2 of the GMM: each panel is one choice of two means and two covariance
+% matrices (curves: Mahalanobis radius 1.6). Mirrors the k-means slide 'Hypothesis space'.
+\begin{frame}{Hypothesis space}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.9cm}}c@{}}
+    \begin{tikzpicture}[x=0.48cm, y=0.48cm]
+      \draw[->, gray] (0,0) -- (5.2,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (1.10,1.37) ellipse [x radius=1.05, y radius=0.38, rotate=0];
+      \draw[thick, wine] (4.33,1.73) ellipse [x radius=1.24, y radius=0.38, rotate=89];
+      \node[mark size=3.5pt, very thick, accent] at (1.10,1.37) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (4.33,1.73) {\pgfuseplotmark{x}};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.48cm, y=0.48cm]
+      \draw[->, gray] (0,0) -- (5.2,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (1.0,2.5) ellipse [x radius=1.4, y radius=0.5, rotate=20];
+      \draw[thick, wine] (3.8,1.0) ellipse [x radius=0.8, y radius=0.6, rotate=-30];
+      \node[mark size=3.5pt, very thick, accent] at (1.0,2.5) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (3.8,1.0) {\pgfuseplotmark{x}};
+    \end{tikzpicture} \\[0.5em]
+    \begin{tikzpicture}[x=0.48cm, y=0.48cm]
+      \draw[->, gray] (0,0) -- (5.2,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (2.3,0.8) ellipse [x radius=1.6, y radius=0.45, rotate=0];
+      \draw[thick, wine] (2.7,2.7) ellipse [x radius=1.3, y radius=0.5, rotate=10];
+      \node[mark size=3.5pt, very thick, accent] at (2.3,0.8) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (2.7,2.7) {\pgfuseplotmark{x}};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.48cm, y=0.48cm]
+      \draw[->, gray] (0,0) -- (5.2,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,0) -- (0,3.6) node[below left, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (0.9,1.1) ellipse [x radius=0.7, y radius=0.7, rotate=0];
+      \draw[thick, wine] (3.9,2.3) ellipse [x radius=1.2, y radius=1.0, rotate=60];
+      \node[mark size=3.5pt, very thick, accent] at (0.9,1.1) {\pgfuseplotmark{x}};
+      \node[mark size=3.5pt, very thick, wine] at (3.9,2.3) {\pgfuseplotmark{x}};
+    \end{tikzpicture}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small Each choice of $p_{\clusteridx}, \meanvec{\clusteridx}, \covmtx{\clusteridx}$ is one hypothesis $h\colon$ feature space $\to [0,1]^{\nrcluster}$;
+  the \textbf{hypothesis space} $\hypospace_{\nrcluster}$ is all such choices of $\nrcluster$ Gaussians.
+  \dictrefs{\dterm{hypospace}{hypothesis space}, \dterm{gmm}{Gaussian mixture model (GMM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Learning GMM parameters}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Choose the Gaussians under which the data points are most probable.
+    \item \textbf{This is an instance of ERM.} Hypothesis space: $\hypospace_{\nrcluster}$, previous slide.
+    \item Loss of a data point: $-\ln$ of the mixture density at $\featurevec$.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    {\large $\displaystyle \min_{p_{\clusteridx}, \meanvec{\clusteridx}, \covmtx{\clusteridx}}
+      \;\frac{1}{\samplesize}\sum_{\sampleidx=1}^{\samplesize}
+      \underbrace{-\ln \sum_{\clusteridx = 1}^{\nrcluster} p_{\clusteridx}\,
+      \mvneval{\featurevec^{(\sampleidx)}}{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}}_{%
+      \textstyle L\big((\featurevec^{(\sampleidx)}, y^{(\sampleidx)}), h\big)}$}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small The average loss is the negative log-likelihood: ERM here is \textbf{maximum likelihood}.
+  \dictrefs{\dterm{maxlikelihood}{maximum likelihood}, \dterm{erm}{empirical risk minimization (ERM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{EM: the two steps of Lloyd's algorithm, softened}
+  \small
+  \textbf{E-step:} the degree of belonging of data point $\sampleidx$ to cluster $\clusteridx$,
+  \[\dob{\clusteridx}{\sampleidx} \defeq \prob{I = \clusteridx \mid \featurevec^{(\sampleidx)}} =
+    \frac{p_{\clusteridx}\, \mvneval{\featurevec^{(\sampleidx)}}{\meanvec{\clusteridx}}{\covmtx{\clusteridx}}}
+         {\sum_{\clusteridx'} p_{\clusteridx'}\, \mvneval{\featurevec^{(\sampleidx)}}{\meanvec{\clusteridx'}}{\covmtx{\clusteridx'}}}\text{.}\]
+  \textbf{M-step:} averages, weighted by these degrees of belonging,
+  \[p_{\clusteridx} \defeq \frac{1}{\samplesize}\sum_{\sampleidx} \dob{\clusteridx}{\sampleidx}, \qquad
+    \meanvec{\clusteridx} \defeq \frac{\sum_{\sampleidx} \dob{\clusteridx}{\sampleidx}\, \featurevec^{(\sampleidx)}}{\sum_{\sampleidx} \dob{\clusteridx}{\sampleidx}}, \qquad
+    \covmtx{\clusteridx} \defeq \frac{\sum_{\sampleidx} \dob{\clusteridx}{\sampleidx}\,
+    (\featurevec^{(\sampleidx)} - \meanvec{\clusteridx})(\featurevec^{(\sampleidx)} - \meanvec{\clusteridx})^{\top}}{\sum_{\sampleidx} \dob{\clusteridx}{\sampleidx}}\text{.}\]
+  \centering Alternating optimization, as Lloyd's algorithm. Repeat until nothing changes; no iteration increases the empirical risk.
+  \dictref{expectation–maximization (EM)}{em}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The workflow, as Python}
+  \begin{editorbox}{workflow.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+X = load_patches()                   # dataset D: feature vectors only, no y
+H = GaussianMixture(n_components=4)  # hypothesis space H: 4 Gaussians
+h = H.fit(X)                         # ERM: h in H, smallest average -ln density
+u = h.predict_proba(X)               # h(x): the degrees of belonging, (m, 4)
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small The same four lines as for $k$-means. What changed: $\hypospace$, the loss inside \texttt{.fit(X)},
+  and \texttt{.predict\_proba} returns a vector per data point instead of \texttt{.predict}'s index.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Soft clustering, on the photograph}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_original.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_vegetation.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_mountain.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_sky.png} \\
+      {\small all patches} & {\small $\dob{1}{\sampleidx}$: vegetation} & {\small $\dob{2}{\sampleidx}$: mountain, haze} & {\small $\dob{3}{\sampleidx}$: sky}
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Each patch is dimmed by its degree of belonging. A shared patch is dim in several copies;
+  the three degrees sum to one, so the copies still add up to the photograph.
+  \dictrefs{\dterm{softclustering}{soft clustering}, \dterm{dob}{degree of belonging}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{$k$-means is a constrained GMM}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_vegetation_kmeans.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_vegetation_sigma1.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_vegetation_sigma2.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/gmm_oetscher_vegetation_sigma3.png} \\
+      {\small $k$-means} & {\small $\sigma^{2} = 10^{-4}$} & {\small $\sigma^{2} = 2 \cdot 10^{-2}$} & {\small $\sigma^{2} = 1$}
+    \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Fix $p_{\clusteridx} = 1/\nrcluster$ and $\covmtx{\clusteridx} = \sigma^{2}\mI$: as $\sigma^{2} \to 0$, EM becomes Lloyd's algorithm.
+    \item $\sigma^{2} = 10^{-4}$: the grading agrees with $k$-means on $99\%$ of the patches.
+    \item $\sigma^{2} = 2 \cdot 10^{-2}$: $63\%$ of the patches are graded between $0.2$ and $0.8$.
+  \end{itemize}
+  \dictrefs{\dterm{gmm}{Gaussian mixture model (GMM)}, \dterm{kmeans}{$k$-means}}
+  \pycall{GaussianMixture(n\_components=k, covariance\_type="full"); .predict\_proba(X)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{EM on one feature: Krems nights}
+  \begin{center}
+    \resizebox{0.50\textwidth}{!}{\input{assets/dict/em-1.tex}}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small The 366 nights of 2024, $\featuredim = 1$. A two-component GMM; EM learns
+  $p_{\mathrm{cold}} = 0.83$, $\mu_{\mathrm{cold}} = 5.1$, $\mu_{\mathrm{warm}} = 17.2$,
+  $\sigma^{2}_{\mathrm{cold}} = 39.7$, $\sigma^{2}_{\mathrm{warm}} = 3.3$.
+  \dictref{expectation–maximization (EM)}{em}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Average loss -ln density of a GMM (sklearn GaussianMixture, covariance_type='full', n_init=5,
+% random_state=0) on the 972 Oetscher patches, 680 for fitting and 292 held out (train_test_split,
+% test_size=0.3, random_state=0), for k = 1..8. Negative values: the density exceeds 1 on the unit square.
+% For comparison, the held-out clustering error of k-means on the same split falls monotonically:
+% 0.143, 0.035, 0.018, 0.011, 0.0077, 0.0065, 0.0056, 0.0048 for k = 1..8.
+\begin{frame}{The number $\nrcluster$ is a hyperparameter, here too}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[
+        width=0.66\textwidth, height=0.31\textwidth,
+        xlabel={number of Gaussians $\nrcluster$}, ylabel={average loss},
+        axis lines=left, xmin=0.5, xmax=8.5, ymin=-2.25, ymax=-0.3, xtick={1,...,8},
+        ytick={-2.0,-1.5,-1.0,-0.5}, yticklabel style={/pgf/number format/fixed},
+        tick label style={font=\small}, label style={font=\small}, clip=false,
+        ]
+        \addplot[thick, black, mark=*, mark size=2pt] coordinates
+          {(1,-0.487) (2,-1.232) (3,-1.545) (4,-1.697) (5,-1.727) (6,-1.746) (7,-1.752) (8,-1.772)};
+        \addplot[thick, accent, mark=square*, mark size=2pt] coordinates
+          {(1,-0.519) (2,-1.201) (3,-1.424) (4,-1.506) (5,-1.537) (6,-1.543) (7,-1.532) (8,-1.553)};
+        \node[anchor=north, font=\small] at (axis cs:6.0,-1.88) {training set, 680 patches};
+        \node[anchor=south, font=\small, text=accent] at (axis cs:6.0,-1.46) {validation set, 292 patches};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item On the training set the loss falls with $\nrcluster$, as the clustering error did.
+    \item \good{Validation set: flat from $\nrcluster = 4$;} a density must integrate to one.
+  \end{itemize}
+  \dictrefs{\dterm{hyperparameter}{hyperparameter}, \dterm{valerr}{validation error}, \dterm{gmm}{Gaussian mixture model (GMM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The four points of the k-means toy, k = 2, Gaussians with p_c = 1/2 and C^(c) = sigma^2 I fixed,
+% sigma^2 = 0.05 (circles: radius 1.6 sigma). EM from means left/right stays at (+-2, 0), empirical risk
+% 2.04; from means above/below it stays at (0, +-0.5), risk 39.5, and stays there even if the start is
+% perturbed by 0.02 in x. For sigma^2 >= 0.1 the above/below point is only a saddle.
+\begin{frame}{The same data, two starts, two answers}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.8cm}}c@{}}
+    \begin{tikzpicture}[x=0.95cm, y=0.95cm]
+      \fill[accent!10] (-2.9,-1.5) rectangle (0,1.5);
+      \fill[wine!10] (0,-1.5) rectangle (2.9,1.5);
+      \draw[->, gray] (-3,0) -- (3,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.7) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \fill[accent] (-2.0,-0.5) circle (2.4pt);
+      \fill[accent] (-2.0,0.5) circle (2.4pt);
+      \fill[wine] (2.0,-0.5) circle (2.4pt);
+      \fill[wine] (2.0,0.5) circle (2.4pt);
+      \draw[very thick, accent] (-2.0,0.0) circle [radius=0.36];
+      \node[mark size=4.5pt, very thick, accent] at (-2.0,0.0) {\pgfuseplotmark{x}};
+      \draw[very thick, wine] (2.0,0.0) circle [radius=0.36];
+      \node[mark size=4.5pt, very thick, wine] at (2.0,0.0) {\pgfuseplotmark{x}};
+      \node[font=\small, anchor=south] at (0,1.75) {start A: empirical risk $2.0$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.95cm, y=0.95cm]
+      \fill[accent!10] (-2.9,0) rectangle (2.9,1.5);
+      \fill[wine!10] (-2.9,-1.5) rectangle (2.9,0);
+      \draw[->, gray] (-3,0) -- (3,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.7) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \fill[wine] (-2.0,-0.5) circle (2.4pt);
+      \fill[accent] (-2.0,0.5) circle (2.4pt);
+      \fill[wine] (2.0,-0.5) circle (2.4pt);
+      \fill[accent] (2.0,0.5) circle (2.4pt);
+      \draw[very thick, accent] (0.0,0.5) circle [radius=0.36];
+      \node[mark size=4.5pt, very thick, accent] at (0.0,0.5) {\pgfuseplotmark{x}};
+      \draw[very thick, wine] (0.0,-0.5) circle [radius=0.36];
+      \node[mark size=4.5pt, very thick, wine] at (0.0,-0.5) {\pgfuseplotmark{x}};
+      \node[font=\small, anchor=south] at (0,1.75) {start B: empirical risk $39.5$};
+    \end{tikzpicture}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \centering\small The four points of the $k$-means toy, $k = 2$, $p_{\clusteridx} = \tfrac12$ and $\covmtx{\clusteridx} = \sigma^{2}\mI$ fixed, $\sigma^{2} = 0.05$.
+  Both starts are fixed points of EM; B has 19 times the empirical risk of A.
+  \dictrefs{\dterm{em}{expectation--maximization (EM)}, \dterm{gmm}{Gaussian mixture model (GMM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Local minima, and what to do about them}
+  \begin{center}
+    \resizebox{0.44\textwidth}{!}{\input{assets/dict/em-3.tex}}
+  \end{center}
+  \vspace{-0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item The empirical risk is not convex in $p_{\clusteridx}, \meanvec{\clusteridx}, \covmtx{\clusteridx}$ (previous slide).
+    \item EM never increases it; where it stops depends on the start.
+    \item \good{Several starts, keep the smallest risk.} The default start is $k$-means.
+    \item \bad{Not in A4:} \texttt{sklearn.mixture} is not among the allowed imports.
+  \end{itemize}
+  \dictrefs{\dterm{em}{expectation--maximization (EM)}, \dterm{gmm}{Gaussian mixture model (GMM)}}
+  \pycall{GaussianMixture(n\_components=k, n\_init=10, init\_params="kmeans")}
+\end{frame}
+
+% ===============================================================
+% 4  DENSITY-BASED CLUSTERING WITH DBSCAN
+% ===============================================================
+\sectionframe{Density-based clustering with DBSCAN}{dictionary entry: DBSCAN}
+
+% ---------------------------------------------------------------
+\begin{frame}{The data: 1000 vineyard patches, placed by position}
+  \begin{center}
+    \includegraphics[width=0.60\textwidth]{pythondemos/dbscan_wachau_vineyard.png}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small Our Wachau orthophoto at patch resolution: $96 \times 48$ patches of 76 m, the vineyard patches
+  in colour. Feature vector: easting and northing in km, $\featurevec \in \reals^{2}$.\\
+  \orthocredit
+  \dictref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Elongated, curved areas, their number unknown}
+  \begin{center}
+    \resizebox{0.62\textwidth}{!}{\input{assets/dict/dbscan-1.tex}}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small DBSCAN with $\varepsilon = 1.5$ patch spacings and $m^{*} = 4$: five areas, three small clusters, 26 noise patches.
+  The river, wider than $\varepsilon$, separates the two banks.
+  \dictref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A cluster is represented by its core points}
+  % Redrawn 2026-11-19 so that the picture obeys its own definition (eps = 0.6, m* = 4): the nine
+  % filled points each have at least four points within eps (itself included) and are connected through steps of at most eps;
+  % the two border points (2.75,1.4) and (0.5,0.75) have two within eps but lie within eps of a core
+  % point; the two noise points (2.9,0.6) and (3.2,2.1) are farther than eps from every core point.
+  % Checked by the script in the session log; the dictionary's dbscan-2 figure was the model.
+  \begin{center}
+  \begin{tikzpicture}[scale=1.4, font=\small, >=Latex,
+      note/.style={align=left, text=black!75, font=\small, inner sep=1pt},
+      pointer/.style={->, black!60, thick}]
+    \draw[gray!60, dashed, thick] (1.0,1.0) circle (0.6);
+    \draw[gray!60, dashed, thick] (2.3,1.65) circle (0.6);
+    \foreach \p in {(1.0,1.0),(1.3,1.1),(1.1,1.35),(1.4,1.4),(0.8,1.3),(1.8,1.5),(2.1,1.3),(2.3,1.65),(1.9,1.8)}
+      \fill \p circle (2.4pt);
+    \node[circle, draw, fill=white, inner sep=2pt, thick] (b1) at (2.75,1.4) {};
+    \node[circle, draw, fill=white, inner sep=2pt, thick] (b2) at (0.5,0.75) {};
+    \draw[thick] (2.78,0.48) -- (3.02,0.72) (2.78,0.72) -- (3.02,0.48);
+    \draw[thick] (3.08,1.98) -- (3.32,2.22) (3.08,2.22) -- (3.32,1.98);
+    \draw[<->, thin] (1.0,1.0) -- (1.6,1.0) node[midway, below, font=\small] {$\varepsilon$};
+    % the names, each beside the part it names: left, top, right, bottom
+    \node[note, anchor=east] (core) at (-0.1,1.7) {\textbf{core point}\\ at least $m^{*} = 4$ data\\ points within $\varepsilon$,\\ itself included};
+    \draw[pointer] (core.east) to[bend left=10] (0.93,1.07);
+    \node[note, anchor=south] (nb) at (2.0,2.75) {\textbf{$\varepsilon$-neighbourhood} of a core point:\\ the dashed circle, radius $\varepsilon$};
+    \draw[pointer] (nb.south) to[bend left=10] (2.5,2.18);
+    \node[note, anchor=west] (noise) at (3.6,1.4) {\textbf{noise}\\ within $\varepsilon$ of\\ no core point};
+    \draw[pointer] (noise.west) to[bend right=15] (3.05,0.65);
+    \draw[pointer] (noise.west) to[bend left=15] (3.35,2.05);
+    \node[note, anchor=north] (border) at (1.7,-0.1) {\textbf{border point}: fewer than $m^{*}$ within $\varepsilon$, but inside a core point's circle};
+    \draw[pointer] (border.north east) to[bend right=20] (2.8,1.33);
+    \draw[pointer] (border.north west) to[bend left=15] (0.55,0.68);
+  \end{tikzpicture}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small \textbf{One cluster:} all points connected through core points at most $\varepsilon$ apart.
+  \dictref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+\end{frame}
+
+% ---------------------------------------------------------------
+% DBSCAN in the k-means vocabulary. Nine core points in two connected groups (eps = 0.6, m* = 4: every filled
+% point has at least four points within eps, itself included), one border point at (1.7,1.6) within
+% eps of the core point (1.4,1.4) only, one noise point at (2.1,0.5) farther than eps from every core
+% point. Shaded: the union of the eps-discs of each group of core points, the decision regions of h.
+\begin{frame}{Core points determine a hypothesis; no loss is minimized}
+  \begin{center}
+    \begin{tikzpicture}[x=1.25cm, y=1.25cm, font=\small]
+      \fill[accent!12] (1.0,1.00) circle (0.6);
+      \fill[accent!12] (1.3,1.10) circle (0.6);
+      \fill[accent!12] (1.1,1.35) circle (0.6);
+      \fill[accent!12] (1.4,1.40) circle (0.6);
+      \fill[accent!12] (0.8,1.30) circle (0.6);
+      \fill[wine!12] (2.6,1.00) circle (0.6);
+      \fill[wine!12] (2.9,1.10) circle (0.6);
+      \fill[wine!12] (2.7,1.40) circle (0.6);
+      \fill[wine!12] (3.0,1.40) circle (0.6);
+      \fill[accent] (1.0,1.00) circle (2.4pt);
+      \fill[accent] (1.3,1.10) circle (2.4pt);
+      \fill[accent] (1.1,1.35) circle (2.4pt);
+      \fill[accent] (1.4,1.40) circle (2.4pt);
+      \fill[accent] (0.8,1.30) circle (2.4pt);
+      \fill[wine] (2.6,1.00) circle (2.4pt);
+      \fill[wine] (2.9,1.10) circle (2.4pt);
+      \fill[wine] (2.7,1.40) circle (2.4pt);
+      \fill[wine] (3.0,1.40) circle (2.4pt);
+      \node[circle, draw=accent, fill=white, inner sep=1.8pt, thick] at (1.7,1.6) {};
+      \node[font=\scriptsize, anchor=south] at (1.7,1.72) {border: $h = 1$};
+      \draw[thick] (1.95,0.37) -- (2.15,0.53) (1.95,0.53) -- (2.15,0.37);
+      \node[font=\scriptsize, anchor=west] at (2.2,0.42) {noise: $h = 0$};
+      \node[accent, font=\small] at (0.3,1.75) {$h(\featurevec) = 1$};
+      \node[wine, font=\small, anchor=west] at (3.7,1.2) {$h(\featurevec) = 2$};
+      \draw[<->, thin] (2.6,1.0) -- (3.2,1.0) node[midway, below, font=\scriptsize] {$\varepsilon$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item $h(\featurevec)$: the cluster of a core point within $\varepsilon$ of $\featurevec$, else $0$ (noise).
+    \item Decision regions: the $\varepsilon$-discs of a cluster's core points.
+    \item No start, no iteration, no local minima; hyperparameters $\varepsilon$ and $m^{*}$.
+  \end{itemize}
+  \dictrefs{\dterm{dbscan}{DBSCAN}, \dterm{hypothesis}{hypothesis}, \dterm{hardclustering}{hard clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The DBSCAN algorithm}
+  \begin{algobox}
+  \scriptsize
+  \begin{algorithmic}
+    \Statex \textbf{Input:} $\featurevec^{(1)}, \ldots, \featurevec^{(\samplesize)}$, radius $\varepsilon$, minimum count $m^{*}$
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}[1]
+    \State \textbf{core point:} a data point with at least $m^{*}$ data points within $\varepsilon$, itself included
+    \State label every data point as noise; cluster index $\clusteridx \gets 0$
+    \For{every core point $\featurevec^{(\sampleidx)}$ still labelled noise}
+      \State $\clusteridx \gets \clusteridx + 1$; put $\featurevec^{(\sampleidx)}$ on a list
+      \While{the list is not empty}
+        \State take a data point off the list; label it $\clusteridx$
+        \State \textbf{if} it is a core point: put every data point within $\varepsilon$ still labelled noise on the list
+      \EndWhile
+    \EndFor
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}
+    \Statex \textbf{Output:} the labels $1, \ldots, \clusteridx$ (the clusters) and noise
+  \end{algorithmic}
+  \end{algobox}
+  \vspace{-0.3em}
+  \centering\small Each data point is handled once; the number of clusters is the final $\clusteridx$.
+  \demoref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+  \vspace{-0.3em}
+  \pycall{DBSCAN(eps=..., min\_samples=...).fit(X); .labels\_, noise is -1}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The radius $\varepsilon$ decides what counts as a cluster}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.28\textwidth]{pythondemos/dbscan_wachau_eps1.png} &
+      \includegraphics[width=0.28\textwidth]{pythondemos/dbscan_wachau_eps2.png} &
+      \includegraphics[width=0.28\textwidth]{pythondemos/dbscan_wachau_eps3.png} \\
+      {\small $\varepsilon = 1.1$: 24 clusters} & {\small $\varepsilon = 1.5$: 8 clusters} & {\small $\varepsilon = 3$: 6 clusters}
+    \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Clusters and noise both fall as $\varepsilon$ grows: $6\%$ noise, 26 patches, none.
+    \item At $\varepsilon = 3$ two areas that $\varepsilon = 1.5$ keeps apart are joined.
+    \item Common choice: the knee of the sorted $m^{*}$-th-neighbour distances.
+  \end{itemize}
+  \orthocredit
+  \dictref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three ways DBSCAN differs from $k$-means and a GMM}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item \textbf{Cluster shape:} convex ($k$-means), ellipsoid (GMM), any (DBSCAN).
+    \item On the vineyards, $k$-means with $\nrcluster = 5$ splits one area, joins two.
+    \item \textbf{Number of clusters:} an input ($k$-means, GMM), an output (DBSCAN).
+    \item DBSCAN has two hyperparameters, $\varepsilon$ and $m^{*}$, instead of one.
+    \item \textbf{Noise:} $k$-means and a GMM assign every point; DBSCAN does not.
+  \end{itemize}
+  \dictref{density-based spatial clustering of applications with noise (DBSCAN)}{dbscan}
+\end{frame}
+
+% ===============================================================
+% 5  GRAPH CLUSTERING WITH SPECTRAL CLUSTERING
+% ===============================================================
+\sectionframe{Graph clustering with spectral clustering}{dictionary entry: spectral clustering}
+
+% ---------------------------------------------------------------
+\begin{frame}{Data points as the nodes of a graph}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Papers linked by citations, users by friendships, pages by links.
+    \item Or built from vectors: each patch joined to its ten nearest colours.
+    \item A cluster: many edges inside the subset of nodes, few to the rest.
+    \item \textbf{Spectral clustering:} vectors from the graph, then $k$-means.
+    \item The new features: eigenvectors of the graph's Laplacian matrix.
+  \end{itemize}
+  \dictrefs{\dterm{specclustering}{spectral clustering}, \dterm{graphclustering}{graph clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% A graph and nothing else: six nodes, two triangles of thick edges, one thin edge between them.
+\begin{frame}{A graph}
+  \begin{center}
+    \begin{tikzpicture}[x=1.3cm, y=1.3cm, gnode/.style={circle, fill=black, minimum size=0.5cm, inner sep=0pt}]
+      \node[gnode] (a) at (0,0) {};
+      \node[gnode] (b) at (2.2,0.9) {};
+      \node[gnode] (c) at (1.0,2.4) {};
+      \node[gnode] (d) at (6.4,0.3) {};
+      \node[gnode] (e) at (8.6,1.2) {};
+      \node[gnode] (f) at (7.2,2.8) {};
+      \draw[line width=3pt] (a) -- (b) -- (c) -- (a);
+      \draw[line width=3pt] (d) -- (e) -- (f) -- (d);
+      \draw[line width=0.5pt] (b) -- (d);
+    \end{tikzpicture}
   \end{center}
 \end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A graph: three nodes, two edges, three feature vectors}
+  \begin{center}
+    \begin{tikzpicture}[x=1cm, y=1cm, font=\small,
+        gnode/.style={circle, fill=black, minimum size=0.5cm, inner sep=0pt}]
+      \node[gnode] (1) at (0, 0) {};
+      \node[gnode] (2) at (4.6, 0.9) {};
+      \node[gnode] (3) at (9.2, 0) {};
+      \node[above=3pt] at (1.north) {node $1$};
+      \node[above=3pt] at (2.north) {node $2$};
+      \node[above=3pt] at (3.north) {node $3$};
+      \node[below=3pt] at (1.south) {$\featurevec^{(1)} = (0.2, 0.9)^{\top}$};
+      \node[below=3pt] at (2.south) {$\featurevec^{(2)} = (0.3, 0.8)^{\top}$};
+      \node[below=3pt] at (3.south) {$\featurevec^{(3)} = (0.9, 0.1)^{\top}$};
+      \draw[line width=2.4pt, accent] (1) -- node[above=3pt, sloped, text=black] {$\edgeweight_{1,2} = 0.9$} (2);
+      \draw[line width=0.6pt, accent] (2) -- node[above=3pt, sloped, text=black] {$\edgeweight_{2,3} = 0.2$} (3);
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item A node $\nodeidx$ is a data point; it carries the feature vector $\featurevec^{(\nodeidx)}$.
+    \item An edge weight $\edgeweight_{\nodeidx,\nodeidx'} > 0$ says how similar nodes $\nodeidx$ and $\nodeidx'$ are.
+    \item No edge between nodes $1$ and $3$: $\edgeweight_{1,3} = 0$.
+  \end{itemize}
+  \dictrefs{\dterm{weightedgraph}{weighted graph}, \dterm{edgeweight}{edge weight}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Three patches of the hillside photograph as a weighted graph: the patches, their feature
+% vectors, the edge weights, the Laplacian matrix and its eigenvectors are printed by
+% sessions/make_s7_patch_graph.py, which also writes the enlarged patches to assets/s7/.
+\begin{frame}{Graph of image patches}
+  \begin{center}
+    \resizebox{!}{4.4cm}{%
+    \patchgraph{1}}
+  \end{center}
+  \vspace{-0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Node $\nodeidx$: a $5 \times 5$ patch of the hillside; $\featurevec^{(\nodeidx)}$ its mean $(R, G, B)$.
+    \item Edge weight $\edgeweight_{\nodeidx,\nodeidx'} = e^{-\|\featurevec^{(\nodeidx)} - \featurevec^{(\nodeidx')}\|^{2}/(2\sigma^{2})}$ with $\sigma = 0.3$.
+  \end{itemize}
+  \dictrefs{\dterm{weightedgraph}{weighted graph}, \dterm{edgeweight}{edge weight}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The Laplacian matrix}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \centering\resizebox{\textwidth}{!}{\patchgraph{0}}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      $\LapMat{\graph} = \begin{pmatrix} 0.45 & -0.43 & -0.02 \\ -0.43 & 0.43 & 0.00 \\ -0.02 & 0.00 & 0.02 \end{pmatrix}$
+    \end{column}
+  \end{columns}
+  \dictrefs{\dterm{LapMat}{Laplacian matrix}, \dterm{specclustering}{spectral clustering}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Four nodes, a Laplacian matrix, two eigenvectors}
+  \begin{columns}[c]
+    \begin{column}{0.42\textwidth}
+      \centering\resizebox{\textwidth}{!}{\input{assets/dict/specclustering-1.tex}}
+    \end{column}
+    \begin{column}{0.56\textwidth}
+      \small
+      \[\LapMat{\graph} = \begin{pmatrix} 2 & -1 & -1 & 0 \\ -1 & 1 & 0 & 0 \\ -1 & 0 & 1 & 0 \\ 0 & 0 & 0 & 0 \end{pmatrix}
+        = \mathbf{V} \boldsymbol{\Lambda} \mathbf{V}^{\top}\]
+      \[\vv^{(1)} = \tfrac{1}{\sqrt{3}} \begin{pmatrix} 1 \\ 1 \\ 1 \\ 0 \end{pmatrix}, \qquad
+        \vv^{(2)} = \begin{pmatrix} 0 \\ 0 \\ 0 \\ 1 \end{pmatrix}\]
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \centering\small $\vv^{(1)}, \vv^{(2)}$: the eigenvectors of eigenvalue $0$. Node $\nodeidx$ gets the feature vector
+  $\featurevec^{(\nodeidx)} = \big(v^{(1)}_{\nodeidx}, v^{(2)}_{\nodeidx}\big)^{\top}$, the right-hand scatterplot:
+  nodes 1, 2, 3 land on one point, node 4 on another.
+  \dictrefs{\dterm{specclustering}{spectral clustering}, \dterm{LapMat}{Laplacian matrix}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Spectral clustering in the k-means vocabulary: new features from the graph, then k-means with
+% its hypothesis space, clustering error, starts and local minima.
+\begin{frame}{Spectral clustering: $k$-means on new features}
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item A cluster: a connected set of nodes, many edges inside, few out.
+    \item New features from the $\nrcluster$ eigenvectors of $\LapMat{\graph}$ with smallest eigenvalues:
+  \end{itemize}
+  \vspace{-0.1em}
+  \begin{center}
+    $\displaystyle \mathbf{z}^{(\nodeidx)} = \big(v^{(1)}_{\nodeidx}, \ldots, v^{(\nrcluster)}_{\nodeidx}\big)^{\top}, \qquad
+     \vv^{\top} \LapMat{\graph}\, \vv = \tfrac{1}{2} \sum_{\nodeidx, \nodeidx'} \edgeweight_{\nodeidx,\nodeidx'}\,\big(v_{\nodeidx} - v_{\nodeidx'}\big)^{2}$ small:\\[0.2em]
+    {\small nodes joined by a heavy edge get almost the same number.}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item Then $k$-means on $\mathbf{z}^{(1)}, \ldots, \mathbf{z}^{(\samplesize)}$: $\hypospace_{\nrcluster}$, clustering error, \textbf{ERM} as before.
+    \item Hyperparameters: $\nrcluster$, and the graph ($10$ nearest neighbours, or $\sigma$).
+    \item Starts, local minima: those of $k$-means. The eigenvectors are fixed.
+  \end{itemize}
+  \dictrefs{\dterm{specclustering}{spectral clustering}, \dterm{LapMat}{Laplacian matrix}, \dterm{kmeans}{$k$-means}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Spectral clustering, as code}
+  \begin{editorbox}{clustering.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+# edge_i, edge_j, edge_w: the 10-NN graph of the patch colours
+emb = spectral_embedding(edge_i, edge_j, edge_w, len(C), K)  # k eigenvectors
+emb /= np.linalg.norm(emb, axis=1, keepdims=True)            # one row per node
+lab_sp, _ = lloyd(emb, farthest_first(emb, K))               # then k-means
+\end{lstlisting}
+  \end{editorbox}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \texttt{spectral\_embedding}: the $\nrcluster$ eigenvectors of smallest eigenvalue.
+    \item Row $\nodeidx$ of \texttt{emb} is the new feature vector of node $\nodeidx$: $\nrcluster$ numbers.
+    \item Its clusters are connected in the graph; the hillside's five surface types.
+  \end{itemize}
+  \vspace{-0.3em}
+  \demoref{clustering}{clustering}
+  \vspace{-0.3em}
+  \pycall{SpectralClustering(n\_clusters=k, affinity="nearest\_neighbors", n\_neighbors=10)}
+\end{frame}
+
+% ===============================================================
+% 6  DEMO: a webcam recording (sessions/demo_S7.py; pictures and numbers in assets/s7/)
+% ===============================================================
+\sectionframe{Demo: a webcam recording}{Hopsiland on the Planai, Schladming: Tue 27.01.2026, 12:14}
+
+% ---------------------------------------------------------------
+\begin{frame}{Two frames, one second apart}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.43\textwidth]{assets/s7/frame_a.jpg} &
+      \includegraphics[width=0.43\textwidth]{assets/s7/frame_b.jpg} \\
+      {\small frame A: 40 s into the clip} & {\small frame B: 41 s}
+    \end{tabular}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small The livecam at the Hopsi Express Talstation, 1748 m, $1920 \times 1080$ pixels. The camera pans,
+  except for this one still second: the scene is the same, only the skiers have moved.\\
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The data points: a patch's colour in frames A and B}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \centering\includegraphics[width=\textwidth]{assets/s7/frame_a.jpg}\\[0.3em]
+      {\small $32400$ patches of $8 \times 8$ pixels, $\featurevec \in \reals^{6}$}
+    \end{column}
+    \begin{column}{0.62\textwidth}
+      \begin{editorbox}{demo\_S7.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+def colours(frame):
+    cut = frame[:ROWS*P, :COLS*P] / 255
+    patches = cut.reshape(ROWS, P, COLS, P, 3)
+    patches = patches.transpose(0, 2, 1, 3, 4)
+    patches = patches.reshape(ROWS*COLS, P*P, 3)
+    return patches.mean(axis=1)   # mean colour
+
+XA, XB = colours(A), colours(B)   # (32400, 3) each
+X = np.hstack([XA, XB])           # (32400, 6)
+\end{lstlisting}
+      \end{editorbox}
+    \end{column}
+  \end{columns}
+  \vspace{0.3em}
+  \centering\small A patch is one pixel range in both frames; features: its mean colour in A, then in B.\\
+  Nothing moved: two equal halves. A skier crossed: they differ.\\
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{One dataset, four ways: who notices what changed?}
+  \begin{center}
+    \small
+    \begin{tabular}{@{}>{\centering\arraybackslash}p{0.47\textwidth}@{\hspace{0.015\textwidth}}>{\centering\arraybackslash}p{0.47\textwidth}@{}}
+      \includegraphics[width=0.26\textwidth]{assets/s7/kmeans_ab.png} &
+      \includegraphics[width=0.26\textwidth]{assets/s7/gmm_ab.png} \\
+      $k$-means: error $0.0152$, 11 iterations & GMM: the red component changed \\[0.2em]
+      \includegraphics[width=0.26\textwidth]{assets/s7/dbscan_ab.png} &
+      \includegraphics[width=0.26\textwidth]{assets/s7/spectral_ab.png} \\
+      DBSCAN: 9 clusters, $7.2\%$ noise & spectral: sizes $27, 25, 20, 17, 11\%$
+    \end{tabular}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Colour $=$ cluster mean in A; $\nrcluster = 5$; DBSCAN: $\varepsilon = 0.03$, $m^{*} = 32$, noise black.\\
+  Sunlit snow, shaded snow, sky, mountains, forest: our reading, not labels.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The four calls, on the same $32400 \times 6$ matrix}
+  \begin{editorbox}{demo\_S7.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+km  = KMeans(n_clusters=5, n_init=10, random_state=0).fit(X)
+err = km.inertia_ / len(X)                    # the clustering error: 0.01518
+
+gmm = GaussianMixture(n_components=5, covariance_type="full",
+                      random_state=0).fit(X)
+dob = gmm.predict_proba(X)                    # (m, 5), each row sums to one
+
+db  = DBSCAN(eps=0.03, min_samples=32).fit(X) # eps=0.02 leaves 15% noise
+
+sp  = SpectralClustering(n_clusters=5, affinity="nearest_neighbors",
+                         n_neighbors=30, random_state=0).fit(X)
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.2em}
+  \centering\small Snow is most of both frames, and thousands of its patches have the same two colours.
+  The dictionary's $\varepsilon$ of the hillside is $0.03$ too; its 10-nearest-neighbour graph became 30 here.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The GMM component that changed, in red on frame B}
+  \begin{center}
+    \includegraphics[width=0.50\textwidth]{assets/s7/changed_b.png}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item 873 patches. Within it, $\featurevec_{B} - \featurevec_{A}$ has std $0.39$; elsewhere $\le 0.01$.
+    \item A hand rule, $\normgeneric{\featurevec_{B} - \featurevec_{A}}{2} > 0.08$, marks 638 patches, all inside it.
+    \item $k$-means: spread over 5 clusters; DBSCAN: $79\%$ noise; spectral: 4.
+  \end{itemize}
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The second dataset: 873 positions, two features each}
+  \begin{editorbox}{demo\_S7.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+changed = gmm.predict(X) == CHG                # the component that changed: 873 patches
+rows, cols = np.divmod(np.flatnonzero(changed), COLS)
+P = np.stack([rows, cols], axis=1).astype(float)   # (873, 2): the new data points
+
+DBSCAN(eps=2.0, min_samples=4).fit(P)          # finds 15 objects and 24 noise patches
+KMeans(n_clusters=15, n_init=10, random_state=0).fit(P)
+GaussianMixture(n_components=15, covariance_type="full", random_state=0).fit(P)
+SpectralClustering(n_clusters=15, affinity="nearest_neighbors",
+                   n_neighbors=10, random_state=0).fit(P)
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item A data point is still a patch, but its feature vector is now $(\text{row}, \text{column})$.
+    \item The same four calls as before, now on an $873 \times 2$ matrix.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{DBSCAN on the positions: the moving objects}
+  \begin{center}
+    \includegraphics[width=0.44\textwidth]{assets/s7/moving_dbscan.png}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Distances in patches: $\varepsilon = 2$, $m^{*} = 4$. \textbf{15 objects}, 24 noise patches.
+    \item $\nrcluster$ an output; sizes 209, 196, 127, 83, 69, 60, 34, 17, 12, 10, 9, 9, 6, 4, 4.
+    \item Next: the other three methods on these positions, with $\nrcluster = 15$.
+    \item \textbf{Intact} object: one cluster covers over $90\%$ of it, and vice versa.
+  \end{itemize}
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{$k$-means on the same positions, with $\nrcluster = 15$ handed to it}
+  \begin{center}
+    \includegraphics[width=0.60\textwidth]{assets/s7/moving_kmeans.png}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Every changed patch is assigned, noise included; the cells are convex.
+    \item Only 2 of DBSCAN's 15 objects come out intact.
+  \end{itemize}
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A GMM and spectral clustering on the same positions}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.41\textwidth]{assets/s7/moving_gmm.png} &
+      \includegraphics[width=0.41\textwidth]{assets/s7/moving_spectral.png} \\
+      {\small GMM, $\nrcluster = 15$: 1 of the 15 objects intact} & {\small spectral, $\nrcluster = 15$: 5 of 15 intact}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item GMM: 119 of the 873 patches have no degree of belonging above $0.8$.
+    \item Spectral: the 10-nearest-neighbour graph of the positions, then the cut.
+    \item Only DBSCAN sets aside the 24 noise patches and finds $\nrcluster$ itself.
+  \end{itemize}
+  \webcamcredit
+\end{frame}
+
+% ---------------------------------------------------------------
+% The demo's two data extractions on one slide: frames -> 8x8 patches -> x in R^6 (mean colour in A,
+% then in B), 32400 x 6; the GMM (k = 5) component that changed (873 patches) -> x = (row, col) in R^2, 873 x 2;
+% DBSCAN -> 15 objects, 24 noise patches. Numbers as on the demo slides (sessions/demo_S7.py).
+\begin{frame}{From two frames to data points, twice}
+  \begin{center}
+    \resizebox{0.96\textwidth}{!}{%
+    \begin{tikzpicture}[x=1cm, y=1cm, font=\small, >=Latex,
+        box/.style={draw, rounded corners=2pt, align=center, inner sep=5pt, minimum height=1.0cm, minimum width=3.2cm},
+        data/.style={box, fill=accent!8}, flow/.style={->, thick, black!60}]
+      \node (fa) at (0,1.5) {\includegraphics[width=2.4cm]{assets/s7/frame_a.jpg}};
+      \node (fb) at (0,-0.1) {\includegraphics[width=2.4cm]{assets/s7/frame_b.jpg}};
+      \node[font=\scriptsize] at (0,2.35) {frame A, $1920 \times 1080$ px};
+      \node[font=\scriptsize] at (0,-0.95) {frame B, one second later};
+      \node[box] (patch) at (4.7,0.7) {patch $\sampleidx$: $8 \times 8$ px,\\ same pixels in A and B};
+      \node[data] (x1) at (10.0,0.7) {$\featurevec^{(\sampleidx)} \in \reals^{6}$: mean $(R, G, B)$\\ in A, then in B};
+      \node[data] (d1) at (15.0,0.7) {dataset 1\\ $32400 \times 6$};
+      \node[box] (gmm) at (15.0,-1.7) {GMM, $\nrcluster = 5$: the component\\ that changed, 873 patches};
+      \node[data] (d2) at (10.0,-1.7) {dataset 2: $873 \times 2$\\ $\featurevec^{(\sampleidx)} = (\text{row}, \text{column})$};
+      \node[box] (db) at (4.7,-1.7) {DBSCAN, $\varepsilon = 2$, $m^{*} = 4$:\\ 15 objects, 24 noise};
+      \draw[flow] (fa.east) -- (patch.west |- fa.east) -- (patch.north west);
+      \draw[flow] (fb.east) -- (patch.west |- fb.east) -- (patch.south west);
+      \draw[flow] (patch) -- (x1);
+      \draw[flow] (x1) -- (d1);
+      \draw[flow] (d1) -- (gmm);
+      \draw[flow] (gmm) -- (d2);
+      \draw[flow] (d2) -- (db);
+    \end{tikzpicture}}
+  \end{center}
+  \vspace{-0.1em}
+  \centering\small A data point is a patch both times; only the feature vector changes.
+  \dictrefs{\dterm{datapoint}{data point}, \dterm{featurevec}{feature vector}, \dterm{clustering}{clustering}}
+\end{frame}
+
+% ===============================================================
+% 7  WRAP-UP: the four methods side by side, and A4
+% ===============================================================
+\sectionframe{Wrap-up}{the four methods side by side, and A4}
+
+% ---------------------------------------------------------------
+\begin{frame}{The four methods, side by side}
+  \renewcommand{\arraystretch}{1.25}
+  \footnotesize
+  \begin{center}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    & \textbf{$k$-means} & \textbf{GMM} & \textbf{DBSCAN} & \textbf{spectral} \\
+    \midrule
+    a cluster is & a centroid & a Gaussian & dense, connected & connected nodes \\
+    cluster shape & convex & ellipsoid & any & any \\
+    hard or soft & hard & soft & hard, plus noise & hard \\
+    $\nrcluster$ & input & input & output & input \\
+    hyperparameters & $\nrcluster$ & $\nrcluster$ & $\varepsilon$, $m^{*}$ & $\nrcluster$, the graph \\
+    minimizes & clustering error & $-\ln$ likelihood & n/a & graph cut \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small All four are in \texttt{sklearn.cluster}, except the GMM: that is \texttt{sklearn.mixture}.
+  \dictref{clustering}{clustering}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A4: the Danube from clustering alone, due Fri 04.12}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Our Wachau orthophoto at full resolution, $4608 \times 9216$ pixels.
+    \item A mask of the same size: $1$ on the Danube, $0$ elsewhere.
+    \item \textbf{No Danube labels.} The mask must come from clustering results.
+    \item A pixel is $1$ because of a cluster, never because of its coordinates.
+    \item Imports: \texttt{numpy}, \texttt{PIL}, \texttt{matplotlib}, \texttt{sklearn.cluster}, stdlib.
+  \end{itemize}
+  \vspace{0.1em}
+  \centering\small Not allowed: labels, classifiers, \texttt{sklearn.mixture}, \texttt{sklearn.decomposition},
+  SciPy, OpenCV, pretrained models, a hand-drawn polygon.
+  \assignment[Attach \texttt{A4.py}, \texttt{danube\_mask.npz} and \texttt{danube\_preview.png} to the Teams Assignment]{A4}{Fri 04.12}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{A4: the output contract and the 100 points}
+  \begin{editorbox}{the check your A4.py output must pass}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+photo = np.asarray(Image.open("wachau_ortho.jpg").convert("RGB"))
+mask = np.load("danube_mask.npz")["mask"]
+assert mask.shape == photo.shape[:2]
+assert mask.dtype in (np.dtype(bool), np.dtype(np.uint8))
+assert set(np.unique(mask)).issubset({0, 1})
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item \textbf{20 points:} \texttt{A4.py} runs through, writes both files, passes the check.
+    \item \textbf{50 points:} the mask against a reference: Danube found, rest left alone.
+    \item \textbf{30 points:} clustering, features, cluster choice, readable code.
+    \item A route: patches first, then pixels; DBSCAN drops isolated pixels.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Wrap-up for Session 7}
+  \begin{itemize}\setlength{\itemsep}{1.4em}
+    \item $k$-means and the GMM are ERM without labels.
+    \item DBSCAN and spectral clustering: a cluster is a connected set.
+    \item The demo: changed patches clustered by position are the skiers.
+    \item \textbf{Tomorrow, Sat 21.11 on campus:} learning the features themselves.
+    \item \textbf{Now: A4 start and Q\&A.}
+  \end{itemize}
+\end{frame}
+
+%% ---------------------------------------------------------------
+\begin{frame}{The dictionary entries this session presented}
+  \setlength{\tabcolsep}{2pt}
+  \begin{dictlist}
+    \dictrow{clustering}{clustering}{similar data points in groups; three design choices}
+    \dictrow{kmeans}{$k$-means}{a centroid per cluster; assignment and averaging}
+    \dictrow{gmm}{Gaussian mixture model (GMM)}{a Gaussian per cluster; soft clustering}
+    \dictrow{em}{expectation–maximization (EM)}{E-step, M-step; never increases the empirical risk}
+    \dictrow{dbscan}{DBSCAN}{core points, $\varepsilon$ and $m^{*}$; the number of clusters: an output}
+    \dictrow{specclustering}{spectral clustering}{Laplacian eigenvectors as features, then $k$-means}
+  \end{dictlist}
+\end{frame}
+
+% ---------------------------------------------------------------
 
 \end{document}

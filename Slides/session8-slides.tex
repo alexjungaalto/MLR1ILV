@@ -1,19 +1,217 @@
-% MLR1ILV -- Session 8 slides (Sat 21.11.2026 14:30, Campus block) -- Distribution shift
+% MLR1ILV -- Session 8 slides (Sat 21.11.2026 13:30--17:00, Campus block) -- Feature learning
 % Student-facing, ENGLISH. Compile: pdflatex session8-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-% NO DELIVERABLE: this session is an ungraded live lab. It is the rehearsal for the
-% term project's second question (ii)/(iii). That is deliberate -- it is where the
-% workload saving of six assignments instead of ten comes from.
-\documentclass[11pt,aspectratio=169]{beamer}
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth; terms per terminology-sheet.md.
+% Rewritten from scratch 2026-11-16 in the S6 mindset: the deck presents four entries of the
+% Dictionary of Applied ML -- feature learning, dimensionality reduction, PCA, autoencoder.
+% Revised 2026-11-18 against the author's CS-C3240 (Aalto, spring 2021) lecture "Feature Learning"
+% (teaching/mlbsc/FeatureLearning/main.tex; recording in the YouTube playlist
+% https://www.youtube.com/playlist?list=PLrbn2dGrLJK9k0ekFun1vxE7CT--2VfJJ) and Chapter 9 of
+% "Machine Learning: The Basics" (mlbasicsbook/MLBasics_Ch_FeatureLearning.tex). Added from there:
+% the curse of big data (statistical + computational challenge), the book's guide for choosing the
+% code length, PCA ignores labels -> LDA, privacy-preserving features (sensitive attribute),
+% random projections, features for nodes of a graph (Laplacian). Those cite the entries
+% highdimregime, lda, sensattr, randomprojection, LapMat.
+% 2026-11-18, later: PCA, probabilistic PCA and robust PCA shown on S7's webcam patches (the Planai
+% livecam, demo_S7.py). Pictures and numbers from sessions/make_s8_webcam.py -> assets/s8/. Every figure is that entry's own figure, \input{} from assets/dict/*.tex (written by
+% refsol/make_dictionary_figures.py), and every number on a slide is the number the entry prints
+% for it. The code snippets quote the entries' demo scripts (assets/dict/pythondemos/<entry>.py),
+% published at dictionaryofml.org/terms/<entry>-demo.html.
+% Data (since 2026-11-19): the teaching demos run on the S7 data, the 972 patches of the Oetscher
+% photograph (sessions/make_s8_oetscher.py -> assets/s8/oetscher_*; since 2026-11-20 all 768 pixel
+% values of a 16 x 16 patch, or its greenness and blueness where a plane has to be drawn; the label
+% is the patch's position down the photograph), the dictionary's
+% dimred and PCA-compression figures on the same photograph, and the S7 webcam for PCA, PPCA and
+% robust PCA. The Krems weather station stays in the open lab only, as the hand-over to S9-S11.
+% Nothing is handed in: per session1-slides.tex, S8 is a lab-only session. The lab runs the
+% feature-learning demo on the Krems weather, which S9--S11 build on.
+% 2026-11-19: re-sequenced to parallel the S7 deck beat for beat (applications slide, 'methods differ in H and L',
+% representation -> hypothesis -> hypothesis space -> principle -> algorithm -> code for PCA, local minima for the
+% autoencoder, PPCA and RPCA as 'one change each'); the workflow-as-Python slide moved behind the PCA code.
+% 2026-11-20, revised against the author's annotations on session8-slides_Ju.pdf:
+%   * raw features: a data point is a patch of 16 x 16 pixels and its raw feature vector holds ALL its pixels,
+%     d = 768, on the photograph reduced by a factor 8; the patch grid stays S7's 27 x 36 = 972 patches
+%     (sessions/make_s8_oetscher.py, rewritten). Every number of the Oetscher demos is new.
+%   * notation: the encoder is \featuretrafovec and the decoder \featuretrafovec^* everywhere, as in the
+%     dictionary's 'encoder' and 'decoder' entries; h stays the hypothesis of the task that follows.
+%   * new slides: raw vector -> \featuretrafovec -> code (after 'what are good feature vectors?'), the pipeline on
+%     one image patch (after 'a measure of usefulness'), 'PCA keeps the pipeline and restricts both maps to linear'
+%     (opening the PCA section), and one 'the single change' slide each for PPCA, sparse PCA and robust PCA.
+%   * dropped: the workflow-as-Python slide; the '(?, ?, ?, ...)' labels of the three objects; 'Exact: no start,
+%     no iteration, no local minima' (the two closing bullets of the EVD slide merged).
+%   * the PPCA outlier demo now shows plain PCA beside it (make_s8_webcam.py writes webcam_pca_b.png).
+% 2026-11-20, later: dimensionality reduction is no longer a section of its own -- it is one of the
+% uses of feature learning, so its three slides sit in the feature-learning section, after the
+% applications slide. New bridge slide 'The code is read by the methods of S2--S6' before the
+% validation-error slide: the encoder and the hypothesis that follows it, as one composition.
+% 2026-11-20, review against session7-slides.tex (the deck of the day before), applied:
+%   * structure now S7's: \sectionframe + \section feeding an Outline (\tableofcontents) in place of
+%     \entryframe + the hand-written Roadmap (the S6 shape). Seven sections, as in S7.
+%   * the closing table moved into the wrap-up section and extended to PCA / PPCA / robust PCA /
+%     autoencoder (it compared only PCA and the two autoencoders, leaving out the three variants).
+%   * \webcamcredit (session7-slides.tex:63) added to the three frames showing the livecam. They
+%     carried no credit at all; S7 credits every such frame.
+%   * PCA: the python frame replaced by the algorithm box, in S7's DBSCAN style (input, steps,
+%     return); the derivation frame retitled to what it actually shows.
+%   * probabilistic PCA: its encoder is the POSTERIOR MEAN (W^T W + sigma^2 I)^-1 W^T (x - mu), with
+%     W the d x d' decoder -- the dictionary's ppca entry, equ_ppca_postmean_dict, checked
+%     numerically 2026-11-20. The slide and the comparison table said 'linear W' on both sides.
+%   * wording: '768 pixels' -> '768 pixel values' (a 16 x 16 patch has 256 pixels, 768 numbers);
+%     'target' -> 'label' (terminology-sheet.md bans target for label); titles that pointed back at
+%     S7's webcam demo now say what the slide shows; the open-lab slide says why 40 raw features
+%     beat 2 learned ones there (m = 361 > d = 40) -- the lab otherwise contradicts the E_v slide.
+%   * 2026-11-20, later: ONE slide now plots the codes of the webcam patches -- 'The codes of the
+%     32400 patches', in the PCA section beside the frames it is built from, with the eigenvalues
+%     and the brightness direction folded in from the slide that preceded it, and the skiers marked.
+%     Dropped with their section: 'Two features keep 99%', 'Two learned features, then look:
+%     outliers' and the four-panel 'Four codes of one dataset' (its numbers live on in the PPCA
+%     density slide and the wrap-up table). 64 -> 60 pages, seven sections -> six.
+%   * every method names its scikit-learn class: PCA, sparse PCA, autoencoder, LDA and random
+%     projections had one; added probabilistic PCA (sklearn's PCA IS that model: score_samples is
+%     its log-density, noise_variance_ its sigma^2, checked against the closed form), robust PCA
+%     (no class -- the shrinkage loop) and the graph features (manifold.SpectralEmbedding).
+%   * layout: the outliers slide and the wrap-up no longer wrap their bullets; the ppca row of the
+%     entry list no longer overflows; 8.46's legend moved out of the cloud and its caption trimmed.
+% 2026-11-20, fifth round: a factuality audit of every checkable claim. Verified: all 25
+%   dictionary links resolve; every scikit-learn line runs as written (PCA.noise_variance_ IS the
+%   mean of the dropped eigenvalues and PCA.score_samples IS the PPCA log-density, both checked
+%   against the closed form); book references 9.4 (largest q^2/lambda), 9.5 (smallest c^2/lambda)
+%   and 9.6 (d' >= C k log d) say what the slides say; S3/S4/S5/S6 carry the methods they are cited
+%   for and S1's plan confirms S9 = reinforcement learning, Sat 05.12; every Oetscher, webcam, PPCA,
+%   robust PCA and open-lab number was reproduced by rerunning the scripts (E_v 0.0377/3.4222/0.0921,
+%   94%, 75%, 13.7310, patch 662 -> 13.72, elbow ~20, 29/24/21%, 0.0092 vs 0.0025, 18.8554, the three
+%   eigenvectors, 99.1%, 0.96/0.97, sigma^2 = 0.00061, 614/610, 37 steps, 0.84%, 361/40/13.52/10.21/
+%   110.86); the 86% of the dimred slide is the dictionary demo's 14.2% unexplained; the autoencoder
+%   figure really is 6-4-3-2-4-6. Corrected:
+%   * the eigenvector table had two transcription slips in the last digit (b in A 0.40 -> 0.39,
+%     g in B 0.43 -> 0.42); the values are 0.39477 and 0.42478.
+%   * LDA: mu^(y) was used but never defined (it is the mean of the data points of class y), and
+%     the hypothesis space is NOT quite PCA's -- B has rank at most (classes - 1), so LDA yields at
+%     most that many directions. The loss itself is right: its average IS the within-class scatter
+%     w'Sw, and minimizing it at fixed between-class scatter reproduces sklearn's direction and the
+%     dictionary's closed form S^-1(mu+ - mu-) to 0.0 degrees.
+%   * 'overfitting as soon as d_eff/m > 1' overstated the dictionary's high-dimensional regime: the
+%     regime says the training error stops carrying information, not that overfitting is certain.
+%   * the random-projection bound now says what it guarantees (rebuilding x) and cites book 9.6.
+%   * robust PCA: 'the skiers are 0.84% of S' -> 'the loud 0.84% of S' (entries above 0.08).
+%   Eigenvector SIGNS are now fixed by meaning in make_s8_webcam.py, make_s8_webcam_scatter.py,
+%   make_s8_oetscher.py and sessions/demo_S8.py: a different LAPACK build returned u3 flipped, which
+%   would have flipped the table of 8.34 and the code printed for patch 662.
+% 2026-11-20, fourth round: a pruning pass over the whole deck -- every caption and bullet that
+%   was background rather than the point of its slide is gone. Cut, among others: the 972/13.73
+%   averages beside a single patch's loss, the 128x128 / d = 48 provenance of the dimred figure,
+%   the eigenvalues under the directions picture, the PPCA decoder and shrinkage bullets (they are
+%   on the model slide now), 'the two sets share 843', the transpose bookkeeping of robust PCA,
+%   the lambda rule of thumb, the hyperparameter list of the autoencoder, the 2021 lecture's y and
+%   s, the lab pointer on the random-projection slide, and the three-line caption of the open lab.
+%   19 wrapped bullets -> 13, and those are the rendered-math false positives.
+% 2026-11-20, third round (author's list):
+%   * A4 is gone from the deck: the frame after the Outline and the two wrap-up bullets.
+%   * 8.4 clustering: \mlpictureclugmm, the recap picture with the two centroids and the two
+%     Gaussian contours of S7 (mlr1ilv-slides.sty); no text under the picture.
+%   * new slide 'The model behind PPCA: a line plus round noise' before the PPCA table: the
+%     generative model, a line W z + mu and the ROUND noise sigma^2 I, whose sum is the ellipse.
+%   * new slide 'The same webcam patches through an autoencoder' after the bend slide: the AE
+%     marks 626 of the 873 changed patches, PCA on the same standardized features 612; the error
+%     0.0546 against 0.0529. The webcam cloud is flat, so the ANN has no bend to follow.
+%   * new slide 'A random W on the webcam: the skiers survive' after the random-projection slide:
+%     the reconstruction error of a random subspace marks the dark forest (0 of 873), but a GMM on
+%     the random code of 3 recovers the skiers, 0.89 / 0.95 (median over ten draws 0.89 / 0.70).
+%     Both from sessions/make_s8_webcam_ae_rp.py.
+%   * the LDA slide now says WHAT changes: same hypothesis space, a loss that reads the label,
+%     in the H/L table of the sparse-PCA and robust-PCA slides.
+%   * algorithm boxes are framed, with a rule between Input, the numbered steps and Output
+%     (\begin{algobox} + \algorule in mlr1ilv-slides.sty; S7's DBSCAN box follows).
+%   * captions trimmed under the pictures of 8.10 and 8.11.
+% 2026-11-20, the webcam run of PCA spelled out: a new slide 'What PCA finds here: brightness,
+%   colour, change' between the frames slide and the codes slide, with the three leading
+%   eigenvectors of the 32400 x 6 sample covariance matrix as rows, their eigenvalues and shares.
+%   u1 = brightness (94.2%), u2 = blue - red (4.9%), u3 = (1,1,1,-1,-1,-1)/sqrt(6), frame B minus
+%   frame A (0.75%); printed by sessions/make_s8_webcam.py, which now fixes the arbitrary sign of
+%   u1 to positive (z1 grows with brightness; the z1 axis of the codes slide was regenerated with
+%   it) and prints all three eigenvectors. The codes slide quoted 0.261 and 0.016 for the first two
+%   eigenvalues; recomputed on the same frames they are 0.2628 and 0.0137, so 0.263 and 0.014.
+\documentclass[12pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{8}
+% The figures of this deck are the Dictionary of Applied ML's own TikZ source, \input{} from
+% assets/dict/*.tex. This is what that source needs.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, table/search path={assets/dict}}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes,shapes.geometric,shapes.misc,
+                patterns,fit,decorations.pathreplacing,backgrounds,plotmarks,
+                intersections,matrix,shadows,trees,3d}
+\usepackage{mleftright}
+\usepackage{algpseudocode}% the PCA algorithm box, as in session7-slides.tex:38
+\usepackage{bm}% \meanvec in ml_macros.tex is {\bm \mu}
+\input{assets/dict/ml_macros.tex}
+\renewcommand{\featuretrafovec}{\bm{\Phi}}% {\bf \Phi} of ml_macros renders as a breve under this font setup
+% The dictionary's 'encoder' and 'decoder' entries write the encoder \featuretrafovec and the
+% decoder \featuretrafovec^*; its autoencoder, dimred and featlearn FIGURES write h and h^* for the
+% same two maps. This deck follows the entries (author's annotation 2026-11-20), so a figure is
+% \input inside \phifig, which renames \hypothesis for that figure only. The divergence is the
+% dictionary's own and is worth an issue upstream.
+\newcommand{\phifig}[1]{{\renewcommand{\hypothesis}{\featuretrafovec}#1}}
+\graphicspath{{assets/dict/}}
+
+% The webcam frames of S7's demo, credited on every frame that shows one (session7-slides.tex:63).
+\newcommand{\webcamcredit}{{\scriptsize\color{black!60}Livecam: feratel media technologies AG / Planai-Hochwurzen-Bahnen, \href{https://webtv.feratel.com/webtv/?cam=5425}{\textcolor{accent}{webtv.feratel.com}}, 27.01.2026.}}
+
+\setbeamertemplate{sections/subsections in toc}[sections numbered]
+\setbeamerfont{section in toc}{size=\large}
+
+% One frame that announces a section: \sectionframe{title}{the dictionary entry it presents}.
+% The \section feeds the Outline frame; the subtitle names the entry the section's frames quote.
+% As in session7-slides.tex:53 (2026-11-20: was \entryframe, the term alone, after the S6 deck).
+\newcommand{\sectionframe}[2]{%
+  \section{#1}
+  \begin{frame}[c]
+    \begin{center}
+      {\LARGE\bfseries #1}\\[0.8em]
+      {\large\color{black!60}#2}
+    \end{center}
+  \end{frame}}
+
+% Three objects, drawn in TikZ, for the frame that asks "what are good feature vectors?"
+% Each macro draws into a 4 x 3 box (units of the enclosing tikzpicture).
+\newcommand{\objhouse}{%
+  \fill[wine!25] (0.6,0) rectangle (3.4,1.7);               % walls
+  \draw[thick] (0.6,0) rectangle (3.4,1.7);
+  \fill[wine!70] (0.4,1.7) -- (2,2.9) -- (3.6,1.7) -- cycle;% roof
+  \draw[thick] (0.4,1.7) -- (2,2.9) -- (3.6,1.7) -- cycle;
+  \fill[black!60] (2.8,2.2) rectangle (3.1,2.75);           % chimney
+  \fill[accent!30] (1.0,0.9) rectangle (1.6,1.4);            % window
+  \draw[thick] (1.0,0.9) rectangle (1.6,1.4) (1.3,0.9) -- (1.3,1.4) (1.0,1.15) -- (1.6,1.15);
+  \fill[black!60] (2.2,0) rectangle (2.8,1.1);               % door
+  \draw[thick] (0,0) -- (4,0);}
+\newcommand{\objtractor}{%
+  \draw[thick] (0,0.1) -- (4,0.1);
+  \fill[leaf!60] (0.9,0.9) rectangle (3.6,1.6);              % body
+  \draw[thick] (0.9,0.9) rectangle (3.6,1.6);
+  \fill[leaf!35] (1.0,1.6) rectangle (2.3,2.8);              % cab
+  \draw[thick] (1.0,1.6) rectangle (2.3,2.8);
+  \fill[accent!25] (1.15,1.75) rectangle (2.15,2.65);        % cab window
+  \draw[thick] (1.15,1.75) rectangle (2.15,2.65);
+  \fill[black!70] (3.1,1.6) rectangle (3.25,2.5);            % exhaust
+  \fill[black!80] (1.1,0.9) circle (0.85);  \fill[black!25] (1.1,0.9) circle (0.4);   % rear wheel
+  \fill[black!80] (3.25,0.6) circle (0.5);  \fill[black!25] (3.25,0.6) circle (0.22); % front wheel
+  \draw[thick] (1.1,0.9) circle (0.85) (3.25,0.6) circle (0.5);}
+\newcommand{\objmountain}{%
+  \draw[thick] (0,0) -- (4,0);
+  \fill[black!65] (1.6,0) -- (2.9,2.9) -- (4.0,0) -- cycle;  % right peak, behind
+  \fill[black!45] (0.1,0) -- (1.5,2.1) -- (2.9,0) -- cycle;  % left peak, in front
+  \draw[thick] (0.1,0) -- (1.5,2.1) -- (2.9,0) (2.123,1.166) -- (2.9,2.9) -- (4.0,0);
+  \fill[white] (1.5,2.1) -- (1.15,1.55) -- (1.35,1.6) -- (1.5,1.45) -- (1.7,1.6) -- (1.85,1.55) -- cycle; % snow
+  \fill[white] (2.9,2.9) -- (2.5,2.0) -- (2.7,2.1) -- (2.9,1.95) -- (3.1,2.1) -- (3.3,2.0) -- cycle;
+  \draw[thick] (1.5,2.1) -- (1.15,1.55) -- (1.35,1.6) -- (1.5,1.45) -- (1.7,1.6) -- (1.85,1.55)
+               (2.9,2.9) -- (2.5,2.0) -- (2.7,2.1) -- (2.9,1.95) -- (3.1,2.1) -- (3.3,2.0);}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 8]{Session 8: Honest at home, wrong about the world}
+\subtitle[Session 8]{Session 8: Feature learning}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Sat 21.11.2026]{Sat 21.11.2026, 14:30 --- Campus Krems}
+\date[Sat 21.11.2026]{Sat 21.11.2026, 13:30--17:00, room G.2.11}
 
 \begin{document}
 
@@ -22,140 +220,1289 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{The assumption} every model you have built rests on.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Krems $\rightarrow$ Finland:} watch a good model fail.
-          \hfill{\small$\sim$45\,min}
-    \item \textbf{Shift without a second country:} the climate moved under you.
-          \hfill{\small$\sim$35\,min}
-    \item \textbf{Open lab:} run the shift test on \emph{your} model, with me here.
-          \hfill{\small$\sim$60\,min}
-  \end{enumerate}
+\begin{frame}{ML learns a hypothesis to predict a label from features}
+  \begin{center}
+    \resizebox{0.74\textwidth}{!}{\mlpicture}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The same picture for classification: a decision boundary}
+  \begin{center}
+    \resizebox{0.66\textwidth}{!}{\mlpictureclf}
+  \end{center}
   \vspace{0.4em}
-  \centering\small \good{Nothing to hand in today.} This is the rehearsal for your term project.
+  \centering\small Two classes; $h$ predicts one for every point: its decision boundary.
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Where we are}
+\begin{frame}{Clustering}
   \begin{center}
-    \pipeline{judge}
+    \resizebox{!}{4.9cm}{\mlpictureclugmm}
   \end{center}
-  \vspace{1.2em}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What are good feature vectors?}
+  \begin{center}
+    \begin{tikzpicture}[x=0.8cm, y=0.8cm, font=\small]
+      \begin{scope}[shift={(0,0)}]   \objhouse    \node at (2,-0.55) {``house''};    \end{scope}
+      \begin{scope}[shift={(5.6,0)}] \objtractor  \node at (2,-0.55) {``tractor''};  \end{scope}
+      \begin{scope}[shift={(11.2,0)}]\objmountain \node at (2,-0.55) {``mountain''}; \end{scope}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item So far, $\featurevec$ was given. Who chose its entries?
+    \item Which numbers would you measure for each object? How many?
+    \item Which of them help predict a label (price, weight, height)?
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the whole session in one picture, before any method. A long raw vector enters,
+% a short one leaves, and the map between them is what is learned.
+\begin{frame}{A long vector in, a short one out}
+  \begin{center}
+    \phifig{\resizebox{0.66\textwidth}{!}{\input{assets/s8/dimred-1-wide.tex}}}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item The raw $\featurevec$ is what the sensor delivers: today, all pixels of a patch.
+    \item The code $\vz$ is what the next step reads, with $\featuredim' \ll \featuredim$.
+    \item \textbf{The question of this session:} how to choose $\featuretrafovec$ for a prescribed $\featuredim'$?
+  \end{itemize}
+  \dictrefs{\dterm{featlearn}{feature learning}, \dterm{dimred}{dimensionality reduction}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{One principle, one more loss}
+  \begin{center}
+    {\large $\displaystyle \widehat{h} \in \arg\min_{h \in \hypospace}
+      \frac{1}{\samplesize}\sum_{\sampleidx=1}^{\samplesize} L\big((\featurevec^{(\sampleidx)}, y^{(\sampleidx)}), h\big)$}
+  \end{center}
+  \vspace{0em}
+  \renewcommand{\arraystretch}{1.15}
+  \begin{center}
+  \scriptsize
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{picture} & \textbf{the label $y$} & \textbf{the loss $L\big((\featurevec, y), h\big)$ of one data point} \\
+    \midrule
+    regression & a number & the squared error $\big(y - h(\featurevec)\big)^{2}$ \\
+    classification & a class & the $0/1$ loss: $1$ if $h(\featurevec) \neq y$, else $0$ \\
+    clustering (S7) & not given & the squared distance $\normgeneric{\featurevec - \clustercentroid{h(\featurevec)}}{2}^{2}$ to its centroid \\
+    feature learning & not given & the \textbf{reconstruction error} $\normgeneric{\featurevec - \featuretrafovec^{*}\big(\featuretrafovec(\featurevec)\big)}{2}^{2}$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small Today the hypothesis is a pair: an encoder $\featuretrafovec$ maps $\featurevec \mapsto \vz$, a decoder $\featuretrafovec^{*}$ rebuilds $\featurevec$ from $\vz$.
+  \dictrefs{\dterm{erm}{empirical risk minimization (ERM)}, \dterm{featlearn}{feature learning}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Outline}
+  \vspace{0.4em}
+  \setlength{\parskip}{0.5em}
+  \tableofcontents
+\end{frame}
+
+% ===============================================================
+\sectionframe{Introduction to feature learning}{dictionary entries: feature learning, dimensionality reduction}
+
+% ---------------------------------------------------------------
+% The S7 data again, shown before the first scatterplot: the photograph with the patch grid.
+\begin{frame}{A data point is a patch, its features all its pixels}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.03\textwidth}}c@{}}
+      \includegraphics[width=0.46\textwidth]{assets/s8/oetscher_patchgrid.png} &
+      \includegraphics[width=0.27\textwidth]{assets/s8/oetscher_patchzoom.png} \\
+      {\small the patch grid: $27 \times 36 = 972$ patches} & {\small four patches, $16 \times 16$ pixels each}
+    \end{tabular}
+  \end{center}
+  \centering\small A patch is a data point, its features \textbf{all its pixels}: $\featuredim = 768$ numbers.
+  \dictrefs{\dterm{datapoint}{data point}, \dterm{featurevec}{feature vector}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{972 patches, 768 numbers each, drawn as two}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=0.52\textwidth, height=0.30\textwidth,
+        xlabel={learned feature $z_{1}$}, ylabel={learned feature $z_{2}$},
+        axis lines=left, tick label style={font=\scriptsize}, label style={font=\small},
+        legend cell align=left,
+        legend style={font=\scriptsize, draw=none, at={(1.03,0.97)}, anchor=north west}]
+        \addplot[only marks, mark=*, mark size=0.9pt, black]
+          table[col sep=comma, x=z1, y=z2]{assets/s8/oetscher_featlearn_lower.csv};
+        \addlegendentry{lower half of the photograph}
+        \addplot[only marks, mark=o, mark size=0.9pt, black!60]
+          table[col sep=comma, x=z1, y=z2]{assets/s8/oetscher_featlearn_upper.csv};
+        \addlegendentry{upper half}
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Two learned features place every patch: lower and upper half separate along $z_{1}$.
+  \dictref{feature learning}{featlearn}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What feature learning is}
+  \begin{center}
+    {\large $\displaystyle \featuretrafovec: \featurespace \rightarrow \featurespace', \qquad
+      \featurevec \mapsto \vz \defeq \featuretrafovec(\featurevec)$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item A \textbf{feature transformation} $\featuretrafovec$ sends the raw $\featurevec$ to a new feature vector $\vz$.
+    \item Feature learning learns $\featuretrafovec$ from a dataset instead of designing it by hand.
+    \item Three choices: the spaces, a hypothesis space of maps, a measure.
+    \item The measure needs no labels.
+  \end{itemize}
+  \dictref{feature learning, feature transformation}{featlearn}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four application classes, each tied to a slide of this session. References are entries of the
+% Dictionary of Applied ML's bibliography (assets/Literature.bib keys Hotelling1933, Hinton2006,
+% Candes2011RPCA, TippingProbPCA, Bengio2013); the decks carry no bibliography, so they are typed here.
+\begin{frame}{What feature learning is used for}
   \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item \textbf{JUDGE} is an ellipse because it is the only stage that can \emph{lie}.
-    \item Every check so far asked: is this score honest \emph{on my data}?
-    \item Today: is my data the same world the model will be used in?
+    \item \textbf{Visualization:}\textsuperscript{1} two new features make a scatterplot possible.
+    \item \textbf{Compression:}\textsuperscript{1} store $\featuredim'$ numbers instead of $\featuredim$.
+    \item \textbf{Anomaly detection:}\textsuperscript{2} what cannot be reconstructed well is unusual.
+    \item \textbf{Pretraining:}\textsuperscript{3} learn $\featuretrafovec$ once, reuse it for other tasks.
   \end{itemize}
+  \vspace{0.5em}
+  {\scriptsize\color{black!70}\setlength{\parskip}{0.05em}
+  \textsuperscript{1} H.\ Hotelling, Analysis of a complex of statistical variables into principal components, \emph{J.\ Educ.\ Psychol.}\ 24, 1933.\par
+  \textsuperscript{2} E.\,J.\ Cand\`es, X.\ Li, Y.\ Ma, J.\ Wright, Robust principal component analysis?, \emph{J.\ ACM} 58, 2011.\par
+  \textsuperscript{3} G.\,E.\ Hinton, R.\,R.\ Salakhutdinov, Reducing the dimensionality of data with neural networks, \emph{Science} 313, 2006.\par
+  General: Y.\ Bengio, A.\ Courville, P.\ Vincent, Representation learning: a review, \emph{IEEE TPAMI} 35, 2013.\par}
+  \dictrefs{\dterm{featlearn}{feature learning}, \dterm{dimred}{dimensionality reduction}}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{The assumption nobody writes down}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item A test set only means something if it looks like the future.
-    \item Formally: training and future data come from \textbf{the same distribution}.
-    \item Every score you have reported quietly assumed this.
-    \item It is an assumption, not a fact --- and it is often \bad{false}.
-    \item When it breaks, your honest score is \textbf{true about the wrong world}.
-  \end{itemize}
-  \dictref{i.i.d.\ assumption, generalization}{iidasspt}
-\end{frame}
-
+% Dimensionality reduction, 2026-11-20: no longer a section of its own. It is one of the uses
+% of feature learning listed on the slide before, so these three slides now sit inside the
+% feature-learning section, between the applications and the measure that judges a map.
 % ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
+\begin{frame}{The curse of big data: too many raw features}
   \begin{center}
-    \claimbox{Krems model, tested on Krems: 0.64 \quad tested on Finland: ?}
+    \begin{tikzpicture}[x=1cm, y=1cm, font=\small]
+      \fill[accent!12] (0,0) rectangle (5.2,1.7); \draw[thick] (0,0) rectangle (5.2,1.7);
+      \node at (2.6,0.85) {training set $\mX$};
+      \draw[<->, thick] (0,-0.3) -- (5.2,-0.3) node[midway, below] {$\featuredim$ raw features};
+      \draw[<->, thick] (-0.3,0) -- (-0.3,1.7) node[midway, left] {$\samplesize$};
+      \draw[thick, fill=leaf!10] (8.9,0.85) ellipse (1.8 and 0.85); \node at (8.9,0.85) {model $\hypospace$};
+      \draw[<->, thick] (7.1,-0.3) -- (10.7,-0.3) node[midway, below] {$\effdim{\hypospace}$, grows with $\featuredim$};
+    \end{tikzpicture}
   \end{center}
-  \vspace{1.2em}
+  \vspace{-0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item A photo, a movie file: $\featuredim$ in the millions.
+    \item \textbf{Statistical:} once $\effdim{\hypospace} > \samplesize$, the training error stops warning (S6).
+    \item Linear regression on $\featuredim > \samplesize$ raw features: the high-dimensional regime.
+    \item \textbf{Computational:} linear regression inverts $\featuredim \times \featuredim$, not $\featuredim' \times \featuredim'$.
+    \item The way out: $\featuredim' \ll \featuredim$ new features that keep what matters.
+  \end{itemize}
+  \vspace{0.15em}
+  \dictrefs{\dterm{highdimregime}{high-dimensional regime}, \dterm{overfitting}{overfitting}, \dterm{dimred}{dimensionality reduction}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% 'A shorter feature vector' was dropped 2026-11-20 with the merge of the dimensionality-
+% reduction section: it showed the dimred figure that 'A long vector in, a short one out'
+% now carries, and its statistical and computational bullets repeat the slide above. Its one
+% line that lived nowhere else -- the other direction exists too -- moved up there.
+
+% ---------------------------------------------------------------
+\begin{frame}{Two features keep $86\%$: sky and vegetation land apart}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering\includegraphics[width=\textwidth]{pythondemos/dimred_oetscher_raster.png}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \centering\resizebox{\textwidth}{!}{\input{assets/dict/dimred-2.tex}}
+    \end{column}
+  \end{columns}
+  \vspace{0.2em}
+  \centering\small Two features keep $86\%$; sky (circles) and vegetation (triangles) land apart.
+  \dictref{dimensionality reduction, principal component analysis (PCA)}{dimred}
+\end{frame}
+
+% ---------------------------------------------------------------
+% 'The statistical benefit, measured' (the dimred entry's own numbers: m = 60, d = 48,
+% E_t 0.0033 against E_v 0.8329) was dropped 2026-11-20: 'Judged afterwards' now makes the
+% same point on this deck's own data, where d = 768 > m = 680 and the raw-feature fit is
+% worse than the mean. The overfitting entry moved to the 'curse of big data' slide.
+
+% ---------------------------------------------------------------
+\begin{frame}{A measure of usefulness: can a decoder rebuild $\featurevec$ from $\vz$?}
   \begin{center}
-    \large Write down your number now.\\[0.6em]
-    {\small Above, below, or about the same? And by how much?}
+    \phifig{\resizebox{0.86\textwidth}{!}{\input{assets/dict/autoencoder-1.tex}}}
   \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The experiment: same model, different country}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Krems: about $48^\circ$N, dry, 552\,mm a year, 140 wet days.
-    \item Finland: about $60^\circ$N, cold and wet, a different rain regime entirely.
-    \item Take your fitted Krems model. \textbf{Change nothing.} Score it on FMI data.
-    \item The features exist in both. The relationship between them does not hold.
-    \item \emph{Did it learn weather --- or did it memorise Austria?}
-  \end{itemize}
-  \dictref{distribution shift}{distshift}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Reading the collapse honestly}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item A drop is \textbf{not} proof the model was bad. Krems models suit Krems.
-    \item \bad{Compare against the Finnish baseline}, not the Austrian one.
-    \item Finland is wetter, so ``always dry'' scores differently there.
-    \item A model can drop 20 points and still beat the local baseline. Check.
-    \item Without the local baseline, a collapse is a number without a meaning.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Shift does not need a second country}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Station 46 has recorded since 1936. That is \textbf{ninety years}.
-    \item Train on 1936--1990. Test on 2000 onwards.
-    \item Same station, same instrument, same column. A different climate.
-    \item Grapes ripen earlier now. The harvest-date distribution \textbf{moved}.
-    \item \good{This is term-project second question (ii).} Today is the rehearsal.
-  \end{itemize}
-  \dictref{transfer learning}{transferlearning}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Why this is the most dangerous failure in the course}
-  \begin{block}{}
-    \centering
-    \large Leakage makes the score \emph{look} too good, and a check finds it.\\[0.5em]
-    Shift makes the score \textbf{correct} --- about a world that no longer exists.
-  \end{block}
-  \vspace{1em}
+  \vspace{-0.2em}
   \begin{center}
-    {\small No amount of checking \emph{inside} your data will reveal it.}
+    {\large $\displaystyle \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize}
+      \loss\Big( \featurevec^{(\sampleidx)},\, \featuretrafovec^{*}\big( \featuretrafovec(\featurevec^{(\sampleidx)}) \big) \Big)$}
   \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{What you can actually do about it}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item \textbf{Say where the model is allowed to be used.} In writing.
-    \item Test on the furthest data you have: another place, another decade.
-    \item Prefer features that travel (physics) over ones that do not (a station's quirks).
-    \item Re-fit on recent data, and say how often that must happen.
-    \item Tell the stakeholder \textbf{which world} the number describes.
-  \end{enumerate}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Open lab --- nothing to hand in}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Take your best A3 model. Run \textbf{one} shift test on it.
-    \item Either Krems $\rightarrow$ Finland, or old years $\rightarrow$ recent years.
-    \item Report both baselines. Say what the drop does and does not prove.
-    \item Save it in your folder anyway --- you will reuse it in the term project.
-    \item \textbf{And show me your P10 plan.} It is due Fri 04.12; I would rather see it now.
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item $\featuretrafovec$ is the \textbf{encoder}; a \textbf{decoder} $\featuretrafovec^{*}$ rebuilds $\featurevec$ from $\vz$.
+    \item \textbf{Reconstruction error:} the average loss between $\featurevec$ and the copy.
+    \item \textbf{No label anywhere:} the feature vector is its own label.
+    \item Restricting the decoder decides what the new features have to carry.
   \end{itemize}
+  \dictref{feature learning, encoder, decoder}{featlearn}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You can state the assumption behind every score you have reported.
-    \item You know a collapse must be read against the \emph{local} baseline.
-    \item You have run a shift test once, so the term project is not the first time.
-    \item \textbf{Next, Sat 05.12 on campus:} nobody tells you the right answer at all.
+% Added 2026-11-20: the same pipeline, on one patch of the photograph. Numbers and pictures from
+% sessions/make_s8_oetscher.py (patch 662, row 18, column 14 of the 27 x 36 grid).
+\begin{frame}{The same pipeline, on one patch}
+  \begin{center}
+    \begin{tikzpicture}[font=\small, node distance=0.9cm]
+      \node (x) {\includegraphics[width=0.17\textwidth]{assets/s8/oetscher_pipe_raw.png}};
+      \node[right=1.9cm of x] (z) {$\vz = \begin{pmatrix} -3.78 \\ -1.65 \end{pmatrix}$};
+      \node[right=1.9cm of z] (xh) {\includegraphics[width=0.17\textwidth]{assets/s8/oetscher_pipe_recon.png}};
+      \draw[->, very thick, accent] (x) -- (z) node[midway, above=1pt, black] {$\featuretrafovec$};
+      \draw[->, very thick, accent] (z) -- (xh) node[midway, above=1pt, black] {$\featuretrafovec^{*}$};
+      \node[below=0.15cm of x] {$\featurevec$: $768$ numbers};
+      \node[below=0.15cm of z] {the code: $2$ numbers};
+      \node[below=0.15cm of xh] {$\widehat{\featurevec}$: $768$ numbers};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item Two numbers keep where the patch sits between leaf and meadow.
+    \item They do not keep the texture: the copy is one flat colour.
+    \item Loss of this patch: $13.72$.
   \end{itemize}
+  \dictrefs{\dterm{encoder}{encoder}, \dterm{decoder}{decoder}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The counterpart of S7's 'Clustering flavours' and 'Where today's four methods sit': every method
+% of this session is ERM with a reconstruction loss over encoder-decoder pairs; they differ in the
+% hypothesis space (which maps are allowed) and in the loss (how a miss is scored).
+\begin{frame}{Feature learning methods differ in $\hypospace$ and in $L$}
+  \begin{center}
+    {\large $\displaystyle \min_{(\featuretrafovec, \featuretrafovec^{*}) \in \hypospace}
+      \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize}
+      L\Big(\featurevec^{(\sampleidx)},\; \featuretrafovec^{*}\big(\featuretrafovec(\featurevec^{(\sampleidx)})\big)\Big)$}
+  \end{center}
+  \vspace{0.1em}
+  \renewcommand{\arraystretch}{1.3}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    \textbf{method} & \textbf{$\hypospace$: encoder, decoder} & \textbf{loss $L$} & \textbf{solved by} \\
+    \midrule
+    PCA & linear $\mW$, $\mR$ & squared error & one EVD \\
+    probabilistic PCA & linear, Gaussian noise & $-\ln$ density & closed form or EM \\
+    robust PCA & low-rank $\mL$ + sparse $\mS$ & $\ell_{1}$ + nuclear norm & alternating shrinkage \\
+    autoencoder & two ANNs & squared error & gradient descent \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small As in S7: the formula stays, $\hypospace$ and $L$ change. No labels in any row.
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{rpca}{robust PCA}, \dterm{autoencoder}{autoencoder}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the bridge from this session back to S2-S6. The learned encoder is not the end
+% of a pipeline, it is the first half of one: everything the earlier sessions trained reads the
+% code z exactly as it read the raw x. The slide after this one measures that composition.
+\begin{frame}{The code is read by the methods of S2--S6}
+  \begin{center}
+    \begin{tikzpicture}[font=\small, node distance=1.25cm,
+      box/.style={draw, thick, rounded corners, minimum height=0.9cm, minimum width=2.0cm}]
+      \node (x) {$\featurevec \in \reals^{\featuredim}$};
+      \node[box, right=of x, fill=accent!8] (enc) {encoder $\featuretrafovec$};
+      \node[right=of enc] (z) {$\vz \in \reals^{\featuredim'}$};
+      \node[box, right=of z, fill=leaf!10] (h) {hypothesis $\hypothesis$};
+      \node[right=of h] (yh) {$\widehat{y} = \hypothesis(\vz)$};
+      \draw[->, thick] (x) -- (enc); \draw[->, thick] (enc) -- (z);
+      \draw[->, thick] (z) -- (h);   \draw[->, thick] (h) -- (yh);
+      \node[accent, below=0.3cm of enc, align=center] {learned \textbf{without} labels\\[-1pt] today};
+      \node[leaf!70!black, below=0.3cm of h, align=center] {trained \textbf{with} labels\\[-1pt] linear regression (S4),\\[-1pt] logistic regression (S3),\\[-1pt] a decision tree (S5)};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item $\hypothesis \circ \featuretrafovec$ is the hypothesis of the task: two steps, one map.
+    \item The code $\vz$ is a feature vector like any other.
+  \end{itemize}
+  \dictrefs{\dterm{featlearn}{feature learning}, \dterm{hypothesis}{hypothesis}, \dterm{erm}{empirical risk minimization (ERM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Two learned features beat 768 raw ones: $\valerror$ decides}
+  \begin{center}
+    \sourcebox{MSE of the position label, 680 training / 292 validation patches (make\_s8\_oetscher.py)}{%
+      two learned features: \quad $\trainerror = 0.0376$ \quad $\valerror = 0.0377$ \\[0.3em]
+      768 raw features: \quad\ \ $\trainerror = 0.0000$ \quad $\valerror = 3.4222$ \\[0.3em]
+      the mean of the training labels: \quad $\valerror = 0.0921$}
+  \end{center}
+  \vspace{0.1em}
+  \begin{editorbox}{featlearn.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+def linreg_valerr(F):                 # least squares with intercept, validation MSE
+    A = np.hstack([F, np.ones((m, 1))])
+    w = np.linalg.lstsq(A[train], y[train], rcond=None)[0]
+    return float(((A[val] @ w - y[val]) ** 2).mean())
+
+valerr = {"two learned features": linreg_valerr(Z),    # Z = X @ W.T, 972 x 2
+          "768 raw features":     linreg_valerr(X)}    # X: 972 x 768
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small \bad{$\featuredim = 768 > \samplesize = 680$:} the fit misses by more than the mean of the labels does.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A deep net is a chain of feature transformations}
+  \begin{center}
+    \resizebox{0.92\textwidth}{!}{\input{assets/dict/featlearn-2.tex}}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Layer $\ell$ maps $\vz^{(\ell-1)}$ to $\vz^{(\ell)}$; the output layer is linear in $\vz^{(L)}$.
+    \item All layers learned jointly by ERM with the loss of the final prediction.
+    \item \textbf{Pretraining:} learn $\featuretrafovec$ once, unlabelled; each new task adds a small $h$.
+  \end{itemize}
+  \dictref{feature learning, deep net, pretraining}{featlearn}
+\end{frame}
+
+% ===============================================================
+\sectionframe{Linear feature learning with PCA}{dictionary entry: principal component analysis}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: PCA changes nothing about the pipeline of the previous section; it only says
+% which maps are allowed. Every later method on this deck is introduced the same way.
+\begin{frame}{PCA keeps the pipeline and allows only linear maps}
+  \begin{center}
+    \begin{tikzpicture}[font=\small, node distance=1.5cm,
+      box/.style={draw, thick, rounded corners, minimum height=0.95cm, minimum width=2.1cm}]
+      \node (x) {$\featurevec \in \reals^{\featuredim}$};
+      \node[box, right=of x] (enc) {encoder $\featuretrafovec$};
+      \node[right=of enc] (z) {$\vz \in \reals^{\featuredim'}$};
+      \node[box, right=of z] (dec) {decoder $\featuretrafovec^{*}$};
+      \node[right=of dec] (xh) {$\widehat{\featurevec} \in \reals^{\featuredim}$};
+      \draw[->, thick] (x) -- (enc); \draw[->, thick] (enc) -- (z);
+      \draw[->, thick] (z) -- (dec); \draw[->, thick] (dec) -- (xh);
+      \node[accent, below=0.35cm of enc, align=center] {$\featuretrafovec(\featurevec) = \mW \featurevec$\\[-1pt] $\mW \in \reals^{\featuredim' \times \featuredim}$};
+      \node[accent, below=0.35cm of dec, align=center] {$\featuretrafovec^{*}(\vz) = \mR \vz$\\[-1pt] $\mR \in \reals^{\featuredim \times \featuredim'}$};
+    \end{tikzpicture}
+  \end{center}
   \vspace{0.8em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item Same picture, same loss: the squared error as before.
+    \item \textbf{The one change:} $\hypospace$ holds only the linear maps, two matrices.
+    \item Each later method changes $\hypospace$, or $L$, or both.
+  \end{itemize}
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{hypospace}{hypothesis space}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A feature map is represented by directions}
   \begin{center}
-    \verifyloop
+    \resizebox{0.38\textwidth}{!}{\input{assets/s8/oetscher_pca2.tex}}
   \end{center}
+  \vspace{-0.3em}
+  \centering\small 160 patches in greenness and blueness, centred; $\eigvecCov^{(1)}$ (solid) keeps $94\%$.
+  \dictref{principal component analysis (PCA), eigenvector}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Eight centred points; the PCA direction u (angle 31.4 deg) and the reconstruction of every point on it;
+% the dashed segment is the loss of x^(3), its squared distance to its reconstruction: 0.120. Sample
+% covariance eigenvalues 2.434, 0.050.
+\begin{frame}{A direction determines a hypothesis}
+  \begin{center}
+    \begin{tikzpicture}[x=1.15cm, y=1.15cm, font=\small]
+      \draw[->, gray] (-2.6,0) -- (2.8,0) node[below left, black] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.9) node[below right, black] {$x_{2}$};
+      \draw[very thick, accent] (-2.305,-1.406) -- (2.305,1.406);
+      \node[accent, anchor=south west] at (1.96,1.30) {$\mathbf{u}$: the direction};
+      \draw[thin, black!50] (-2.05,-1.23) -- (-2.04,-1.24);
+      \draw[thin, black!50] (-1.45,-0.62) -- (-1.33,-0.81);
+      \draw[thin, black!50] (-0.35,0.07) -- (-0.22,-0.14);
+      \draw[thin, black!50] (0.35,-0.03) -- (0.24,0.15);
+      \draw[thin, black!50] (0.85,0.78) -- (0.96,0.59);
+      \draw[thin, black!50] (1.45,0.57) -- (1.31,0.80);
+      \draw[thin, black!50] (2.05,1.38) -- (2.11,1.28);
+      \draw[dashed, thick, wine] (-0.85,-0.93) -- (-1.03,-0.63) node[midway, left=2pt, black] {$\normgeneric{\featurevec^{(3)} - \widehat{\featurevec}^{(3)}}{2}^{2}$};
+      \fill (-2.05,-1.23) circle (2.4pt);
+      \fill (-1.45,-0.62) circle (2.4pt);
+      \fill (-0.85,-0.93) circle (2.4pt);
+      \fill (-0.35,0.07) circle (2.4pt);
+      \fill (0.35,-0.03) circle (2.4pt);
+      \fill (0.85,0.78) circle (2.4pt);
+      \fill (1.45,0.57) circle (2.4pt);
+      \fill (2.05,1.38) circle (2.4pt);
+      \fill[accent] (-2.04,-1.24) circle (1.8pt);
+      \fill[accent] (-1.33,-0.81) circle (1.8pt);
+      \fill[accent] (-1.03,-0.63) circle (1.8pt);
+      \fill[accent] (-0.22,-0.14) circle (1.8pt);
+      \fill[accent] (0.24,0.15) circle (1.8pt);
+      \fill[accent] (0.96,0.59) circle (1.8pt);
+      \fill[accent] (1.31,0.80) circle (1.8pt);
+      \fill[accent] (2.11,1.28) circle (1.8pt);
+      \node[below right=1pt] at (-0.85,-0.93) {$\featurevec^{(3)}$};
+      \node[accent, above left=0pt] at (-1.03,-0.63) {$\widehat{\featurevec}^{(3)} = \mathbf{u}\, z^{(3)}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small $\mathbf{u}$ determines the encoder $z = \mathbf{u}^{\top} \featurevec$ (the code, one number) and the decoder $\widehat{\featurevec} = \mathbf{u}\, z$.
+  Dashed: the loss of $\featurevec^{(3)}$, its squared distance to its reconstruction.
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{hypothesis}{hypothesis}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Four of the hypotheses in H_1: one direction each, the same eight points, the thin segments the
+% reconstruction errors. Angles 31, 0, 75, 135 deg; the first is the PCA direction.
+\begin{frame}{Hypothesis space}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.8cm}}c@{}}
+    \begin{tikzpicture}[x=0.45cm, y=0.45cm]
+      \draw[->, gray] (-2.6,0) -- (2.8,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.9) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (-2.219,-1.355) -- (2.219,1.355);
+      \draw[thin, black!45] (-2.05,-1.23) -- (-2.04,-1.24);
+      \draw[thin, black!45] (-1.45,-0.62) -- (-1.33,-0.81);
+      \draw[thin, black!45] (-0.85,-0.93) -- (-1.03,-0.63);
+      \draw[thin, black!45] (-0.35,0.07) -- (-0.22,-0.14);
+      \draw[thin, black!45] (0.35,-0.03) -- (0.24,0.15);
+      \draw[thin, black!45] (0.85,0.78) -- (0.96,0.59);
+      \draw[thin, black!45] (1.45,0.57) -- (1.31,0.80);
+      \draw[thin, black!45] (2.05,1.38) -- (2.10,1.28);
+      \fill (-2.05,-1.23) circle (1.8pt);
+      \fill (-1.45,-0.62) circle (1.8pt);
+      \fill (-0.85,-0.93) circle (1.8pt);
+      \fill (-0.35,0.07) circle (1.8pt);
+      \fill (0.35,-0.03) circle (1.8pt);
+      \fill (0.85,0.78) circle (1.8pt);
+      \fill (1.45,0.57) circle (1.8pt);
+      \fill (2.05,1.38) circle (1.8pt);
+      \node[font=\scriptsize, anchor=north] at (0.2,-1.85) {average loss $0.05$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.45cm, y=0.45cm]
+      \draw[->, gray] (-2.6,0) -- (2.8,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.9) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (-2.600,-0.000) -- (2.600,0.000);
+      \draw[thin, black!45] (-2.05,-1.23) -- (-2.05,-0.00);
+      \draw[thin, black!45] (-1.45,-0.62) -- (-1.45,-0.00);
+      \draw[thin, black!45] (-0.85,-0.93) -- (-0.85,-0.00);
+      \draw[thin, black!45] (-0.35,0.07) -- (-0.35,-0.00);
+      \draw[thin, black!45] (0.35,-0.03) -- (0.35,0.00);
+      \draw[thin, black!45] (0.85,0.78) -- (0.85,0.00);
+      \draw[thin, black!45] (1.45,0.57) -- (1.45,0.00);
+      \draw[thin, black!45] (2.05,1.38) -- (2.05,0.00);
+      \fill (-2.05,-1.23) circle (1.8pt);
+      \fill (-1.45,-0.62) circle (1.8pt);
+      \fill (-0.85,-0.93) circle (1.8pt);
+      \fill (-0.35,0.07) circle (1.8pt);
+      \fill (0.35,-0.03) circle (1.8pt);
+      \fill (0.85,0.78) circle (1.8pt);
+      \fill (1.45,0.57) circle (1.8pt);
+      \fill (2.05,1.38) circle (1.8pt);
+      \node[font=\scriptsize, anchor=north] at (0.2,-1.85) {average loss $0.70$};
+    \end{tikzpicture} \\[0.4em]
+    \begin{tikzpicture}[x=0.45cm, y=0.45cm]
+      \draw[->, gray] (-2.6,0) -- (2.8,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.9) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (-0.673,-2.511) -- (0.673,2.511);
+      \draw[thin, black!45] (-2.05,-1.23) -- (-0.44,-1.66);
+      \draw[thin, black!45] (-1.45,-0.62) -- (-0.25,-0.95);
+      \draw[thin, black!45] (-0.85,-0.93) -- (-0.29,-1.08);
+      \draw[thin, black!45] (-0.35,0.07) -- (-0.00,-0.02);
+      \draw[thin, black!45] (0.35,-0.03) -- (0.02,0.06);
+      \draw[thin, black!45] (0.85,0.78) -- (0.25,0.94);
+      \draw[thin, black!45] (1.45,0.57) -- (0.24,0.90);
+      \draw[thin, black!45] (2.05,1.38) -- (0.48,1.80);
+      \fill (-2.05,-1.23) circle (1.8pt);
+      \fill (-1.45,-0.62) circle (1.8pt);
+      \fill (-0.85,-0.93) circle (1.8pt);
+      \fill (-0.35,0.07) circle (1.8pt);
+      \fill (0.35,-0.03) circle (1.8pt);
+      \fill (0.85,0.78) circle (1.8pt);
+      \fill (1.45,0.57) circle (1.8pt);
+      \fill (2.05,1.38) circle (1.8pt);
+      \node[font=\scriptsize, anchor=north] at (0.2,-1.85) {average loss $1.18$};
+    \end{tikzpicture} &
+    \begin{tikzpicture}[x=0.45cm, y=0.45cm]
+      \draw[->, gray] (-2.6,0) -- (2.8,0) node[below left, black, font=\scriptsize] {$x_{1}$};
+      \draw[->, gray] (0,-1.7) -- (0,1.9) node[below right, black, font=\scriptsize] {$x_{2}$};
+      \draw[thick, accent] (1.838,-1.838) -- (-1.838,1.838);
+      \draw[thin, black!45] (-2.05,-1.23) -- (-0.41,0.41);
+      \draw[thin, black!45] (-1.45,-0.62) -- (-0.41,0.41);
+      \draw[thin, black!45] (-0.85,-0.93) -- (0.04,-0.04);
+      \draw[thin, black!45] (-0.35,0.07) -- (-0.21,0.21);
+      \draw[thin, black!45] (0.35,-0.03) -- (0.19,-0.19);
+      \draw[thin, black!45] (0.85,0.78) -- (0.04,-0.04);
+      \draw[thin, black!45] (1.45,0.57) -- (0.44,-0.44);
+      \draw[thin, black!45] (2.05,1.38) -- (0.34,-0.34);
+      \fill (-2.05,-1.23) circle (1.8pt);
+      \fill (-1.45,-0.62) circle (1.8pt);
+      \fill (-0.85,-0.93) circle (1.8pt);
+      \fill (-0.35,0.07) circle (1.8pt);
+      \fill (0.35,-0.03) circle (1.8pt);
+      \fill (0.85,0.78) circle (1.8pt);
+      \fill (1.45,0.57) circle (1.8pt);
+      \fill (2.05,1.38) circle (1.8pt);
+      \node[font=\scriptsize, anchor=north] at (0.2,-1.85) {average loss $2.30$};
+    \end{tikzpicture}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.3em}
+  \centering\small Each direction is one hypothesis; $\hypospace_{\featuredim'}$ is all choices of $\featuredim'$ directions.
+  \dictrefs{\dterm{hypospace}{hypothesis space}, \dterm{pca}{principal component analysis (PCA)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The PCA principle}
+  \vspace{0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Choose the $\featuredim'$ directions with the smallest average reconstruction error.
+    \item \textbf{This is an instance of ERM.} Hypothesis space: $\hypospace_{\featuredim'}$, previous slide.
+    \item Loss of a data point: the squared distance to its reconstruction $\mR \mW \featurevec$.
+  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}
+    {\large $\displaystyle \min_{\mW \in \reals^{\featuredim' \times \featuredim},\; \mR \in \reals^{\featuredim \times \featuredim'}}
+      \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize}
+      \underbrace{\normgeneric{\featurevec^{(\sampleidx)} - \mR \mW \featurevec^{(\sampleidx)}}{2}^{2}}_{%
+      \textstyle L\big((\featurevec^{(\sampleidx)}, y^{(\sampleidx)}), h\big)}$}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Encoder $\vz = \mW \featurevec$, the \textbf{code}; decoder $\widehat{\featurevec} = \mR \vz$. Features centred.
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{erm}{empirical risk minimization (ERM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Why the top $\featuredim'$ eigenvectors are the answer}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Sample covariance $\widehat{\mQ} = \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize} \featurevec^{(\sampleidx)} \big(\featurevec^{(\sampleidx)}\big)^{\top}$, features centred.
+    \item Symmetric, psd: $\widehat{\mQ} = \sum_{j=1}^{\featuredim} \eigval{j}\, \eigvecCov^{(j)} (\eigvecCov^{(j)})^{\top}$, $\eigval{1} \ge \cdots \ge \eigval{\featuredim} \ge 0$.
+    \item For orthonormal $\mR$ the best encoder is $\mW = \mR^{\top}$: a projection.
+    \item Error $= \tr{\widehat{\mQ}} - \tr{\mR^{\top} \widehat{\mQ} \mR}$: smallest for the top $\featuredim'$, leaving $\sum_{j = \featuredim'+1}^{\featuredim} \eigval{j}$.
+  \end{itemize}
+  \dictref{principal component analysis (PCA), eigenvalue decomposition (EVD)}{pca}
+  \pycall{PCA(n\_components=d).fit(X); .components\_, .explained\_variance\_, .transform(X)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The PCA algorithm}
+  \begin{algobox}
+  \footnotesize
+  \begin{algorithmic}
+    \Statex \textbf{Input:} feature vectors $\featurevec^{(1)}, \ldots, \featurevec^{(\samplesize)}$, code length $\featuredim'$
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}[1]
+    \State sample covariance matrix
+      $\widehat{\mQ} \gets \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize}
+      \featurevec^{(\sampleidx)} \big(\featurevec^{(\sampleidx)}\big)^{\top}$
+    \State eigenvalue decomposition of $\widehat{\mQ}$: eigenvalues $\eigval{1} \ge \cdots \ge \eigval{\featuredim}$,
+      eigenvectors $\eigvecCov^{(1)}, \ldots, \eigvecCov^{(\featuredim)}$
+    \State encoder matrix
+      $\mW \gets \big(\eigvecCov^{(1)}, \ldots, \eigvecCov^{(\featuredim')}\big)^{\top}$:
+      the top $\featuredim'$ eigenvectors, as its rows
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}
+    \Statex \textbf{Output:} the encoder $\mW$. The code of a patch is $\vz = \mW \featurevec$,
+      the decoder $\mW^{\top}$
+  \end{algorithmic}
+  \end{algobox}
+  \demoref{principal component analysis (PCA)}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The workflow-as-Python slide was dropped 2026-11-20 on the author's annotation: the three code
+% lines above already show how the feature map enters the workflow of sessions 5 to 7.
+% ---------------------------------------------------------------
+\begin{frame}{The code length $\featuredim'$ is a hyperparameter: three guides}
+  \begin{center}
+    \resizebox{0.34\textwidth}{!}{\input{assets/s8/oetscher_codelength.tex}}
+  \end{center}
+  \vspace{-0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item A code of 2 keeps $75\%$ of the variance.
+    \item \textbf{Visualization:} $\featuredim' = 2$ or $3$: every data point is a dot.
+    \item \textbf{Prediction:} choose $\featuredim'$ by the validation error of
+      $\hypothesis \circ \featuretrafovec$, the complete predictor.
+    \item \textbf{The elbow:} where the curve flattens; here around 20.
+  \end{itemize}
+  \dictref{principal component analysis (PCA), hyperparameter}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A code of $\featuredim'$ numbers per patch is compression}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{\hspace{0.015\textwidth}}c@{}}
+      \includegraphics[width=0.23\textwidth]{pythondemos/pca_oetscher_original.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/pca_oetscher_k5.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/pca_oetscher_k10.png} &
+      \includegraphics[width=0.23\textwidth]{pythondemos/pca_oetscher_k15.png} \\
+      {\small original} & {\small $\featuredim' = 5$: $29\%$ left} & {\small $\featuredim' = 10$: $24\%$ left} & {\small $\featuredim' = 15$: $21\%$ left}
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Patches of $\featuredim = 12288$ numbers, rebuilt from a code of $\featuredim'$. The percentages: variance left unexplained.
+  \dictref{principal component analysis (PCA)}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the slides have to say how the video becomes a feature matrix before any
+% method runs on it. Pictures and numbers from sessions/make_s8_webcam.py: the patch shown is the
+% changed patch whose colour moved most, row 65 / column 55 of the 135 x 240 grid.
+\begin{frame}{Two video frames, 32400 data points, six features each}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.01\textwidth}}c@{\hspace{0.015\textwidth}}l@{}}
+      \includegraphics[width=0.175\textwidth]{assets/s8/webcam_frame_a.png} &
+      \includegraphics[width=0.09\textwidth]{assets/s8/webcam_zoom_a.png} &
+      {\small $\featurevec_{A} = (0.07,\, 0.06,\, 0.08)$} \\[0.05em]
+      {\scriptsize frame A, 12:14:40} & {\scriptsize the marked patch: a jacket} & \\[0.2em]
+      \includegraphics[width=0.175\textwidth]{assets/s8/webcam_frame_b.png} &
+      \includegraphics[width=0.09\textwidth]{assets/s8/webcam_zoom_b.png} &
+      {\small $\featurevec_{B} = (0.69,\, 0.72,\, 0.73)$} \\[0.05em]
+      {\scriptsize frame B, one second later} & {\scriptsize the same patch: snow} & \\
+    \end{tabular}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.25em}\small
+    \item Both frames are cut into $8 \times 8$ patches: $135 \times 240 = 32400$ of them.
+    \item A data point is a patch; its features are its mean colour in A, then in B.
+    \item $\featurevec = (\featurevec_{A}, \featurevec_{B})$, $\featuredim = 6$; most patches: $\featurevec_{A} = \featurevec_{B}$.
+  \end{itemize}
+  \centering\webcamcredit
+  \dictrefs{\dterm{featurevec}{feature vector}, \dterm{featuremtx}{feature matrix}}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the webcam run of PCA was never shown, only its codes. This slide is the run
+% itself -- the three leading eigenvectors of the 32400 x 6 sample covariance matrix, printed by
+% sessions/make_s8_webcam.py. The sign of an eigenvector is arbitrary; the script writes u1 with
+% positive entries, so a large z1 means a bright patch, and the z1 axis of the next slide agrees.
+\begin{frame}{What PCA finds here: brightness, colour, change}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.15}\small
+    \begin{tabular}{@{}lccc@{\hspace{1.4em}}ccc@{\hspace{1.6em}}ccl@{}}
+      \toprule
+      & \multicolumn{3}{c}{frame A} & \multicolumn{3}{c}{frame B}
+      & \multicolumn{1}{c}{$\eigval{j}$} & share & reads off \\
+      \cmidrule(r{1.2em}){2-4}\cmidrule(r{1.4em}){5-7}
+      & $r$ & $g$ & $b$ & $r$ & $g$ & $b$ & & & \\
+      \midrule
+      $\eigvecCov^{(1)}$ & $+0.41$ & $+0.42$ & $+0.39$ & $+0.41$ & $+0.42$ & $+0.40$
+        & $0.263$ & $94.2\%$ & brightness \\
+      $\eigvecCov^{(2)}$ & $-0.49$ & $+0.01$ & $+0.51$ & $-0.49$ & $+0.00$ & $+0.51$
+        & $0.014$ & $4.9\%$ & blue $-$ red \\
+      $\eigvecCov^{(3)}$ & $-0.41$ & $-0.43$ & $-0.39$ & $+0.40$ & $+0.42$ & $+0.40$
+        & $0.002$ & $0.75\%$ & B $-$ A \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.25em}\small
+    \item $\eigvecCov^{(1)}$, $\eigvecCov^{(2)}$ read A and B alike: the still picture.
+    \item $\eigvecCov^{(3)}$ is $(1,1,1,-1,-1,-1)/\sqrt{6}$: frame B minus frame A.
+    \item A code of 2 keeps $99.1\%$ of the variance --- and drops $\eigvecCov^{(3)}$.
+  \end{itemize}
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{evd}{eigenvalue decomposition (EVD)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The codes: a third feature holds the movement}
+  \begin{columns}[c]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=\textwidth, height=0.56\textwidth,
+          xlabel={$z_{1}$}, ylabel={$z_{3}$},
+          axis lines=left, tick label style={font=\scriptsize}, label style={font=\small},
+          legend columns=2, legend cell align=left,
+          legend style={font=\scriptsize, draw=none, at={(0.5,1.01)}, anchor=south,
+                        /tikz/every even column/.append style={column sep=0.35cm}}]
+          \addplot[only marks, mark=*, mark size=0.5pt, black!55] table[col sep=comma, x=z1, y=z3]{assets/s8/webcam_scatter_z13_bg.csv};
+          \addlegendentry{2500 unchanged}
+          \addplot[only marks, mark=*, mark size=0.7pt, wine] table[col sep=comma, x=z1, y=z3]{assets/s8/webcam_scatter_z13_changed.csv};
+          \addlegendentry{873 changed}
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \renewcommand{\arraystretch}{1.2}\small
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        best cluster of 5 & GMM & $k$-means \\
+        \midrule
+        $\featuredim' = 2$ & $0.07$ / $0.34$ & $0.06$ / $0.30$ \\
+        $\featuredim' = 3$ & $\mathbf{0.96}$ / $\mathbf{0.97}$ & $0.06$ / $0.30$ \\
+        $\featuredim' = 6$ & $1.00$ / $1.00$ & $0.06$ / $0.30$ \\
+        \bottomrule
+      \end{tabular}\\[0.3em]
+      {\scriptsize precision / recall of the changed patches}
+    \end{column}
+  \end{columns}
+  \vspace{-0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.15em}\small
+    \item Along $z_{3}$ the changed patches spread $0.28$, the rest $0.006$.
+    \item A code of 2 has no $z_{3}$: the skiers hide behind the brightness.
+    \item With $\featuredim' = 3$ a GMM finds them; $k$-means splits by brightness.
+  \end{itemize}
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{gmm}{Gaussian mixture model (GMM)}, \dterm{kmeans}{$k$-means}}
+  \pycall{GaussianMixture(n\_components=5).fit(Z); Z = PCA(n\_components=3).fit\_transform(X)}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: one slide per variant, against PCA, in the deck's own template: what changes
+% is the hypothesis space, the loss, or both. PPCA needs no third column -- its Gaussian enters as
+% the loss -ln p(x), and sigma^2 * (-2 ln p) -> the squared reconstruction error as sigma^2 -> 0,
+% so PCA is the limit of PPCA (Tipping & Bishop 1999; checked numerically 2026-11-20).
+% Each slide sits before that variant's demo.
+% ===============================================================
+\sectionframe{Three variants of PCA}{dictionary entries: probabilistic PCA, robust PCA}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the generative model behind PPCA, before the table of H and L. Drawn with
+% equal x and y units, so the noise circle is a circle. w = (2,1)/sqrt(5) * 1.5, sigma = 0.35,
+% codes z = -1.45, -0.8, -0.15, 0.55, 1.25 and Gaussian noise (seed 20): the five points sit
+% 0.44, 0.50, 0.22, 0.45, 0.48 away from their feet on the line. The pale ellipse is the two-sd
+% contour of W W^T + sigma^2 I: semi-axes 3.08 and 0.70 at 26.6 degrees.
+\begin{frame}{The model behind PPCA: a line plus round noise}
+  \begin{center}
+    \begin{tikzpicture}[x=0.72cm, y=0.72cm, font=\small]
+      \draw[->, thick] (-0.2,0.0) -- (6.3,0.0) node[below left] {$x_{1}$};
+      \draw[->, thick] (-0.2,0.0) -- (-0.2,4.3) node[right] {$x_{2}$};
+      \draw[very thick, accent!25] (3,2) ellipse [x radius=3.08, y radius=0.70, rotate=26.57];
+      \draw[very thick, accent] (0.32,0.66) -- (5.68,3.34);
+      \node[accent, above left=1pt and -2pt] at (5.68,3.34) {$\mW \vz + \bm{\mu}$};
+      \node[mark size=4pt, very thick, accent] at (3,2) {\pgfuseplotmark{x}};
+      \node[accent, below right=0pt and 2pt] at (3,2) {$\bm{\mu}$};
+      \foreach \fx/\fy in {1.05/1.03, 1.93/1.46, 2.80/1.90, 3.74/2.37, 4.68/2.84}
+        \fill[accent] (\fx,\fy) circle (1.4pt);
+      \foreach \px/\py in {0.93/1.45, 2.42/1.57, 2.94/1.73, 3.42/2.05, 4.33/3.16}
+        \fill[black] (\px,\py) circle (2.4pt);
+      \draw[dashed, very thick, wine] (4.68,2.84) circle (0.70);
+      \draw[->, thick, wine] (4.68,2.84) -- (4.33,3.16);
+      \node[wine, right=2pt] at (5.38,2.55) {$\sigma^{2} \mI$: round noise};
+      \node[above left=-1pt and 0pt] at (4.33,3.16) {$\featurevec$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.2em}\small
+    \item A patch is drawn, not placed: $\vz \sim \mvnormal{\bm{0}}{\mI}$, then $\featurevec = \mW \vz + \bm{\mu} + \bm{\varepsilon}$.
+    \item $\mW$ spans the line, a plane once $\featuredim' > 1$: the low-rank part.
+    \item The noise is \textbf{round}: $\bm{\varepsilon} \sim \mvnormal{\bm{0}}{\sigma^{2} \mI}$, one number for all directions.
+    \item Together: $\featurevec \sim \mvnormal{\bm{\mu}}{\mW \mW^{\top} + \sigma^{2} \mI}$, the pale ellipse. $\sigma^{2} \to 0$ gives PCA.
+  \end{itemize}
+  \dictrefs{\dterm{ppca}{probabilistic PCA}, \dterm{mvndist}{multivariate normal distribution}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Probabilistic PCA: one more number, a new loss}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{PCA} & \textbf{probabilistic PCA} \\
+    \midrule
+    $\hypospace$: encoder, decoder & linear $\mW$, $\mR$ & a matrix $\mW$, a mean $\bm{\mu}$, a number $\sigma^{2}$ \\
+    loss $L$ & squared error & $-\ln \mvneval{\featurevec}{\bm{\mu}}{\mW \mW^{\top} + \sigma^{2} \mI}$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item ERM with this loss is maximum likelihood, as for the GMM of S7.
+    \item \textbf{The encoder} is the posterior mean $\mM^{-1} \mW^{\top} (\featurevec - \bm{\mu})$, $\mM = \mW^{\top} \mW + \sigma^{2} \mI$.
+    \item What it buys: every patch gets a density, not just a distance.
+  \end{itemize}
+  \dictrefs{\dterm{ppca}{probabilistic PCA}, \dterm{pca}{principal component analysis (PCA)}}
+  \pycall{PCA(n\_components=d): .score\_samples(X), .noise\_variance\_ are PPCA's}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The three panels added 2026-11-20 on the author's annotation: the same demo for plain PCA beside
+% PPCA. Plain PCA ranks by the distance to the subspace, PPCA by the density; the sets they mark
+% almost coincide (843 of 873 patches). Numbers from sessions/make_s8_webcam.py.
+\begin{frame}{Probabilistic PCA: a density for every patch}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.022\textwidth}}c@{\hspace{0.022\textwidth}}c@{}}
+      \includegraphics[width=0.30\textwidth]{assets/s8/webcam_pca_b.png} &
+      \includegraphics[width=0.30\textwidth]{assets/s8/webcam_ppca_b.png} &
+      \includegraphics[width=0.30\textwidth]{assets/s7/changed_b.png} \\
+      {\scriptsize PCA: furthest from the subspace} & {\scriptsize PPCA: least likely} &
+      {\scriptsize a GMM: the patches that changed}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.25em}
+    \item Closed form: the PCA directions and $\sigma^{2} = 0.0006$.
+    \item Each panel marks $873$ patches: PCA gets $614$ right, PPCA $610$ ($70\%$).
+    \item What PPCA adds is the scale: a density, comparable across data sets.
+  \end{itemize}
+  \centering\webcamcredit
+  \dictrefs{\dterm{ppca}{probabilistic PCA}, \dterm{pca}{principal component analysis (PCA)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Sparse PCA: the change is the hypothesis space}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{PCA} & \textbf{sparse PCA} \\
+    \midrule
+    $\hypospace$: encoder, decoder & any $\mW$, $\mR$ & rows of $\mW$ with few nonzeros \\
+    loss $L$ & squared error & squared error \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item A penalty on $\mW$ prices every nonzero; its weight is a hyperparameter.
+    \item A direction then reads a handful of the 768 pixel values, not all.
+    \item A readable direction: you can name the pixels it reads.
+  \end{itemize}
+  \dictref{principal component analysis (PCA)}{pca}
+  \pycall{SparsePCA(n\_components=d, alpha=...)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Robust PCA: the change is the loss}
+  \renewcommand{\arraystretch}{1.35}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{PCA} & \textbf{robust PCA} \\
+    \midrule
+    $\hypospace$: encoder, decoder & linear $\mW$, $\mR$ & linear, and a sparse $\mS$ beside it \\
+    loss $L$ & squared error & $\normgeneric{\mL}{*} + \lambda \normgeneric{\mS}{1}$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item With the squared error one faulty entry tilts the direction it sits on.
+    \item The $\ell_{1}$ part lets those entries sit in $\mS$ instead, at a price.
+    \item What it buys: the directions stay where the bulk of the data is.
+  \end{itemize}
+  \dictrefs{\dterm{rpca}{robust PCA}, \dterm{pca}{principal component analysis (PCA)}}
+  \pycall{no class --- the shrinkage loop of ``Robust PCA, as code'', over numpy.linalg.svd}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Robust PCA as feature learning: a frame is a data point}
+  \begin{center}
+    {\normalsize PCA: $\displaystyle \min_{\mL:\ \operatorname{rank} \mL \le \featuredim'} \normgeneric{\mX - \mL}{F}^{2}$
+    \qquad robust PCA: $\displaystyle \min_{\mL, \mS} \normgeneric{\mL}{*} + \lambda \normgeneric{\mS}{1}$ with $\mL + \mS = \mX$}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \textbf{The same video, cut differently:} a data point is now a whole frame.
+    \item Its features are its $129600$ grey pixels: $\samplesize = 25 \ll \featuredim$, the curse again.
+    \item A still camera: the 25 rows barely differ, so $\mX$ is low rank plus the skiers.
+    \item $\mL = \mZ \mR$: a code per frame, one decoder; $\mS$ is what the code skips.
+  \end{itemize}
+  \dictref{robust PCA, principal component analysis (PCA)}{rpca}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Robust PCA splits a video into background and movement}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.022\textwidth}}c@{\hspace{0.022\textwidth}}c@{}}
+      \includegraphics[width=0.27\textwidth]{assets/s8/webcam_rpca_frame.png} &
+      \includegraphics[width=0.27\textwidth]{assets/s8/webcam_rpca_lowrank.png} &
+      \includegraphics[width=0.27\textwidth]{assets/s8/webcam_rpca_sparse.png} \\
+      {\small frame 12 of 25: one column of $\mM$} & {\small its column of $\mL$, rank 9} & {\small its column of $\mS$, brightened}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.3em}
+    \item $\min \normgeneric{\mL}{*} + \lambda \normgeneric{\mS}{1}$ with $\mL + \mS = \mM$, $\lambda = 1/\sqrt{129600}$.
+    \item $\mL$ is what all 25 frames share; the skiers are the loud $0.84\%$ of $\mS$.
+    \item The squared error would pull the skiers into $\mL$; the $\ell_{1}$ part does not.
+  \end{itemize}
+  \centering\webcamcredit
+  \dictref{robust PCA}{rpca}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Robust PCA, as code}
+  \begin{editorbox}{make\_s8\_webcam.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+lam = 1 / np.sqrt(max(M.shape))        # lambda = 1/sqrt(max(m, d))
+L = S = Y = np.zeros_like(M)
+for it in range(500):                  # inexact augmented Lagrangian
+    U, s, Vt = np.linalg.svd(M - S + Y / mu, full_matrices=False)
+    L = (U * np.maximum(s - 1 / mu, 0)) @ Vt   # shrink singular values
+    S = soft(M - L + Y / mu, lam / mu)         # shrink entries to 0
+    Y += mu * (M - L - S); mu = min(1.5 * mu, mu_max)
+    if np.linalg.norm(M - L - S) < 1e-7 * np.linalg.norm(M): break
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{-0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.15em}
+    \item One SVD of a $129600 \times 25$ matrix per step; $37$ steps here.
+    \item PCA is the same SVD once, with no shrinking and no $\mS$.
+    \item \texttt{soft(A, t)} $= \operatorname{sign}(A)\max(|A| - t, 0)$ entrywise. No gradient step.
+  \end{itemize}
+  \dictref{singular value decomposition (SVD)}{svd}
+\end{frame}
+
+% ===============================================================
+\sectionframe{Nonlinear feature learning with an autoencoder}{dictionary entries: autoencoder, self-supervised learning}
+
+% ---------------------------------------------------------------
+\begin{frame}{An encoder, a code, a decoder, learned together}
+  \begin{center}
+    \phifig{\resizebox{0.80\textwidth}{!}{\input{assets/dict/autoencoder-1.tex}}}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    {\large $\displaystyle \min_{\featuretrafovec \in \hypospace,\; \featuretrafovec^{*} \in \hypospace^{*}}
+      \frac{1}{\samplesize} \sum_{\sampleidx=1}^{\samplesize}
+      \loss\Big( \featurevec^{(\sampleidx)},\, \featuretrafovec^{*}\big( \featuretrafovec( \featurevec^{(\sampleidx)} ) \big) \Big)$}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small No labels: the data point is its own label, \textbf{self-supervised learning}.
+  \dictref{autoencoder, self-supervised learning}{autoencoder}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Linear maps, trained by gradient descent: PCA again}
+  \begin{editorbox}{autoencoder.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+for _ in range(steps):             # W: d' x d encoder, R: d x d' decoder
+    Z = A @ W.T                    # the codes
+    E = A - Z @ R.T                # residual, m x d
+    gR = -2.0 * E.T @ Z / n        # gradient of the average error w.r.t. R
+    gW = -2.0 * (E @ R).T @ A / n  # ... and w.r.t. W
+    R -= lr * gR                   # one GD step each (S3)
+    W -= lr * gW
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.2em}
+  \begin{center}
+    \sourcebox{reconstruction error, 768 pixel values per patch (make\_s8\_oetscher.py)}{%
+      code of 1: autoencoder $18.2324$, PCA $18.2321$ \\ code of 2: autoencoder $13.7316$, PCA $13.7310$}
+  \end{center}
+  \vspace{-0.2em}
+  \centering\small Linear maps and the squared error: $\featuretrafovec^{*} \circ \featuretrafovec$ projects onto the PCA subspace.
+  \demoref{autoencoder}{autoencoder}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A deep autoencoder: an ANN on each side}
+  \begin{center}
+    \phifig{\resizebox{0.62\textwidth}{!}{\input{assets/dict/autoencoder-2.tex}}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small The code is the narrowest layer: everything the reconstruction uses passes through it.
+  \dictref{autoencoder, deep net}{autoencoder}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Nonlinearity: a bent cloud, a one-number code}
+  \begin{center}
+    \resizebox{0.42\textwidth}{!}{\input{assets/s8/oetscher_curve.tex}}
+  \end{center}
+  \vspace{0.2em}
+  \centering\small Linear maps with a one-number code put every reconstruction on a line (dashed): error $0.0092$.
+  ANNs follow the bend of the cloud (solid): error $0.0025$, $3.7$ times smaller.
+  \dictref{autoencoder}{autoencoder}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the autoencoder on the webcam patches, the data of the PCA and PPCA panels, so
+% that the three methods answer the same question on the same pictures. Numbers from
+% sessions/make_s8_webcam_ae_rp.py: AE 6-8-2-8-6 on the standardized features, error 0.0546 and 626
+% of the 873 marked patches changed; PCA on the same features, 0.0529 and 612. With a code of 3 the
+% AE marks 265 and a GMM on its code reaches 0.18 / 0.67, against PCA's 0.96 / 0.97.
+\begin{frame}{The same webcam patches through an autoencoder}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.03\textwidth}}c@{}}
+      \includegraphics[width=0.385\textwidth]{assets/s8/webcam_ae_b.png} &
+      \includegraphics[width=0.385\textwidth]{assets/s8/webcam_pca_b.png} \\
+      {\scriptsize autoencoder: the $873$ worst-rebuilt patches} & {\scriptsize PCA, same code length: its $873$}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.25em}\small
+    \item $6 \to 8 \to 2 \to 8 \to 6$, tanh, on the $32400$ patches of the two frames.
+    \item Error $0.0546$; PCA with the same $\featuredim'$: $0.0529$. No bend to follow here.
+    \item Of the marked patches $626$ changed, PCA's $612$: the skiers, both times.
+    \item The cloud is flat, so the ANN buys nothing --- unlike the massif before.
+  \end{itemize}
+  \centering\webcamcredit
+  \dictrefs{\dterm{autoencoder}{autoencoder}, \dterm{pca}{principal component analysis (PCA)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The nonlinear autoencoder, as code}
+  \begin{editorbox}{autoencoder.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+def forward(P, A):
+    H1 = np.tanh(A @ P["A1"] + P["b1"])         # encoder hidden layer
+    Z = H1 @ P["a2"] + P["c2"]                  # the code, one number
+    H2 = np.tanh(Z @ P["a3"] + P["b3"])         # decoder hidden layer
+    Xh = H2 @ P["A4"] + P["b4"]                 # reconstruction
+    return H1, Z, H2, Xh
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item The gain is the shape of the reconstruction: a curve instead of a line.
+    \item Then drop the decoder, keep the code: features for the next task.
+    \item \bad{Keep $\featuredim' < \featuredim$:} at $\featuredim' = \featuredim$ the identity map has error $0$, learns nothing.
+  \end{itemize}
+  \demoref{autoencoder}{autoencoder}
+  \pycall{MLPRegressor(hidden\_layer\_sizes=(12, 1, 12)).fit(X, X)}
+\end{frame}
+
+% ---------------------------------------------------------------
+% The counterpart of S7's 'Local minima, and what to do about them': with ANNs on both sides the
+% reconstruction error is not convex, gradient descent stops where the start sends it.
+\begin{frame}{Starts and local minima return with the ANN}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Linear encoder and decoder: PCA is exact, no start needed.
+    \item Two ANNs: the reconstruction error is not convex in the weights.
+    \item Gradient descent stops where the start sends it.
+    \item \good{Several starts, keep the smallest error}, as for $k$-means and EM (S7).
+  \end{itemize}
+  \dictrefs{\dterm{autoencoder}{autoencoder}, \dterm{gd}{gradient descent (GD)}}
+  \pycall{MLPRegressor(hidden\_layer\_sizes=(12, 1, 12), random\_state=s), several s}
+\end{frame}
+
+% ===============================================================
+\sectionframe{Beyond PCA}{dictionary entries: LDA, sensitive attribute, random projection, Laplacian matrix}
+
+% ---------------------------------------------------------------
+% The LDA slide, 2026-11-20: in the deck's own idiom (sparse PCA changes H, robust PCA changes L),
+% LDA is the method that changes the LOSS -- the only one of the session whose loss contains the
+% label. The hypothesis space is PCA's: a linear map. Fisher's criterion read as ERM: minimize the
+% within-class scatter with the class means held apart.
+\begin{frame}{LDA: the change is the loss --- it reads the label}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{center}
+  \small
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    & \textbf{PCA} & \textbf{LDA} \\
+    \midrule
+    $\hypospace$: encoder & a linear $\mW$ & the same, at most (classes $-$ 1) rows \\
+    criterion & $\normgeneric{\featurevec - \mR \mW \featurevec}{2}^{2}$, no $y$ in it
+      & $\displaystyle\min_{\mW}\tr{\mW\mS_{\rm w}\mW^{\top}}$
+        s.t. $\normgeneric{\mW(\meanvec{+}-\meanvec{-})}{2}^{2}=1$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{-0.5em}
+  \begin{columns}[c]
+    \begin{column}{0.44\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.28cm, y=0.28cm, font=\scriptsize]
+        \draw[->, thick] (-3.6,-3.2) -- (3.3,-3.2) node[below left] {$x_1$};
+        \draw[->, thick] (-3.6,-3.2) -- (-3.6,3.2) node[right] {$x_2$};
+        \foreach \p in {(-2.48,-1.77), (-2.02,-1.38), (-1.73,-0.82), (-1.27,-0.42), (-0.73,-0.12), (-0.39,0.39), (-0.05,0.90), (0.50,1.20), (0.95,1.60), (1.24,2.15), (1.70,2.55)} {\fill[black] \p circle (2.0pt);}
+        \foreach \p in {(-1.81,-2.43), (-1.32,-2.08), (-0.81,-1.74), (-0.40,-1.30), (-0.07,-0.78), (0.30,-0.30), (0.78,0.07), (1.30,0.40), (1.74,0.81), (2.08,1.32), (2.43,1.81)} {\node at \p {$\times$};}
+        \draw[->, very thick, accent] (0,0) -- (2.2,2.2) node[above left=-2pt] {$\eigvecCov^{(1)}$};
+        \draw[->, very thick, wine] (1.2,-1.2) -- (0.2,-0.2) node[pos=0, below right=-2pt] {$\mathbf{w}$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.54\textwidth}
+      \begin{itemize}\setlength{\itemsep}{0.15em}\footnotesize
+        \item PCA cannot see $y$: it keeps $\eigvecCov^{(1)}$, along which the classes overlap.
+        \item $\mS_{\rm w}$ measures spread about each class mean; minimizing it makes each class narrow.
+        \item The constraint prevents $\mW=\bm{0}$ and keeps the two class means apart.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \dictref{linear discriminant analysis (LDA), principal component analysis (PCA)}{lda}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The same eigenvectors can hide a sensitive attribute}
+  \begin{center}
+    \begin{tikzpicture}[x=0.42cm, y=0.42cm, font=\small]
+      \draw[->, thick] (-3.4,-2.4) -- (3.6,-2.4) node[right] {$z_1$};
+      \draw[->, thick] (-3.4,-2.4) -- (-3.4,2.4) node[above] {$z_2$};
+      \foreach \p in {(-2.10,1.20), (-1.80,0.80), (-1.50,1.45), (-1.20,1.00), (-1.05,1.40), (-1.60,1.10), (1.10,1.20), (1.40,0.80), (1.70,1.45), (2.00,1.00), (2.15,1.40), (1.60,1.10)} {\fill[black] \p circle (2.4pt);}
+      \foreach \p in {(-2.10,-1.00), (-1.80,-1.40), (-1.50,-0.75), (-1.20,-1.20), (-1.05,-0.80), (-1.60,-1.10), (1.10,-1.00), (1.40,-1.40), (1.70,-0.75), (2.00,-1.20), (2.15,-0.80), (1.60,-1.10)} {\node at \p {$\times$};}
+      \draw[<->, very thick, leaf] (-4.2,1.1) -- (-4.2,-1.1) node[midway, left, align=right] {label $y$:\\ $\bullet$ above, $\times$ below};
+      \draw[<->, very thick, wine] (-1.6,-3.1) -- (1.6,-3.1) node[midway, below] {sensitive attribute $s$: left or right};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Each data point: raw $\featurevec$, label $y$, and a \textbf{sensitive attribute} $s$ to hide.
+    \item Wanted: $\vz$ that still predicts $y$, but from which no linear map predicts $s$.
+    \item Here: keep $z_{2}$, drop $z_{1}$.
+    \item Rule (book 9.5): the $\eigvecCov^{(j)}$ with the \emph{smallest} $c_{j}^{2}/\eigval{j}$, $c_{j}$ the $s$-correlation.
+  \end{itemize}
+  \dictref{sensitive attribute}{sensattr}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A $\mW$ without learning: random projections}
+  \begin{center}
+    \sourcebox{reconstruction error, 768 pixel values per patch to a code of 2 (make\_s8\_oetscher.py)}{%
+      PCA $13.7310$ \qquad best of 20 random $\mW$ (Gaussian entries) $18.8554$}
+  \end{center}
+  \vspace{0.4em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Draw the entries of $\mW$ at random, Gaussian or $\pm 1$. No data touched.
+    \item PCA decomposes a $\featuredim \times \featuredim$ matrix: the bottleneck.
+    \item Near a $k$-dim.\ subspace: $\featuredim' \gtrsim k \log \featuredim$ random features rebuild $\featurevec$ (book 9.6).
+    \item On the patches: $37\%$ more error, \good{and no eigenvector needed}.
+  \end{itemize}
+  \dictref{random projection}{randomprojection}
+  \pycall{random\_projection.GaussianRandomProjection(n\_components=2).fit\_transform(X)}
+\end{frame}
+
+% ---------------------------------------------------------------
+% Added 2026-11-20: the random projection on the webcam patches, beside the PCA and PPCA panels.
+% sessions/make_s8_webcam_ae_rp.py, W of 3 x 6 Gaussian entries: the 873 patches furthest from the
+% random subspace hold 0 changed ones at seed 0 (median 2 over 20 draws of W), but a GMM on the
+% random code of 3 recovers them -- 0.89 / 0.95 at seed 0, median 0.89 / 0.70 over ten draws, one
+% draw as low as 0.11. PCA with d' = 3 reaches 0.96 / 0.97, with d' = 2 only 0.07 / 0.34.
+\begin{frame}{A random $\mW$ on the webcam: the skiers survive}
+  \begin{center}
+    \begin{tabular}{@{}c@{\hspace{0.03\textwidth}}c@{}}
+      \includegraphics[width=0.385\textwidth]{assets/s8/webcam_rp_b.png} &
+      \includegraphics[width=0.385\textwidth]{assets/s8/webcam_rp_gmm_b.png} \\
+      {\scriptsize furthest from the random subspace} & {\scriptsize a GMM on the random code of $3$}
+    \end{tabular}
+  \end{center}
+  \vspace{-0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.25em}\small
+    \item One draw of $\mW$, $3 \times 6$ Gaussian entries. No data touched.
+    \item Reconstruction error marks the dark forest: $0$ of the $873$ changed.
+    \item Clustering the code finds them: precision $0.89$, recall $0.95$.
+    \item Ten draws: median $0.89$ / $0.70$, one as low as $0.11$. PCA: $0.96$ / $0.97$.
+  \end{itemize}
+  \centering\webcamcredit
+  \dictrefs{\dterm{randomprojection}{random projection}, \dterm{gmm}{Gaussian mixture model (GMM)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Features for the nodes of a graph: the Laplacian matrix}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Some data points have no raw numbers, only links: co-authorship.
+    \item S7 built such a graph for image patches, and its $\mL$.
+    \item Take the eigenvectors of $\mL$ for its $\featuredim'$ \emph{smallest} eigenvalues.
+    \item Node $i$ gets its entries of those eigenvectors: linked nodes land close.
+    \item S7's spectral clustering is $k$-means on exactly these learned features.
+  \end{itemize}
+  \dictref{Laplacian matrix, spectral clustering}{LapMat}
+  \pycall{manifold.SpectralEmbedding(n\_components=d).fit\_transform(X)}
+\end{frame}
+
+% ===============================================================
+% 7  WRAP-UP: the four methods side by side, the open lab
+% ===============================================================
+\sectionframe{Wrap-up and open lab}{the four methods side by side, and the Krems weather}
+
+% ---------------------------------------------------------------
+\begin{frame}{The four methods, side by side}
+  \renewcommand{\arraystretch}{1.25}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}lllll@{}}
+    \toprule
+    & \textbf{PCA} & \textbf{probabilistic PCA} & \textbf{robust PCA} & \textbf{autoencoder} \\
+    \midrule
+    encoder $\featuretrafovec$ & $\mW \featurevec$ & $\mM^{-1} \mW^{\top} (\featurevec - \bm{\mu})$ & $\mW$ on $\mL$ & an ANN \\
+    decoder $\featuretrafovec^{*}$ & $\mW^{\top} \vz$ & $\mW \vz + \bm{\mu}$ & $\mR \vz$ & an ANN \\
+    loss $L$ & squared error & $-\ln$ density & $\normgeneric{\mL}{*} + \lambda \normgeneric{\mS}{1}$ & squared error \\
+    solved by & one EVD & closed form or EM & alternating shrinkage & gradient descent \\
+    what it adds & --- & a density per patch & a sparse $\mS$ beside $\mL$ & a bent reconstruction \\
+    starts, local minima & none & none & none & \bad{yes} \\
+    hyperparameters & $\featuredim'$ & $\featuredim'$ & $\featuredim'$, $\lambda$ & $\featuredim'$, the layers \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Labels appear in no column: they enter afterwards, when $\vz$ is handed to ERM.
+  \dictref{feature learning}{featlearn}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Open lab: the Krems weather features}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}\small
+    \item Run \texttt{featlearn.py} from the demo page; it fetches the data itself.
+    \item Read the printed checks. Find $13.52$, $10.21$ and $110.86$ among them.
+    \item Change the code length from 2 to 1, 3 and 5; report $\valerror$ for each.
+    \item Replace PCA by a random $\mW$ (the script does it once). How much worse?
+    \item Keep your table: S9--S11 forecast from these Krems days.
+  \end{enumerate}
+  \vspace{0.2em}
+  \centering\small $\samplesize = 361 > \featuredim = 40$: no high-dimensional regime, so the raw features win here,
+  $\valerror = 10.21$ against $13.52$.
+  \demoref{feature learning}{featlearn}
+\end{frame}
+
+% ---------------------------------------------------------------
+% A5, 2026-11-21: the session that was 'lab only' now carries the assignment, because the PCA
+% of this deck is exactly what it asks for. Narrowed 22.11 to plain PCA and two feature vectors,
+% so the title says two ways, not three. Hand-out after the session, due Thu
+% 10.12; S9 keeps its reinforcement learning but launches nothing (session1-slides.tex, the plan).
+\begin{frame}[c]{A5: find the skiers, two ways}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{A5 is in Teams after this session, due Fri 18.12, 23:59.}
+    \item Patches of $16 \times 16$: $8040$ data points. \textbf{Plain PCA}, $\featuredim' = 2$.
+    \item \textbf{A:} one frame, all $768$ pixel values. \textbf{B:} two frames, mean colour.
+    \item Both times: mark the \textbf{largest reconstruction errors}, then look.
+    \item \good{The point:} the feature vector decides what ``unusual'' means.
+  \end{itemize}
+  \dictrefs{\dterm{pca}{principal component analysis (PCA)}, \dterm{evd}{eigenvalue decomposition (EVD)}, \dterm{featurevec}{feature vector}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Wrap-up for Session 8}
+  \begin{itemize}\setlength{\itemsep}{0.85em}
+    \item Feature learning: a map $\featuretrafovec$ to new features, learned without labels.
+    \item Fewer features: visualization, compression, and potentially lower effective complexity;
+      validation decides whether prediction improves.
+    \item Optimal linear feature learning is PCA; the autoencoder adds ANNs.
+    \item PCA ignores labels: LDA uses them; a random $\mW$ needs no learning.
+    \item \textbf{A5 is due Fri 18.12}; \textbf{next:} reinforcement learning, Sat 05.12.
+    \item \textbf{Now: the open lab.} Bring your questions.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The dictionary entries this session presented (1 of 2)}
+  \setlength{\tabcolsep}{2pt}
+  \begin{dictlist}
+    \dictrow{featlearn}{feature learning}{a feature transformation, learned from data}
+    \dictrow{dimred}{dimensionality reduction}{fewer features: statistical, computational, visual}
+    \dictrow{pca}{principal component analysis (PCA)}{linear encoder and decoder; eigenvectors of $\widehat{\mQ}$}
+    \dictrow{autoencoder}{autoencoder}{same criterion, an ANN on each side}
+    \dictrow{ppca}{probabilistic PCA}{the PCA subspace as a Gaussian; a density per patch}
+    \dictrow{rpca}{robust PCA}{low rank plus sparse; the skiers land in $\mS$}
+    \dictrow{selfsupervisedlearning}{self-supervised learning}{the label is made from the data point itself}
+  \end{dictlist}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The dictionary entries this session presented (2 of 2)}
+  \setlength{\tabcolsep}{2pt}
+  \begin{dictlist}
+    \dictrow{highdimregime}{high-dimensional regime}{$\effdim{\hypospace} > \samplesize$: the training error says nothing}
+    \dictrow{lda}{linear discriminant analysis (LDA)}{a linear feature map chosen with the labels}
+    \dictrow{sensattr}{sensitive attribute}{what the learned features must not reveal}
+    \dictrow{randomprojection}{random projection}{a $\mW$ drawn at random, no learning}
+    \dictrow{LapMat}{Laplacian matrix}{features for the nodes of a graph (S7)}
+  \end{dictlist}
 \end{frame}
 
 \end{document}

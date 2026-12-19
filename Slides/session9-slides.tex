@@ -1,18 +1,49 @@
-% MLR1ILV -- Session 9 slides (Sat 05.12.2026 10:00, Campus block) -- Reinforcement learning
+% MLR1ILV -- Session 9 slides (Sat 05.12.2026 09:00--12:30, Campus block) -- Mini-Hackathon
 % Student-facing, ENGLISH. Compile: pdflatex session9-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-% Q-learning specifically: the official module descriptor names it.
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth;
+% terms per terminology-sheet.md (Dictionary of Applied ML), rev. 2026-09-28.
+%
+% WHAT CHANGED (02.12.2026). This session is now a hackathon for its whole 3.5 hours: nothing
+% is lectured in the room. The online-learning lecture that used to take the first hour is
+% session10-slides.tex (Fri 11.12), where it is taught live together with reinforcement learning.
+% This deck points at it in four lines and then gets out of the way. The block is paced in two
+% work stints with a checkpoint between them, because 3.5 unstructured hours do not hold.
+% Reinforcement learning is the last part of session10-slides.tex (03.12.2026).
+% Submission is the Teams Assignment only, closing 12:30, ungraded: S9_Group<n>_answers.txt
+% plus S9_Group<n>.py, NO verification log (02.12.2026) -- the log belongs to the graded
+% assignments. A5 is due Fri 18.12 (moved there on 02.12); A6 was dropped on 02.12.2026:
+% five assignments, A1--A5.
+% The reference task (03.12.2026, population change of Lower Austria since 1991) is walked
+% through as the "Example" after every step. refsol/s9_reference_task.py writes its assets.
+% RHYTHM (04.12.2026): the morning is seven timed steps, each one frame of instructions and one
+% Example frame, because the instructor may not be in the room: questions go to the Teams
+% channel and are answered there. Nothing is lectured.
 \documentclass[11pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{9}
 
+% the reference task's series figure is pgfplots (refsol/s9_reference_task.py writes it)
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 9]{Session 9: When nobody tells you the right answer}
+\subtitle[Session 9]{Session 9: Mini-Hackathon}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Sat 05.12.2026]{Sat 05.12.2026, 10:00 --- Campus Krems}
+\date[Sat 05.12.2026]{Sat 05.12.2026, 09:00--12:30, room G.3.13}
 
+
+% one step of the morning: label with its time, title, what to do, and when it is done
+\newcommand{\stepframe}[4]{%
+  \begin{frame}{#1: #2}
+    \vspace{0.3em}
+    #3\par
+    \if\relax\detokenize{#4}\relax\else
+      \vspace{1.0em}
+      \good{Done when:} #4\par
+    \fi
+  \end{frame}}
 \begin{document}
 
 \begin{frame}
@@ -20,195 +51,489 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{The loss is a value judgment:} what should a late error cost?
-          \hfill{\small$\sim$35\,min}
-    \item \textbf{Online learning:} the data arrives one day at a time.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Reward instead of labels:} Q-learning. \hfill{\small$\sim$45\,min}
-    \item \textbf{Reward hacking:} scoring well without being any good.
-          \hfill{\small$\sim$30\,min}
-    \item \textbf{Start A5} + debrief. \hfill{\small$\sim$45\,min}
-  \end{enumerate}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Start with the winegrower, not the algorithm}
+% The lecture this session used to open with is Session 10 now (03.12.2026). Four lines, not a
+% summary: enough that a student knows what is coming, and no more.
+\begin{frame}{Today's lecture moved to Session 10}
+  % slide-lint: allow F1   the three video frames belong under these four lines
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item \textbf{Fri 11.12, 17:15}: online learning and reinforcement learning methods.
+    \item They run continuously, as new data points arrive over time $t = 1, 2, \ldots$
+    \item At each time $t$ they compute a prediction and receive a feedback $r^{(t)}$.
+    \item From that feedback the model parameters are updated: $w^{(t)} \mapsto w^{(t+1)}$.
+  \end{itemize}
+  \vspace{0.2em}
   \begin{center}
-    {\LARGE\emph{Picking a week early costs one quality class.\\[0.4em]
-    Picking a week late can cost the crop.}}
+    \foreach \i/\lab/\ang in {0/{t-1}/105, 1/{t}/90, 2/{t+1}/70} {%
+      \begin{tikzpicture}
+        \node[anchor=south west, inner sep=0] (img) at (0,0)
+          {\includegraphics[height=3.3cm]{assets/s10/turn-\i s.png}};
+        \draw[->, red, line width=1.4pt] ([yshift=-0.4cm]img.center) -- ++(\ang:1.5cm)
+          node[pos=1, above, font=\small, fill=white, fill opacity=0.75, text opacity=1,
+               inner sep=1.5pt] {$w^{(\lab)}$};
+      \end{tikzpicture}\hspace{0.5cm}}
   \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    {\small So: should being 5 days early and 5 days late cost the same?}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Squared error says yes. The winegrower says no.}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Squared error charges $25$ for $-5$ days and $25$ for $+5$ days.
-    \item It is \textbf{symmetric}, because that is convenient, not because it is true.
-    \item Spätlese $\rightarrow$ Kabinett is a bad day. Rot is a ruined year.
-    \item An \emph{asymmetric} loss charges more for late than for early.
-    \item \bad{Same data, same model, different loss, different advice.}
-  \end{itemize}
-  \dictref{loss, empirical risk}{loss}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{What changes when you make the loss asymmetric}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Under squared error, the best single answer is the \textbf{mean}.
-    \item Under an asymmetric (pinball) loss, it is a \textbf{quantile}.
-    \item Charge late errors three times more and the answer moves \emph{earlier}.
-    \item Nothing was retrained. Only the question of ``what counts as wrong''.
-    \item \good{That is the whole idea: the loss encodes whose problem it is.}
-  \end{itemize}
-  \vspace{0.5em}
-  \begin{center}\small This is term-project second question (v), if you want it.\end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Step 1: the data stops arriving all at once}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Until now: a whole table, fitted in one go. \texttt{fit(X, y)}.
-    \item Reality: today happens, then tomorrow happens. One row at a time.
-    \item \textbf{Online learning:} predict, see the truth, nudge the weights, repeat.
-    \item It is the S3 gradient step, run once per day, forever.
-    \item Still a loss, still a label. Just arriving in instalments.
-  \end{itemize}
   \dictref{online learning}{onlinelearning}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Step 2: now take the label away}
-  \begin{center}
-    {\LARGE\emph{The grower never tells you\\[0.3em] the right harvest date.}}
+\mlpictureframe[The ML Principle]{on data nobody in this room has seen before.}
+
+% ---------------------------------------------------------------
+\begin{frame}{What today's mini hackathon is about}
+  You apply the methods of this course to real data, to answer a question a local
+  administration might ask. One such question, worked on the next slides as the example:
+  \begin{center}\itshape
+    ``Does access -- to jobs, to higher schools, to the Westbahn -- explain how much\\
+    the population of a municipality of Lower Austria changed since 1991?''
   \end{center}
-  \vspace{1.2em}
+  Your group's question is in its brief, \texttt{S9-Group<n>.pdf}, in the zip of the
+  Teams post. After every step below, one frame shows that step on the example.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Your group, and your task}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item 30 of you in seven groups; your group's material (zip) is in the Teams post.
+    \item Every group answers its question with \textbf{binary classification}.
+    \item Deliverable per group: \texttt{S9\_Group<n>\_answers.txt} and \texttt{S9\_Group<n>.py}.
+    \item Each of you attaches both files to the Teams Assignment ``S9 Hackathon''.
+    \item \good{The Assignment closes at 12:30. It is not graded.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+% the schedule: eight rows are the morning, one per step and the break
+\begin{frame}{The morning, step by step: a suggested schedule}
+  % slide-lint: allow B5
+  \begin{enumerate}\setlength{\itemsep}{0.45em}
+    \item \textbf{Sit together, get Python running.} \hfill{\small 09:00--09:15}
+    \item \textbf{The question, then: what is one data point, what is its label?} \hfill{\small 09:15--09:45}
+    \item \textbf{A feeling for the data:} the raw file, one picture. \hfill{\small 09:45--10:15}
+    \item \textbf{The split and the baseline.} \hfill{\small 10:15--10:45}
+    \item[] Break. \hfill{\small 10:45--11:00}
+    \item[5.] \textbf{A first classifier,} measured against the baseline. \hfill{\small 11:00--11:20}
+    \item[6.] \textbf{One change at a time,} each one measured. \hfill{\small 11:20--12:00}
+    \item[7.] \textbf{Write the report,} attach both files. \hfill{\small 12:00--12:30}
+  \end{enumerate}
+  \vspace{0.3em}
+  \centering\small The schedule is a recommendation, not a rule: your group sets its own pace.
+  Only the Teams Assignment deadline, 12:30, is fixed. If a step takes long, a report with a
+  baseline and one classifier beats one without a baseline.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Questions during the morning}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Post the question in the course channel in Teams, with your group number.
+    \item I will try to answer timely, whether I am in the room or not.
+    \item Paste the error message or the number itself, not a description of it.
+    \item A question one group has, another group might have too! Read the channel.
+    \item \bad{Stuck for 15 minutes without asking is 15 minutes lost.}
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+% STEP 1
+% The seating plan is drawn onto the room plan of G.3.13 that Facility Services sent on
+% 04.12.2026 (planning/S9-room-G313-plan.png): five rows of nine seats in tables of two, no
+% aisle, chairs facing the lecturer's desk on the right; the doors are in the bottom right
+% corner. Row 1 is the line of tables nearest the desk. A group takes three seats in one row
+% and three right behind, so the front three turn round; groups 1-6 fill rows 1-4, group 7
+% sits along row 5. The rectangles are placed in fractions of the image's width and height.
+\stepframe{Step 1, 09:00--09:15}{Sit together}{%
+  % slide-lint: allow F1   the seating plan sits beside the instructions
+  \begin{columns}[T]
+    \begin{column}{0.47\linewidth}
+      \small The plan on the right is G.3.13: the desk and the screen on the right, the
+      doors at the bottom right, five rows of nine seats. Sit as a cluster, not in a line:
+      three seats in one row and up to three right behind, so the front three turn
+      round. Take the seats your group is drawn on.\par
+      \vspace{0.5em}
+      At least one laptop in the group runs Python with \texttt{uv} and has the group's zip
+      unpacked: the brief, the data files, \texttt{S9\_Group<n>.py},
+      \texttt{S9\_Group<n>\_answers.txt}. Run the script once as it is.
+    \end{column}
+    \begin{column}{0.51\linewidth}
+      \centering
+      \begin{tikzpicture}
+        \node[anchor=south west, inner sep=0] (img) at (0,0)
+          {\includegraphics[height=5.7cm]{planning/S9-room-G313-plan.png}};
+        \begin{scope}[x={(img.south east)}, y={(img.north west)}]
+          \foreach \g/\xa/\xb/\ya/\yb in {1/0.536/0.754/0.684/0.900, 2/0.536/0.754/0.468/0.684,
+                                          3/0.536/0.754/0.252/0.468, 4/0.272/0.490/0.684/0.900,
+                                          5/0.272/0.490/0.468/0.684, 6/0.272/0.490/0.252/0.468,
+                                          7/0.140/0.226/0.397/0.755} {%
+            \fill[accent, opacity=0.22, rounded corners=2pt] (\xa,\ya) rectangle (\xb,\yb);
+            \draw[accent, thick, rounded corners=2pt] (\xa,\ya) rectangle (\xb,\yb);
+            \node[text=accent, font=\small\bfseries, fill=white, fill opacity=0.8, text opacity=1,
+                  inner sep=1.5pt] at ({(\xa+\xb)/2},{(\ya+\yb)/2}) {G\g};}
+          \node[font=\scriptsize, text=black!70, fill=white, inner sep=1pt] at (0.80,0.62) {desk};
+          \node[font=\scriptsize, text=black!70, fill=white, inner sep=1pt] at (0.60,0.08) {doors};
+          \node[font=\scriptsize, text=black!70, fill=white, inner sep=1pt, rotate=90] at (0.93,0.60) {screen};
+        \end{scope}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}}{%
+  \texttt{uv run S9\_Group<n>.py} prints the first rows of your file.}
+
+% ===============================================================
+% STEP 2
+\stepframe{Step 2, 09:15--09:45}{The question, the data point, the label}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Read the question in your brief. Then decide together what \textbf{one data point} is.
+    \item One row of the file? One month, one municipality, one brand?
+    \item What is its \textbf{label}, and how do you encode it as two numbers?
+    \item The brief suggests both; you may change them. The label stays binary.
+    \item Write both definitions into section 2 of the answers file, one sentence each.
+  \end{itemize}}{%
+  the group can say in one sentence what one data point is and how its label is encoded.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 2: data point, label, features, split, baseline, error}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{One data point:} one of 573 municipalities. \textbf{Label:} its change in \%.
+    \item \textbf{Features:} population 1991, jobs within 30 km, km to nearest AHS and BHS.
+    \item \textbf{Split at random,} 458 train, 115 validate: the data points have no time order.
+    \item \textbf{Baseline:} the training set's mean label, $+13.8$ \% for every municipality.
+    \item \textbf{Error:} mean absolute error in percentage points, on the validation set.
+  \end{itemize}
+  \vspace{0.2em}
+  \centering\small The example is a regression, so its error is a mean absolute error. Your
+  label is yes or no: your error is the accuracy, against the majority-label baseline.
+\end{frame}
+
+% ===============================================================
+% STEP 3
+\stepframe{Step 3, 09:45--10:15}{A feeling for the data}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Print the first rows of the file as they are, and the number of rows.
+    \item Count the labels: how many 1, how many 0?
+    \item One picture: the label against one feature, or the data points on a map.
+    \item No feature shows anything? Two PCA features as the axes of a scatter plot.
+    \item Paste what you printed into section 1 of the answers file.
+  \end{itemize}}{%
+  the group has the share of label 1, and one picture it can describe in a sentence.}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Example, step 3: four files from data.statistik.gv.at, as they come}
+  \vspace{-0.4em}
+  {\tcbset{before skip=0.6mm, after skip=0.6mm}\input{assets/s9/ref-raw.tex}}
+  \vspace{-0.3em}
+  {\centering\small Censuses since 1869; every municipality, every year 2011--2024; 5,752 schools;
+  2,118 municipalities with coordinates.\par}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 3: the label on a map, with the Westbahn stations}
   \begin{center}
-    At the end of the season they say only: \textbf{that was a good call},
-    or \textbf{that was a bad one}.
+    \input{assets/s9/ref-map.tex}
   \end{center}
+  {\centering\small 377 grew, 196 shrank; median $+10.4$ \%; Annaberg $-46$ \%,
+  Mitterndorf an der Fischa $+198$ \%. Most growth is around Vienna and along the Westbahn
+  (33 stations, 8 with long-distance trains); most losses are in the north and south-west.\par}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Reward: a blurry, delayed, one-number verdict}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item You never learn the date you \emph{should} have picked. Only good or bad.
-    \item You cannot compute a loss, because you have nothing to compare to.
-    \item \textbf{Treat the reward as a noisy estimate of negative loss.}
-    \item Noisy: a good call in a bad year may still be rated badly.
-    \item Delayed: the verdict arrives months after the decision.
-  \end{itemize}
-  \dictref{reward, policy}{reward}
+\begin{frame}{Example, step 3: two of the features against the label}
+  \begin{center}
+    \input{assets/s9/ref-scatter.tex}
+  \end{center}
+  \vspace{-0.3em}
+  {\centering\small Over a million jobs within 30 km (around Vienna): 100 municipalities, median
+  $+38$ \%; under 100,000: 222, median $-6$ \%. Over 15 km from an AHS: 98, six grew over 25 \%.\par}
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}{Q-learning, without the machinery}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Keep a table: for each \emph{situation}, the value of each \emph{action}.
-    \item Situation = the season so far. Action = pick in week 36, 37, 38 \ldots
-    \item Try an action, collect the reward, \textbf{nudge that table entry}.
-    \item Mostly take the best-known action; sometimes try another on purpose.
-    \item That deliberate wandering is \textbf{exploration}, and without it you learn nothing.
-  \end{itemize}
-  \dictref{reinforcement learning, Q-learning}{reinforcementlearning}
-\end{frame}
+% ===============================================================
+% STEP 4
+\stepframe{Step 4, 10:15--10:45}{The split and the baseline}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Split into a training set and a validation set (hints in the brief PDF).
+    \item By time when the label is later than the features; at random otherwise.
+    \item The baseline predicts the training set's majority label for every data point.
+    \item Its accuracy on the validation set is the first number of your report.
+    \item Write the split, the baseline and its number into section 3 of the answers file.
+  \end{itemize}}{%
+  the group has one number: the accuracy of the majority label on the validation set.}
 
 % ---------------------------------------------------------------
-\begin{frame}[fragile]{The update, in one line}
-  \begin{editorbox}{q\_learning.py}
-\begin{lstlisting}[style=editor]
-# after trying `action` in `state` and receiving `reward`:
-Q[state, action] += alpha * (reward - Q[state, action])
-
-# mostly exploit, sometimes explore
-action = (Q[state].argmax() if random() > eps
-          else choice(all_actions))
-\end{lstlisting}
-  \end{editorbox}
-  \vspace{0.5em}
+\begin{frame}{Example, step 4: the baseline}
+  \begin{center}
+    \input{assets/s9/ref-stageA.tex}
+  \end{center}
+  \vspace{0.3em}
   \begin{itemize}\setlength{\itemsep}{0.5em}
-    \item \texttt{alpha} is a learning rate. You met it in S3, doing the same job.
-    \item \texttt{eps} decides how often you try something that might be worse.
+    \item It predicts $+13.8$ \% for every municipality: off by 20.5 points on average.
+    \item Every number from here on is compared with 20.5.
+    \item For a classifier: the majority label, and its accuracy.
   \end{itemize}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
-  \begin{center}
-    \claimbox{after 200 seasons: average reward 0.94 out of 1.0}
-  \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    \large The agent is scoring almost perfectly.\\[0.6em]
-    {\small \textbf{Is it a good forecaster?} Careful.}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Reward hacking: the new way to be fooled}
+\begin{frame}{At the break, 10:45, every group has these}
   \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Suppose the reward is ``good'' whenever the grape sugar is acceptable.
-    \item Always picking in the last possible week nearly always satisfies that.
-    \item The agent learns \textbf{wait as long as possible} and scores 0.94.
-    \item It never learned the weather. It learned \bad{the scoring rule}.
-    \item The reward was mis-specified, and the high score \emph{hides} it.
+    \item One sentence: what a data point is, and how its label is encoded.
+    \item The share of label 1, and one picture.
+    \item The split, and the baseline accuracy on the validation set.
+    \item No baseline yet? Stop everything else and compute the baseline.
+    \item \bad{Everything after the break is measured against the baseline.}
   \end{itemize}
+  \dictref{baseline, validation error}{baseline}
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}[c]{The verify-target for the whole session}
-  \begin{block}{}
-    \centering
-    \large Is this reward an \textbf{honest proxy} for what we want?\\[0.5em]
-    Or can the agent score well \emph{without} being good?
-  \end{block}
-  \vspace{1em}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Same shape as ``accuracy 97\%'' in S1 --- a number standing in for a goal.
-    \item \good{You have been practising this since the first session.}
-  \end{itemize}
-\end{frame}
+% ===============================================================
+% STEP 5
+\stepframe{Step 5, 11:00--11:20}{A first classifier}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Train one classifier on the training set: logistic regression, tree or forest.
+    \item Report its accuracy on the validation set, next to the baseline.
+    \item Three classifiers if they are quick.
+    \item A confusion matrix for the best one shows which class is misclassified.
+    \item A classifier with lower accuracy than the baseline is a result: report it.
+  \end{itemize}}{%
+  you have determined the validation accuracy of the baseline and of one classifier.}
 
 % ---------------------------------------------------------------
-\begin{frame}{How to catch a hacked reward}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item \textbf{Look at the policy, not the score.} What does it actually do?
-    \item Is the answer the same regardless of the season? Then it ignores the data.
-    \item Compare against a stubborn constant: ``always week 39''. Does it win?
-    \item Ask what the reward \emph{forgot} to punish. Usually: the rare disaster.
-    \item Change the reward, re-run, and see whether the behaviour changes.
-  \end{enumerate}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Start A5 --- due Thu 10.12, 23:59}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item Reframe your forecaster: no labels, only a good/bad reward per season.
-    \item Implement the Q-learning update. Report average reward over time.
-    \item \textbf{Compare against a constant policy.} Does yours actually beat it?
-    \item Find the mis-specified reward I seeded, and say how the agent games it.
-    \item Then propose a better reward, and show what changes.
-  \end{enumerate}
-  \assignment{A5}{Thu 10.12}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You can explain why the loss is a value judgment, not a formula.
-    \item You can describe the step from batch, to online, to reward-only.
-    \item You never trust a high reward without inspecting the policy.
-    \item \textbf{Next, Fri 11.12 online:} the full 3.5 hours on your term project.
-  \end{itemize}
-  \vspace{0.8em}
+\begin{frame}{Example, step 5: three regressors against the baseline}
   \begin{center}
-    \verifyloop
+    \input{assets/s9/ref-stageB.tex}
   \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item Random forest 13.9: one third less than the baseline.
+    \item Ridge 15.2: the label is not a linear function of the features.
+    \item Forest train 10.4 against val 13.9: it partly memorised the training set.
+    \item The next steps compare against 13.9.
+  \end{itemize}
+\end{frame}
+
+% ===============================================================
+% STEP 6
+\stepframe{Step 6, 11:20--12:00}{One change at a time}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Change one thing, measure the accuracy again, write the row into the table.
+    \item Keep the change or drop it. Then the next one.
+    \item Next frames: cluster index, one classifier per cluster, PCA, extra features.
+    \item None is compulsory, and there is no fixed order.
+    \item A change that made the accuracy worse stays in the table.
+  \end{itemize}}{}
+
+\begin{frame}{Worth trying first: the cluster index as one more feature}
+  \vspace{1.0em}
+  \begin{center}
+    \begin{tikzpicture}[font=\small, >=Stealth,
+        box/.style={draw, rounded corners, inner sep=4pt},
+        mdl/.style={draw, thick, accent, rounded corners, inner sep=4pt}]
+      \node[box] (x) at (0,0.8) {$\mathbf{x}$: the features of your brief};
+      \node[box] (c) at (0,-0.8) {$c$: which cluster $k$-means put it in};
+      \node[mdl] (h) at (6.2,0) {one model $h$, trained on all data points};
+      \draw[->, thick] (x.east) -- (h.west);
+      \draw[->, thick] (c.east) -- (h.west);
+      \draw[->, thick] (h.east) -- ++(1.0,0) node[right] {$\widehat{y}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.9em}
+  {\centering\small The feature vector grows by one entry. Everything else stays as it was in
+  step 5, so the comparison with the classifier of step 5 is a comparison of one change.\par}
+  \dictref{clustering, feature vector}{clustering}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Worth trying second: one model per cluster}
+  \vspace{0.2em}
+  \begin{center}
+    \resizebox{!}{4.3cm}{%
+    \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+      \draw[->, thick] (-6.5,0) -- (23.5,0) node[below left=1pt and 0pt] {feature $x_1$};
+      \draw[->, thick] (-6.5,0) -- (-6.5,38) node[right=1pt] {feature $x_2$};
+      % the two clusters of S7, each with its own hypothesis trained on its own data points
+      \draw[very thick, accent, rotate around={-5:(6.62,9.75)}]
+        (6.62,9.75) ellipse (12.82 and 4.67);
+      \draw[very thick, wine, rotate around={-2.4:(7.44,27.78)}]
+        (7.44,27.78) ellipse (12.05 and 7.52);
+      \foreach \px/\py in {-4/6, 0/8, 4/13, 8/9, 12/12, 16/7, 19/8, -2/15} {%
+        \fill[black] (\px,\py) circle (2.6pt);}
+      \foreach \px/\py in {-5/27, -1/30, 3/26, 7/32, 12/34, 16/33, 5/21, 20/20, 10/27} {%
+        \fill[black] (\px,\py) circle (2.6pt);}
+      \node[text=accent, right=3pt, align=left] at (19.6,9.75)
+        {$h^{(1)}$: trained on\\ cluster 1 only};
+      \node[text=wine, right=3pt, align=left] at (20.4,27.78)
+        {$h^{(2)}$: trained on\\ cluster 2 only};
+      \node[mark size=5pt, very thick, accent] at (6.62,9.75) {\pgfuseplotmark{x}};
+      \node[mark size=5pt, very thick, wine] at (7.44,27.78) {\pgfuseplotmark{x}};
+    \end{tikzpicture}}
+  \end{center}
+  \vspace{0.4em}
+  {\centering\small A new data point is clustered first, and the model of \emph{its} cluster
+  answers. Report the size of every cluster: a model trained on very few data points is not reliable.\par}
+  \dictref{clustering, hypothesis}{clustering}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 6: $k$-means two ways, against 13.9}
+  \begin{center}
+    \input{assets/s9/ref-stageC.tex}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item 13.87 and 13.89 against 13.88: no change either way.
+    \item The cluster index comes from the same four features: no new information.
+    \item The smallest cluster has 5 training points: its model is not reliable.
+    \item Both rows stay in the table: a change that does nothing is a result.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Worth trying third: PCA in front of the classifier}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item PCA delivers a smaller number $d'$ of new features; you choose $d'$.
+    \item Train the classifier of step 5 on those $d'$ features. One number to compare.
+    \item PCA is fitted on the training set and applied, unchanged, to the validation set.
+    \item \good{Say what $d'$ you chose and what happened to the number.}
+    \item \bad{Nothing works in twenty minutes? Drop it, say why, take the next idea.}
+  \end{itemize}
+  \dictref{principal component analysis (PCA), feature learning}{pca}
+\end{frame}
+
+% ---------------------------------------------------------------
+% slide-lint: allow F1
+% PCA, applied: the feature transformation as a picture, with the matrix the example fitted.
+\begin{frame}{PCA, applied: a new feature vector $\mathbf{z} = \mathbf{W}\mathbf{x}$ for every data point}
+  \begin{center}
+    \begin{tikzpicture}[font=\small, >=Stealth,
+        box/.style={draw, rounded corners, inner sep=4pt, align=center},
+        mdl/.style={draw, thick, accent, rounded corners, inner sep=4pt, align=center}]
+      \node[box] (x) at (0,0) {$\mathbf{x} \in \mathbb{R}^{4}$\\ the 4 features, standardised};
+      \node[mdl] (w) at (4.6,0) {$\mathbf{W} \in \mathbb{R}^{2 \times 4}$\\ fitted on the training set};
+      \node[box] (z) at (9.0,0) {$\mathbf{z} = \mathbf{W}\mathbf{x} \in \mathbb{R}^{2}$\\ the 2 new features};
+      \draw[->, thick] (x.east) -- (w.west);
+      \draw[->, thick] (w.east) -- (z.west);
+      \draw[->, thick] (z.south) -- ++(0,-0.7) node[below, box] {the classifier reads $\mathbf{z}$, not $\mathbf{x}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}
+    \small \input{assets/s9/ref-pca.tex}
+  \end{center}
+  {\centering\small The example's $\mathbf{W}$: $z_1$ is remoteness (far from schools, few jobs
+  near), $z_2$ sets the 1991 population against the jobs near. $\mathbf{W}$ never sees a label
+  or a validation point.\par}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Worth trying fourth: extra features}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item A column of your file you have not used yet, or a function of one: log, ratio.
+    \item A column of another file, joined on a code both files share: municipality, month.
+    \item A sum over neighbours, as jobs within 30 km: a feature of the surroundings.
+    \item \bad{Only what is known at prediction time: nothing from the label's period.}
+    \item \good{One feature at a time, one number each. Report the ones that did nothing.}
+  \end{itemize}
+  \dictref{feature, feature learning}{feature}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 6: PCA, more columns, the Westbahn}
+  \begin{center}
+    \input{assets/s9/ref-stageDE.tex}
+  \end{center}
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item PCA keeps 2 of the 4 features' information: 15.1, worse than 13.9.
+    \item Six more columns: 10.7, the largest gain of the morning.
+    \item The 2024 age shares that do the work are partly a consequence of the label.
+    \item Westbahn: 12.7 alone, 10.6 with the six; it repeats jobs within 30 km.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The rule behind every change: fit on the training set only}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Fit $k$-means, PCA and the scaler on the training set.
+    \item Then apply them, unchanged, to the validation set.
+    \item Fitted on all data, they have already seen the validation set.
+    \item Then the validation accuracy is too optimistic, and it cannot be reported.
+    \item \bad{Check this before you believe any improvement you measure today.}
+  \end{itemize}
+  \dictref{validation set, training error}{valset}
+\end{frame}
+
+% ===============================================================
+% STEP 7
+\stepframe{Step 7, 12:00--12:30}{Write the report, attach both files}{%
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item Section 1, scope and goals: the question, and your answer in two sentences.
+    \item Section 2, methods: data point, label, features, split, baseline, classifiers.
+    \item Section 3, results: every change with its accuracy, also the ones that failed.
+    \item Run \texttt{S9\_Group<n>.py} once more: it must print every number the report states.
+    \item Each of you attaches both files to the Teams Assignment.
+  \end{itemize}}{}
+
+% ---------------------------------------------------------------
+% The three questions of the Teams Assignment, each answered for the demo: what the three
+% sections of S9_Group<n>_answers.txt should read like. The wording of the questions is the
+% Assignment's (planning/S9-Teams-Assignment.md).
+\begin{frame}{Example, step 7: Teams question 1, scope and goals}
+  \begin{center}\small\itshape
+    ``What was the question, and what is your answer to it? Answer in the words of the\\
+    question, not in the words of a metric: yes, no, or `only for \ldots'.''
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item The question: does access to jobs, schools, the Westbahn explain the change?
+    \item Yes, in part: location removes a third of the baseline's error, 20.5 to 13.9.
+    \item Jobs within 30 km matter most: median $+38$ \% near Vienna, $-6$ \% far from it.
+    \item The Westbahn adds little on top: it is correlated with jobs within 30 km.
+    \item \bad{Two thirds of the error remain.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 7: Teams question 2, methods}
+  \begin{center}\small\itshape
+    ``What did you do to answer the question? Which datasets, models and loss functions have\\
+    you used? Also: which split and why that one, where $k$-means, PCA and any scaler were\\
+    fitted, and what you did with rows that have no label.''
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item Data: four files of data.statistik.gv.at, as they come, and 33 Westbahn stations.
+    \item Data point: a municipality, 573. Label: change 1991--2024 in \%. Four features.
+    \item Models: ridge, $k$NN, random forest; squared-error loss, MAE reported.
+    \item Split at random, 458 / 115: every data point is one municipality over one period.
+    \item Scaler, $k$-means and PCA fitted on the training set only. Every row has a label.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Example, step 7: Teams question 3, results}
+  \begin{center}\small\itshape
+    ``Interpret the numeric results you obtained from your experiments. How do they\\
+    justify your answer to question 1? Report the numbers in this form:''
+  \end{center}
+  \vspace{-0.2em}
+  \begin{center}\small
+    \begin{tabular}{@{}l@{\quad}r@{\quad}l@{}}
+      baseline (mean label of the training set) & 20.50 & \\
+      best error & 13.88 & random forest, four features \\
+      cluster index as a feature ($k$ = 4) & 13.87 & no change \\
+      one model per cluster & 13.89 & no change; a 5-point cluster \\
+      PCA before the model ($d'$ = 2) & 15.09 & worse: two of four features lost \\
+      + 6 extra columns of the same files & 10.71 & 2024 age shares: partly the label \\
+      + km to the Westbahn, to a long-distance stop & 12.66 & says what jobs within 30 km say \\
+    \end{tabular}
+  \end{center}
+  \vspace{0.1em}
+  {\centering\small Location alone takes a third off the baseline's error: that is the ``yes, in
+  part''. The 10.71 is not the answer, and the rest of the error is unexplained.\par}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The Teams Assignment closes at 12:30}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \bad{Only the Teams Assignment counts.} Each of you attaches both files.
+    \item \texttt{S9\_Group<n>\_answers.txt}: scope and goals, methods, results.
+    \item Those three are sub-areas your \textbf{master's thesis} is assessed on.
+    \item \texttt{S9\_Group<n>.py} must print every number the answers state.
+    \item \good{Handed in by every member of the group.}
+  \end{itemize}
 \end{frame}
 
 \end{document}

@@ -34,10 +34,16 @@ survives being revisited eleven times:
 |------|------|
 | `Slides/` | Eleven session decks plus the intro deck, LaTeX source and PDF |
 | `Slides/mlr1ilv-slides.sty` | Shared beamer style |
-| `Slides/check_slides.py`, `check_rendered.py` | Style checkers: max 5 bullets per frame, each fitting one rendered line — one estimates from source, one reads the compiled PDF |
+| `Slides/slide_lint.py` | Style checker, source only: max 5 bullets per frame, each fitting one rendered line (measured with Helvetica metrics against the real line width), and a figure owning its slide |
 | `CoursePlan/` | The canonical course plan and its glossary, the syllabus, the session template |
 | `Diary/` | The learning-diary template: one entry per session, plus its setup |
 | `Notes/` | Literature notes on harvest timing, and the PEP725 data-request template |
+
+The assignments **A4** (*Find the Danube by clustering*), **A5** (*Spotting Skiers in
+Hopsiland*) and the **Session 9 hackathon** briefs are separate Zenodo records, each with
+its own README and data notes; they are built from this course's sources by
+`build_assignment_deposits.py` in the same open edition: no institution, no hand-in
+platform, no deadlines, no rosters.
 
 ## Not included, and why
 
@@ -55,12 +61,15 @@ research/education data-use policy, which does not grant redistribution. The
 request template that obtains it is in `Notes/pep725-request-draft.md` — send it
 to `pep725@geosphere.at` and you will get your own extract.
 
+**Assignments** are published as records of their own, see above.
+
 ## Licence and attribution
 
 - Slides, plan, diary template and written material: **CC BY 4.0** (`LICENSE`).
 - Scripts, the LaTeX style package and the checkers: **MIT** (`LICENSE-CODE`).
 
 Data: weather records © **GeoSphere Austria** (CC BY 4.0,
-<https://data.hub.geosphere.at>); orthophoto tiles © **basemap.at** (CC BY 4.0).
+<https://data.hub.geosphere.at>); orthophoto tiles © **basemap.at** (CC BY 4.0);
+agricultural parcels (INVEKOS Schläge 2025) © **AMA**, CC BY 3.0 AT.
 
 Citation metadata is in `CITATION.cff`.

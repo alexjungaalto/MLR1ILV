@@ -1,17 +1,127 @@
-% MLR1ILV -- Session 6 slides (Sat 31.10.2026 10:00, Campus block) -- Ensembles
+% MLR1ILV -- Session 6 slides (Sat 31.10.2026 09:00--12:30, Campus block) -- Ensembles
 % Student-facing, ENGLISH. Compile: pdflatex session6-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-% THIS IS WHERE THE TERM PROJECT IS ANNOUNCED (six weeks before it is due).
-\documentclass[11pt,aspectratio=169]{beamer}
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth; terms per terminology-sheet.md.
+% A6 was dropped on 02.12.2026 (five assignments, A1--A5). The 2026-10-28 review
+% (session6-slides_Ju.pdf) had already struck its frames, the feature-importance frames and the leak slide.
+%
+% This deck is deliberately bare. It presents four entries of the Dictionary of Applied ML
+% -- bagging, boosting, stacking, random forest -- and nothing else: every figure is that
+% entry's own figure, \input{} from assets/dict/*.tex (written by refsol/make_dictionary_figures.py),
+% and every number on a slide is the number the dictionary prints for it. Nothing is restated
+% in other words here, so the deck and dictionaryofml.org cannot drift apart. The declared
+% exceptions (2026-10-29 review, session6-slides_Ju.pdf):
+% (1) randomforest-1 scatters every third day of 2020, because at slide size the full cloud hides
+%     the curves (see THIN in make_dictionary_figures.py).
+% (2) \ensembleseq below is the ensemble-2 figure redrawn by hand so that one base learner can be
+%     shown in red -- the three boosting-in-sequence frames step through it. Keep it in step with ensemble-2.tex.
+% (3) The two frames before the roadmap (effective dimension of H vs sample size of D, and E_t / E_v
+%     against their ratio) are hand-drawn schematics with made-up curves.
+% (4) assets/s6/ensemble-zoom.tex is ensemble-1 zoomed to five of its twenty days, axes relabelled
+%     "feature x" / "label y"; assets/s6/bagging-linear.tex (written by refsol/make_s6_figures.py)
+%     replaces bagging-1: ten linear models from 2-point subsets of the entry's 24 days.
+% (5) The rotated stacking figure (the base learners' outputs as a new feature vector) is hand-drawn.
+% (6) assets/s6/bias-variance.tex (same generator) shows the ten base learners at one test data
+%     point, the spread of their predictions and the gap between its centre and the label.
+% (7) assets/s6/bagging-variance.tex is bagging-3 with larger fonts and "the identity" reworded
+%     to "the formula". The dictionary's own figure still says "identity".
+% The code snippets quote the dictionary's own demo scripts (assets/dict/pythondemos/<entry>.py),
+% which dictionaryofml.org publishes at /terms/<entry>-demo.html; \demoref links that page.
+% Terms appear in the dictionary's short form (ERM, ANN, GD); the final frame lists them in full.
+\documentclass[12pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{6}
+% The figures of this deck are the Dictionary of Applied ML's own TikZ source, \input{} from
+% assets/dict/*.tex. This is what that source needs.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, table/search path={assets/dict}}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes,shapes.geometric,shapes.misc,
+                patterns,fit,decorations.pathreplacing,backgrounds,plotmarks,
+                intersections,matrix,shadows,trees,3d}
+\usepackage{mleftright}
+\input{assets/dict/ml_macros.tex}
+
+% One frame that announces a section: the dictionary entry it presents (the term alone).
+\newcommand{\entryframe}[1]{%
+  \begin{frame}[c]
+    \begin{center}
+      {\Huge\bfseries #1}
+    \end{center}
+  \end{frame}}
+
+% \ensembleseq{k}: the ensemble figure (assets/dict/ensemble-2.tex) with base learner k, its
+% training set, its output and the arrow that feeds it drawn in red. k = 0 draws nothing in red.
+% (The red switch is done with \tikzset before the picture: TikZ splits option lists at commas
+% before TeX sees an \ifnum, so a conditional inside [...] breaks.)
+\newcommand{\ensembleseq}[1]{%
+  % the styles a<k> (node), f<k> (its arrows) and g<k> (the arrow that feeds it) switch to red for k = #1
+  \tikzset{a1/.style={}, a2/.style={}, a3/.style={}, f1/.style={flow}, f2/.style={flow}, f3/.style={flow},
+           g2/.style={feedback}, g3/.style={feedback}}%
+  \ifnum#1=1 \tikzset{a1/.style={act}, f1/.style={actflow}}\fi
+  \ifnum#1=2 \tikzset{a2/.style={act}, f2/.style={actflow}, g2/.style={feedback, wine, thick}}\fi
+  \ifnum#1=3 \tikzset{a3/.style={act}, f3/.style={actflow}, g3/.style={feedback, wine, thick}}\fi
+  \begin{tikzpicture}[
+      scale=1.1, transform shape,
+      node distance=11mm and 10mm,
+      dataset/.style={draw, rounded corners, inner sep=4pt, minimum width=10mm, minimum height=6.5mm},
+      learner/.style={draw, rounded corners, inner sep=4pt, minimum width=10mm, minimum height=6.5mm},
+      op/.style={draw, circle, inner sep=3pt},
+      flow/.style={->, >=latex},
+      feedback/.style={->, >=latex, dashed, very thin},
+      act/.style={draw=wine, very thick, text=wine},
+      actflow/.style={->, >=latex, wine, very thick},
+      lab/.style={font=\scriptsize}]
+    \node[dataset] (D) {$\dataset$};
+    \node[dataset, a1, below left=of D]  (D1) {\small $\widetilde{\dataset}^{(1)}$};
+    \node[dataset, a2, below=of D]       (D2) {\small $\widetilde{\dataset}^{(2)}$};
+    \node[dataset, a3, below right=of D] (D3) {\small $\widetilde{\dataset}^{(3)}$};
+    \draw[f1] (D) -- (D1);
+    \draw[f2] (D) -- (D2);
+    \draw[f3] (D) -- (D3);
+    \node[learner, a1, below=5mm of D1] (L1) {\small $\hypospace^{(1)}$};
+    \node[learner, a2, below=5mm of D2] (L2) {\small $\hypospace^{(2)}$};
+    \node[learner, a3, below=5mm of D3] (L3) {\small $\hypospace^{(3)}$};
+    \draw[f1] (D1) -- (L1);
+    \draw[f2] (D2) -- (L2);
+    \draw[f3] (D3) -- (L3);
+    % what the earlier base learners hand to the later ones (in boosting: their errors)
+    \draw[g2] (L1.east) .. controls +(+7mm,0mm) and +(-7mm,0mm) .. (L2.west);
+    \draw[g3] (L2.east) .. controls +(+7mm,0mm) and +(-7mm,0mm) .. (L3.west);
+    \draw[feedback] (L1.east) to[out=60, in=120] (L3.west);
+    \node[op, below=8mm of L2] (agg) {\small $\phi_{\text{agg}}$};
+    \draw[flow] (L1) -- (agg);
+    \draw[flow] (L2) -- (agg);
+    \draw[flow] (L3) -- (agg);
+    \node[below=5mm of agg, align=right, inner sep=2pt] (yhat)
+      {\small $\learnthypothesis= \phi_{\text{agg}}\!\big(\learntlocalhypothesis{1},\,\learntlocalhypothesis{2},\,\learntlocalhypothesis{3}\big)$};
+    \draw[flow] (agg) -- (yhat);
+    \node[lab, a1, below left=-1pt and -1pt of L1.south] {$\learntlocalhypothesis{1}$};
+    \node[lab, a2, below=-1pt of L2.south]               {$\learntlocalhypothesis{2}$};
+    \node[lab, a3, below right=-1pt and -1pt of L3.south]{$\learntlocalhypothesis{3}$};
+  \end{tikzpicture}}
+
+% One boosting round on the ensemble figure: \boostround{k}{title}{three short lines}
+\newcommand{\boostround}[3]{%
+  \begin{frame}{#2}
+    \begin{columns}[c]
+      \begin{column}{0.42\textwidth}
+        \centering\resizebox{!}{0.78\textheight}{\ensembleseq{#1}}
+      \end{column}
+      \begin{column}{0.56\textwidth}
+        \begin{itemize}\setlength{\itemsep}{1.0em}
+          #3
+        \end{itemize}
+      \end{column}
+    \end{columns}
+    \dictref{boosting, base learner}{boosting}
+  \end{frame}}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 6]{Session 6: Ensembles --- and your term project}
+\subtitle[Session 6]{Session 6: Ensembles}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Sat 31.10.2026]{Sat 31.10.2026, 10:00 --- Campus Krems}
+\date[Sat 31.10.2026]{Sat 31.10.2026, 09:00--12:30, room G.3.01}
 
 \begin{document}
 
@@ -20,207 +130,494 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Ensembles:} why many weak models beat one strong one.
-          \hfill{\small$\sim$35\,min}
-    \item \textbf{Feature importance} --- and why it lies to you.
-          \hfill{\small$\sim$40\,min}
-    \item \textbf{The term project} is announced. Six weeks of warning.
-          \hfill{\small$\sim$40\,min}
-    \item \textbf{Finish A3} in the lab + debrief. \hfill{\small$\sim$60\,min}
+\begin{frame}{ML learns a hypothesis to predict a label from features}
+  \begin{center}
+    \resizebox{0.66\textwidth}{!}{\mlpicture}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The basic workflow of ML}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item Choose a hypothesis space $\hypospace$, a dataset $\dataset$ and a loss $L$.
+    \item Learn a hypothesis $\widehat{h}$ by ERM:
+      $\;\widehat{h} \in \arg\min_{h \in \hypospace} \frac{1}{\samplesize}\sum_{r=1}^{\samplesize} L\big(y^{(r)}, h(\featurevec^{(r)})\big)$.
+    \item Compute the validation error $\valerror$ of $\widehat{h}$.
+    \item If $\trainerror$ or $\valerror$ is too high: change $\hypospace$, $\dataset$ or $L$.
   \end{enumerate}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The idea: a crowd of mediocre models}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item One deep tree memorises. \textbf{Many shallow trees, averaged}, do not.
-    \item Each tree sees a different random slice of rows and columns.
-    \item Each is mediocre alone; their mistakes point in different directions.
-    \item Average them and the mistakes cancel. The signal does not.
-    \item \good{This is usually the best model you will build in this course.}
-  \end{itemize}
-  \dictref{ensemble, bagging}{ensemble}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Three ways to build the crowd}
-  \renewcommand{\arraystretch}{1.3}
-  \small
-  \begin{center}
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    \textbf{Method} & \textbf{How} & \textbf{Watch out for} \\
-    \midrule
-    \textbf{Bagging} & many models on random slices, averaged & little; the safe default \\
-    \textbf{Boosting} & each model fixes the last one's errors & \bad{overfits if you let it run} \\
-    \textbf{Stacking} & a model that combines the models & \bad{leakage through the blender} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.9em}
-  \begin{center}
-    A \textbf{random forest} is bagging plus random feature choices.
-  \end{center}
-  \dictref{boosting, random forest}{boosting}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
-  \begin{center}
-    \claimbox{random forest: val 0.67 \quad baseline 0.61 \quad best single model 0.64}
-  \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    \large Six points over the baseline. \textbf{Is the forest worth it?}\\[0.6em]
-    {\small Worth it \emph{for whom}, and for which decision?}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Feature importance: the number everyone quotes}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The forest reports how much each feature helped it split.
-    \item It reads like an explanation: \emph{``humidity matters most''}.
-    \item It is \textbf{not} an explanation. It is a description of \emph{this} forest.
-    \item It cannot tell a real cause from a leak or a coincidence.
-    \item \bad{An LLM will hand it to you as if it were insight.}
-  \end{itemize}
-  \dictref{feature importance}{featureimportance}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The audit: remove the suspect and re-fit}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item Take the feature the forest calls most important.
-    \item Ask: \emph{could I know this value before the day happened?}
-    \item \textbf{Drop it. Re-fit. Re-score.}
-    \item Score collapses $\rightarrow$ the model leaned on one thing. Was it fair?
-    \item Score barely moves $\rightarrow$ the ``importance'' meant less than it looked.
-  \end{enumerate}
-  \vspace{0.4em}
-  \centering\small Three lines of code. It is the whole audit, and it is worth points.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Why this matters beyond the forest}
-  \begin{block}{}
-    \centering
-    \large A number that \emph{sounds like} an explanation\\[0.4em]
-    is the most dangerous output a model produces.
-  \end{block}
-  \vspace{1em}
-  \begin{center}
-    {\small You will quote one of these to a winegrower in six weeks.
-    Make sure it survives the audit first.}
-  \end{center}
-\end{frame}
-
-% ================================================================
-% THE TERM PROJECT
-% ================================================================
-\begin{frame}[c]{Your term project}
-  \begin{center}
-    {\LARGE\bfseries When should the harvest start?}
-  \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    Predict the harvest-start day for a Wachau winegrower,\\[0.3em]
-    from weather observed up to \textbf{31 July}.
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The core task --- the same for everyone}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item \textbf{Predict:} the day of year the harvest starts, at Krems.
-    \item \textbf{From:} station-46 weather up to a \textbf{31 July cutoff}. Nothing later.
-    \item \textbf{Train with} squared error --- the loss your S3 loop minimises.
-    \item \textbf{Judge with} \textbf{MAE in days}: ``typically $x$ days off''.
-    \item \textbf{Beat:} the climatological mean start date. State it first.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Make it yours: the P10 plan, ten lines, due Fri 04.12}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item \textbf{Label tier:} GDD proxy, the real Lese week, or the legal KMW date.
-    \item \textbf{Variety and site}, if you use the Klosterneuburg ripeness data.
-    \item \textbf{One second question} from the menu on the next slide.
-    \item \textbf{A named stakeholder} --- a real winegrower, or a named invented one.
-    \item \textbf{The trap you expect to fight.} I reply go / adjust before S9.
-  \end{itemize}
-  \vspace{0.5em}
-  \begin{center}\small Not graded. Its job is to stop you choosing in December.\end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{The second question --- pick exactly one}
-  \renewcommand{\arraystretch}{1.25}
-  \small
-  \begin{center}
-  \begin{tabular}{@{}ll@{}}
-    \toprule
-    \textbf{(i)} wet harvest window? & rain at picking = rot; reuses your wet/dry machinery \\
-    \textbf{(ii)} the warming shift & train on 1936--1990, test on 2000+ \\
-    \textbf{(iii)} ripeness transfer & does an Austrian model survive on Mosel or New York? \\
-    \textbf{(iv)} groundwater (eHYD) & Wachau irrigation and drought \\
-    \textbf{(v)} asymmetric loss & re-judge the finished model when late costs more \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.5em}
-  \centering\small (ii) rehearses in S8. (v) rehearses in S9. Neither needs new data.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{You already have most of it}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item \textbf{Reuse your own A1--A3 pipeline.} Swap the target builder in.
-    \item The split discipline, the stated baseline, the metric argument: unchanged.
-    \item The leakage checklist from S2 applies directly --- and it will bite.
-    \item Same size as every other assignment: one $\sim$2--3\,h deliverable.
-    \item Everyone shares the task, so S11 presentations are comparable.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{The built-in trap, told to you now}
-  \begin{center}
-    \leakpipeline{any weather after 31 July}
-  \end{center}
-  \vspace{0.9em}
-  \begin{center}
-    {\small The GDD label is computed from the same station's temperatures.\\
-    So a single post-cutoff feature hands the model its own answer.}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Finish A3 --- due Thu 19.11, 23:59}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Add an \textbf{ensemble} to your tree, SVM and net. One comparison table.
-    \item Run the \textbf{feature-importance audit}: drop the top feature, re-fit, report.
-    \item Say whether the ensemble earned its extra complexity.
-    \item The why-trail answers the same four questions as always.
-    \item \textbf{And start thinking about your P10 variant.} Due Fri 04.12.
-  \end{itemize}
-  \assignment{A3}{Thu 19.11}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You can explain why averaging many weak models works.
-    \item You never quote a feature importance without dropping it first.
-    \item You know what your term project is, and you have six weeks.
-    \item \textbf{Next, Fri 20.11 online:} no labels at all --- and a photograph.
-  \end{itemize}
   \vspace{0.8em}
   \begin{center}
-    \verifyloop
+    \textbf{Today:} how to build a larger $\hypospace$ from smaller ones --- and still validate it.
   \end{center}
 \end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The workflow, as Python}
+  \begin{editorbox}{workflow.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+X, y = load_krems()                  # dataset D: features X, labels y
+X_t, X_v, y_t, y_v = train_test_split(X, y)  # split D: train / val
+H = LinearRegression()               # hypothesis space H: linear maps
+h = H.fit(X_t, y_t)                  # ERM: h in H, smallest avg loss L
+E_t = mean_squared_error(y_t, h.predict(X_t))  # training error E_t
+E_v = mean_squared_error(y_v, h.predict(X_v))  # validation error E_v
+if E_t > ok or E_v > ok:             # too high?
+    H = DecisionTreeRegressor(max_depth=3)  # change H, D or L; refit
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small One line per step. The loss $L$ sits inside \texttt{.fit()}: squared error here.
+\end{frame}
+
+% ---------------------------------------------------------------
+% Two schematic frames (hand-drawn, not dictionary figures; see exception (3) in the header):
+% the two sizes that decide between underfitting and overfitting, and E_t / E_v against their ratio.
+\begin{frame}{Model and data size}
+  \begin{center}
+    \begin{tikzpicture}[>=Latex, font=\small]
+      % the hypothesis space: an ellipse, its dimension d the double arrow across it
+      \draw[thin, fill=black!12] (0,0) ellipse (2.6cm and 1.3cm);
+      \node at (0,0.35) {\large $\hypospace$};
+      \draw[<->, thick] (-2.4,-0.45) -- (2.4,-0.45) node[midway, below=2pt] {$\effdim{\hypospace}$};
+      \node[below=1.45cm, align=center, text=black!70, text width=5.2cm] at (0,0)
+        {effective dimension $\effdim{\hypospace}$\\[-1pt] $\approx$ number of tunable model parameters};
+      % the dataset: a rectangle, its size m the double arrow under it
+      \draw[thin, fill=black!12] (6.0,-1.0) rectangle (9.4,1.0);
+      \node at (7.7,0.3) {\large $\dataset$};
+      \draw[<->, thick] (6.1,-0.45) -- (9.3,-0.45) node[midway, below=2pt] {$\samplesize$};
+      \node[below=1.45cm, align=center, text=black!70, text width=4.2cm] at (7.7,0)
+        {size $\samplesize$ of $\dataset$\\[-1pt] $\approx$ number of data points};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}
+    A useful guide to $\trainerror$ and $\valerror$ is the \textbf{ratio $\effdim{\hypospace}/\samplesize$}.
+  \end{center}
+  \dictref{hypothesis space, effective dimension, sample size}{hypospace}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{$\trainerror$ and $\valerror$ against the ratio $\effdim{\hypospace}/\samplesize$}
+  \begin{center}
+    \begin{tikzpicture}
+      \begin{axis}[width=0.78\textwidth, height=0.60\textheight,
+          xlabel={$\effdim{\hypospace}/\samplesize$: effective dimension of $\hypospace$ over sample size of $\dataset$},
+          ylabel={error},
+          xmin=0, xmax=1.25, ymin=0, ymax=1.25,
+          xtick=\empty, ytick=\empty, axis lines=left,
+          label style={font=\small},
+          domain=0:1.2, samples=120]
+        \addplot[black, thick, dashed] {exp(-3*x)};
+        \addplot[wine, thick] {exp(-3*x) + 0.9*x^2 + 0.05};
+        \node[font=\small, anchor=west, fill=white, inner sep=1.5pt]
+          at (axis cs:0.78,0.10) {training error $\trainerror$};
+        \node[font=\small, text=wine, anchor=west, fill=white, inner sep=1.5pt]
+          at (axis cs:0.72,0.62) {validation error $\valerror$};
+        \draw[black!50, dotted] (axis cs:0.36,0) -- (axis cs:0.36,1.15);
+        \node[font=\footnotesize, text=black!70, anchor=south east] at (axis cs:0.33,1.0) {underfitting};
+        \node[font=\footnotesize, text=wine, anchor=south west] at (axis cs:0.39,1.0) {overfitting};
+      \end{axis}
+    \end{tikzpicture}
+  \end{center}
+  \centering\small If $\hypospace_1 \subseteq \hypospace_2$, the larger space cannot have higher $\trainerror$.\\
+  Its $\valerror$ can still rise: ensembles must be validated like every other model.
+  \dictref{overfitting, training error, validation error}{overfitting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Roadmap of this Session}
+  \begin{enumerate}\setlength{\itemsep}{1.1em}
+    \item \textbf{ensemble:} base learners and an aggregation rule.
+    \item \textbf{bagging} and \textbf{random forest}: the same trees, resampled.
+    \item \textbf{boosting:} the base learners, run in sequence.
+    \item \textbf{stacking:} the aggregation rule, learned.
+    \item \textbf{Assignment Q\&A.}
+  \end{enumerate}
+\end{frame}
+
+% ===============================================================
+% 1  ENSEMBLE
+% ===============================================================
+\entryframe{ensemble}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three base learners on one task}
+  \begin{center}
+    \resizebox{0.50\textwidth}{!}{\input{assets/s6/ensemble-zoom.tex}}
+  \end{center}
+  \centering\small Linear model, decision tree and ANN, each learned by ERM from the same dataset.
+  Five of its data points are in the window.
+  \dictref{ensemble}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Averaging the base learners' predictions}
+  \begin{center}
+    \sourcebox{MSE on the test set, 122 days (ensemble.py)}{linear 26.20 \quad tree 27.09 \quad ANN 26.13 \quad\quad the average 25.95}
+  \end{center}
+  \vspace{1.0em}
+  \begin{center}
+    \large The average of the three beats every one of the three.
+  \end{center}
+  \dictref{ensemble, mean squared error (MSE), test set}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{The four numbers, reproduced}
+  \begin{editorbox}{ensemble.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\footnotesize]
+order = rng.permutation(len(x))        # same-day mapping, not a future forecast
+tr, va = order[:244], order[244:]      # 244 train, 122 held back
+x_tr, y_tr, x_va, y_va = x[tr], y[tr], x[va], y[va]
+learners = [("linear model",   fit_linear(x_tr, y_tr)),
+            ("decision tree",  fit_tree(x_tr, y_tr)),
+            ("neural network", fit_net(x_tr, y_tr))]
+err_va = np.array([mse(h(x_va), y_va) for _, h in learners])
+P = np.stack([h(x_va) for _, h in learners])
+err_avg = mse(P.mean(axis=0), y_va)    # 26.20 27.09 26.13 -> 25.95
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small \texttt{fit\_linear}, \texttt{fit\_tree}, \texttt{fit\_net} and \texttt{mse} are
+  defined in that file, numpy only. Run it and the numbers print.
+  \demoref{ensemble}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The general structure of an ensemble}
+  \begin{center}
+    \resizebox{0.33\textwidth}{!}{\input{assets/dict/ensemble-2.tex}}
+  \end{center}
+  \dictref{ensemble, base learner}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{$M$ base learners, one prediction each}
+  \begin{itemize}\setlength{\itemsep}{0.85em}
+    \item Index the base learners by $\ell = 1, \ldots, M$.
+    \item Base learner $\ell$ predicts $\widehat{y}^{(\ell)} = \widehat{h}^{(\ell)}(\featurevec)$, all from the same $\featurevec$.
+    \item Assume each prediction is unbiased: $\expect\big\{\widehat{y}^{(\ell)}\big\} = y$.
+    \item Each has the same variance: $\expect\big\{(\widehat{y}^{(\ell)} - y)^{2}\big\} = \sigma^{2}$.
+    \item Any two are correlated: $\expect\big\{(\widehat{y}^{(\ell)} - y)(\widehat{y}^{(\ell')} - y)\big\} = \rho\,\sigma^{2}$.
+  \end{itemize}
+  \dictref{ensemble, variance, correlation}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Deriving the variance of the average}
+  Write $\bar{y} = \frac{1}{M}\sum_{\ell=1}^{M} \widehat{y}^{(\ell)}$. The variance of a sum is the sum of all covariances:
+  \begin{align*}
+    \operatorname{Var}\{\bar{y}\}
+      &= \frac{1}{M^{2}} \sum_{\ell=1}^{M} \sum_{\ell'=1}^{M} \operatorname{Cov}\big\{\widehat{y}^{(\ell)}, \widehat{y}^{(\ell')}\big\} \\[0.3em]
+      &= \frac{1}{M^{2}} \Big( \underbrace{M \cdot \sigma^{2}}_{\ell = \ell'} \;+\; \underbrace{M(M-1) \cdot \rho\,\sigma^{2}}_{\ell \neq \ell'} \Big) \\[0.3em]
+      &= \frac{\sigma^{2}}{M} + \frac{M-1}{M}\,\rho\,\sigma^{2}
+       \;=\; \rho\,\sigma^{2} + \frac{1-\rho}{M}\,\sigma^{2}.
+  \end{align*}
+  \vspace{0.2em}
+  \centering\small $M$ terms on the diagonal, each $\sigma^{2}$; $M(M-1)$ off it, each $\rho\sigma^{2}$. Nothing else is used.
+  \dictref{variance, correlation}{variance}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The variance of the average prediction}
+  \begin{center}
+    The average $\;\bar{y} = \frac{1}{M}\sum_{\ell=1}^{M} \widehat{y}^{(\ell)}\;$ has variance
+    \vspace{0.7em}
+
+    {\Large $\displaystyle \rho\,\sigma^{2} + \frac{1-\rho}{M}\,\sigma^{2}$}
+  \end{center}
+  \vspace{0.9em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The second term vanishes as $M$ grows.
+    \item \bad{The first term does not:} $\rho = 1$ for identical base learners.
+    \item So the gain comes from base learners that disagree: a small $\rho$.
+  \end{itemize}
+  \dictref{ensemble, variance}{ensemble}
+\end{frame}
+
+% ===============================================================
+% 2  BAGGING
+% ===============================================================
+\entryframe{bagging}
+
+% ---------------------------------------------------------------
+\begin{frame}{Bagging: one bootstrap sample per base learner}
+  \begin{center}
+    \resizebox{0.50\textwidth}{!}{\input{assets/s6/bagging-structure.tex}}
+  \end{center}
+  \centering\small The base learners run in parallel. There are no arrows between them.
+  \dictref{bagging, bootstrap, base learner}{bagging}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Linear models on different subsets}
+  \begin{center}
+    \resizebox{0.66\textwidth}{!}{\input{assets/s6/bagging-linear.tex}}
+  \end{center}
+  \centering\small Three of ten linear models, each learned by ERM from its own two data points (same colour).
+  At the test data point $(x,y)$ the ten predictions $\widehat{y}$ range from $-11.0$ to $26.1$ around $y = 27.7$.
+  \dictref{bagging, bias, variance}{bagging}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Bagging averages them}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A base learner that moves this much is \textbf{unstable}.
+    \item It fits a specific training set, not the task: poor generalization.
+    \item Bagging trains one base learner per bootstrap resample of $\dataset$.
+    \item It aggregates: \textbf{majority vote}, or \textbf{averaging} in regression.
+    \item Short for \textbf{bootstrap aggregating}. The copies run in parallel.
+  \end{itemize}
+  \dictref{bagging, bootstrap}{bagging}
+  \pycall{BaggingClassifier(estimator=..., n\_estimators=...)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Variance and bias}
+  \begin{center}
+    \resizebox{0.76\textwidth}{!}{\input{assets/s6/bias-variance.tex}}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{itemize}\setlength{\itemsep}{0.7em}
+    \item \good{Bagging reduces the variance:} the spread shrinks as $M$ grows.
+    \item \bad{It does not reduce the bias:} the centre of the spread stays put.
+  \end{itemize}
+  \dictref{bagging, bias, variance}{bagging}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Variance vs.\ number of base learners}
+  \begin{center}
+    \resizebox{0.46\textwidth}{!}{\input{assets/s6/bagging-variance.tex}}
+  \end{center}
+  \vspace{-0.9em}
+  \begin{editorbox}{bagging.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+for M in [2, 3, 5, 10, 20]:      # rh_sigma2, rh_rho: from 400 earlier runs
+    runs = rh_pair_runs(150, M)  # 150 new training sets, M bagged trees each
+    measured = runs.mean(axis=1).var(axis=0)    # variance of the average
+    predicted = rh_rho * rh_sigma2 + (1 - rh_rho) * rh_sigma2 / M
+\end{lstlisting}
+  \end{editorbox}
+  \demoref{bagging}{bagging}
+\end{frame}
+
+% ===============================================================
+% 3  RANDOM FOREST
+% ===============================================================
+\entryframe{random forest}
+
+% ---------------------------------------------------------------
+\begin{frame}{Bagging, with decision trees as the base learners}
+  \begin{center}
+    \resizebox{0.43\textwidth}{!}{\input{assets/dict/randomforest-1.tex}}
+  \end{center}
+  \centering\small Three trees, each on its own random selection of the days of 2020; the
+  random forest is their average, the thick curve. Every third day drawn.
+  \dictref{random forest}{randomforest}
+  \pycall{RandomForestRegressor(n\_estimators=..., max\_features=...)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The one thing a forest adds to bagging}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A random forest is bagging whose base learners are decision trees.
+    \item Each tree is trained on a bootstrap resample of the training set.
+    \item \textbf{Each split also sees only a random subset of features.}
+    \item That lowers the correlation $\rho$ between the trees.
+    \item \good{A lower $\rho$ lowers the floor $\rho\sigma^{2}$.}
+  \end{itemize}
+  \dictref{random forest, correlation}{randomforest}
+\end{frame}
+
+% ===============================================================
+% 4  BOOSTING
+% ===============================================================
+\entryframe{boosting}
+
+% ---------------------------------------------------------------
+% The ensemble figure, used in sequence: one round per frame, the active base learner in red.
+\boostround{1}{Gradient boosting, iteration 1}{%
+  \item \textcolor{wine}{\textbf{Base learner 1}} sees the training set as it is.
+  \item It learns $\widehat{h}^{(1)}$ by ERM, like any single method.
+  \item Its errors on $\dataset$ are what the next iteration gets.}
+
+\boostround{2}{Gradient boosting, iteration 2: fit what iteration 1 got wrong}{%
+  \item $\widetilde{\dataset}^{(2)}$: same features, the errors of $\widehat{h}^{(1)}$ as labels.
+  \item \textcolor{wine}{\textbf{Base learner 2}} learns $\widehat{h}^{(2)}$ from them.
+  \item Not in parallel: iteration 2 waits for iteration 1.}
+
+\boostround{3}{Gradient boosting, iteration 3: the aggregation rule is a sum}{%
+  \item $\widetilde{\dataset}^{(3)}$: the errors of $\widehat{h}^{(1)} + \widehat{h}^{(2)}$.
+  \item \textcolor{wine}{\textbf{Base learner 3}} learns $\widehat{h}^{(3)}$ from them.
+  \item $\phi_{\text{agg}}$ is the sum. Each iteration lowers $\trainerror$.}
+
+% ---------------------------------------------------------------
+\begin{frame}{Two ways boosting focuses on mistakes}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item \textbf{AdaBoost:} raise the sample weights of misclassified data points.
+    \item The next base learner concentrates on high-weight data points.
+    \item \textbf{Gradient boosting:} use the current ensemble's errors as new labels.
+    \item The next base learner predicts the negative gradient.
+    \item Both run base learners in sequence; they do \emph{not} use the same update.
+  \end{itemize}
+  \dictref{boosting}{boosting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The original AdaBoost algorithm}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Start with equal sample weights: $D_1(r)=1/\samplesize$.
+    \item Fit classifier $\widehat h^{(t)}$ using $D_t$; measure its weighted error $\varepsilon_t$.
+    \item Require $\varepsilon_t<1/2$ and set
+          $\displaystyle \alpha_t=\frac12\log\frac{1-\varepsilon_t}{\varepsilon_t}$.
+    \item Update
+          $\displaystyle D_{t+1}(r)\propto D_t(r)
+          \exp\!\bigl(-\alpha_t y^{(r)}\widehat h^{(t)}(\featurevec^{(r)})\bigr)$.
+    \item Return the weighted vote
+          $\displaystyle \operatorname{sign}\!\left(\sum_{t=1}^{T}\alpha_t\widehat h^{(t)}(\featurevec)\right)$.
+  \end{itemize}
+  \dictref{boosting, sample weight, base learner}{boosting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{AdaBoost-style boosting: ERM with sample weights}
+  \begin{center}
+    {\large $\displaystyle \widehat{h}^{(\iteridx)} \in \arg\min_{h \in \hypospace}
+      \frac{1}{\samplesize}\sum_{r=1}^{\samplesize} \sampleweight{r}\, L\big(y^{(r)}, h(\featurevec^{(r)})\big)$}
+  \end{center}
+  \vspace{0.8em}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Sample weights $\sampleweight{r} \ge 0$: a data point with a large weight counts more.
+    \item The next iteration raises weights where the current ensemble erred.
+    \item So each iteration works on the data points still mispredicted.
+    \item One iteration is one weighted ERM. The loop over iterations is boosting.
+  \end{itemize}
+  \dictref{boosting, empirical risk minimization (ERM)}{boosting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient-boosting update}
+  \begin{center}
+    {\Large $\displaystyle \widetilde{h}^{(\iteridx)} \;=\; \widetilde{h}^{(\iteridx-1)} \;+\; \lrate^{(\iteridx)}\,\widehat{h}^{(\iteridx)}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item $\lrate^{(\iteridx)}$ a learning rate, $\widehat{h}^{(\iteridx)}$ the $\iteridx$-th base learner.
+    \item It is fitted to the errors $\widetilde{h}^{(\iteridx-1)}$ still makes.
+    \item For the squared error loss those errors \emph{are} a negative gradient.
+    \item \textbf{So this is a GD step} in the hypothesis space, not the parameter space.
+    \item Bagging trains base learners in parallel; boosting in sequence.
+  \end{itemize}
+  \dictref{boosting, gradient descent (GD)}{boosting}
+  \pycall{HistGradientBoostingClassifier(max\_iter=...)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Boosting as generalized gradient descent}
+  \begin{center}
+    \resizebox{0.30\textwidth}{!}{\input{assets/dict/boosting-2.tex}}
+  \end{center}
+  \centering\small Boosting builds a sequence of hypotheses, each with a smaller
+  training error than the last.
+  \dictref{boosting}{boosting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Boosting can overfit}
+  \begin{block}{}
+    \centering
+    \large $\trainerror$ keeps falling for as long as you keep boosting.\\[0.4em]
+    $\valerror$ turns around and rises.
+  \end{block}
+  \vspace{1.0em}
+  \begin{center}
+    {\small \bad{Boosting overfits if it runs too long.} The number $\nriter$ of iterations is a
+    hyperparameter, chosen on the validation set like every other one.}
+  \end{center}
+  \dictref{boosting, overfitting}{boosting}
+\end{frame}
+
+% ===============================================================
+% 5  STACKING
+% ===============================================================
+\entryframe{stacking}
+
+% ---------------------------------------------------------------
+\begin{frame}{Different models on the same data, and a learned rule}
+  \begin{center}
+    \resizebox{0.36\textwidth}{!}{\input{assets/dict/stacking-1.tex}}
+  \end{center}
+  \centering\small Each base learner runs ERM on the \emph{same} training set, with its own
+  model and its own loss. Their predictions are the input to $\phi_{\text{agg}}$.
+  \dictref{ensemble, stacking}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Stacking: the outputs as a new feature vector}
+  \begin{center}
+    \resizebox{0.94\textwidth}{!}{%
+    \begin{tikzpicture}[font=\small, >=latex, node distance=5mm and 9mm,
+        box/.style={draw, rounded corners, minimum width=13mm, minimum height=7mm, align=center, inner sep=4pt}]
+      \node[box] (D) {$\dataset$};
+      \node[box, right=11mm of D] (L2) {ERM\\ $\hypospace^{(2)},\loss^{(2)}$};
+      \node[box, above=of L2] (L1) {ERM\\ $\hypospace^{(1)},\loss^{(1)}$};
+      \node[box, below=of L2] (L3) {ERM\\ $\hypospace^{(3)},\loss^{(3)}$};
+      \draw[->] (D) -- (L1); \draw[->] (D) -- (L2); \draw[->] (D) -- (L3);
+      \node[box, right=16mm of L2, text width=46mm, fill=black!6, font=\footnotesize] (X)
+        {new feature vector $\featurevec' \in \mathbb{R}^{3}$\\[3pt] $\featurevec' = \big(\widehat{h}^{(1)}(\featurevec),\, \widehat{h}^{(2)}(\featurevec),\, \widehat{h}^{(3)}(\featurevec)\big)^{T}$};
+      \draw[->] (L1.east) -- (X.west |- L1.east) node[midway, above, font=\scriptsize] {$\widehat{h}^{(1)}(\featurevec)$};
+      \draw[->] (L2.east) -- (X.west)             node[midway, above, font=\scriptsize] {$\widehat{h}^{(2)}(\featurevec)$};
+      \draw[->] (L3.east) -- (X.west |- L3.east) node[midway, above, font=\scriptsize] {$\widehat{h}^{(3)}(\featurevec)$};
+      \node[draw, circle, inner sep=2pt, right=10mm of X] (agg) {$\phi_{\text{agg}}$};
+      \draw[->] (X) -- (agg);
+      \node[right=7mm of agg] (y) {$\predictedlabel = \phi_{\text{agg}}(\featurevec')$};
+      \draw[->] (agg) -- (y);
+    \end{tikzpicture}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small The aggregation rule $\phi_{\text{agg}}$ is a hypothesis map with input $\featurevec'$.
+  \dictref{ensemble, stacking, feature vector}{ensemble}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Learning the aggregation rule}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item In bagging the rule is a plain average, set in advance.
+    \item In boosting the weights $\lrate^{(\iteridx)}$ are set per iteration, from the training error.
+    \item \textbf{In stacking the rule is a hypothesis}, learned by a second method.
+    \item Its features are the base learners' predictions, the vector $\featurevec'$.
+    \item \bad{Use different trainset than base learners!}
+  \end{itemize}
+  \dictref{ensemble, stacking}{ensemble}
+  \pycall{StackingClassifier(estimators=..., final\_estimator=...)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Wrap-up for Session 6}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item Ensembles build larger models from simpler ones.
+    \item Bagging, boosting and stacking: the three kinds of ensemble methods.
+    \item Random forest: bagging of decision trees.
+    \item \textbf{Next, Fri 20.11 online:} ML with no labelled training data.
+    \item \textbf{Now: assignment Q\&A.}
+  \end{itemize}
+\end{frame}
+
+%% ---------------------------------------------------------------
+\begin{frame}{The dictionary entries this session presented}
+  \setlength{\tabcolsep}{2pt}% the 8.4 cm gloss column is cut for 11pt; at 12pt the table needs this
+  % base learner and stacking are drafted in the dictionary but not yet published as their own
+  % pages (/terms/baselearner.html and /terms/stacking.html were 404 on 2026-10-29), so both
+  % rows link to the ensemble entry, which is where the draft defines them. Repoint when they ship.
+  \begin{dictlist}
+    \dictrow{ensemble}{ensemble}{base learners plus an aggregation rule $\phi_{\text{agg}}$}
+    \dictrow{ensemble}{base learner}{one ML method inside an ensemble method}
+    \dictrow{bagging}{bagging}{resampled copies, in parallel, averaged}
+    \dictrow{boosting}{boosting}{in sequence, each fitted to what is left over}
+    \dictrow{ensemble}{stacking}{same data, different models, rule learned}
+    \dictrow{randomforest}{random forest}{bagging of trees, random features per split}
+  \end{dictlist}
+\end{frame}
+
+% ---------------------------------------------------------------
 
 \end{document}

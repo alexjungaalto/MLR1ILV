@@ -113,6 +113,15 @@
   attach boxed title to top left={yshift=-1.6mm, xshift=3mm},
   boxed title style={colframe=white, boxrule=0pt, arc=0pt,
     left=1mm, right=1mm, top=0.2mm, bottom=0.2mm}}
+% ---- \begin{algobox} ... \end{algobox}: a framed algorithm, in the same window style as the
+% editor and terminal boxes. \algorule draws the thin line that separates the INPUT from the
+% steps and the steps from the OUTPUT; put each part in its own algorithmic environment, so that
+% only the steps are numbered (2026-11-20).
+\newtcolorbox{algobox}{enhanced, colback=white, colframe=black!45, width=0.95\textwidth, center,
+  boxrule=0.5pt, arc=0pt, left=3mm, right=3mm, top=1.6mm, bottom=1.6mm}
+\newcommand{\algorule}{\par\vspace{1.1mm}\noindent
+  {\color{black!45}\rule{\linewidth}{0.4pt}}\par\vspace{1.1mm}}
+
 \newtcolorbox{termbox}{enhanced, colback=white, colframe=black!45,
   boxrule=0.5pt, arc=0pt, left=2mm, right=2mm, top=1.2mm, bottom=1mm,
   title={\ttfamily\scriptsize Terminal}, colbacktitle=white, coltitle=black!70,
@@ -125,13 +134,230 @@
 % what a term exactly means. One \dictref per concept slide, always the same one-line form.
 % This is the mechanism that fixes WS2025 feedback F5 (book <-> slides mapping).
 \newcommand{\dictref}[2]{%
-  \par\vspace{0.25em}{\scriptsize\color{black!60}Look it up:
-  \href{https://dictionaryofml.org/\#2}{dictionaryofml.org, \emph{#1}}}\par}
+  \par\vspace{0.3em}{\scriptsize\color{black!60}Look it up:
+  \href{https://dictionaryofml.org/terms/#2.html}{\textcolor{accent}{dictionaryofml.org, \emph{#1}}}}\par}
 
-% ---- \assignment{An}: the one identical line on every assignment slide
-\newcommand{\assignment}[2]{%
-  \par\vspace{0.3em}{\small\textbf{#1} (${\sim}2$--3h, due #2): start it here, finish it at
-  home. Save the \texttt{.py} \emph{and} the why-trail in your Teams folder.}\par}
+% ---- \dictrefs{<list>}: the same line, but every term is its own link. The list is written as
+% \dterm{key}{term}, \dterm{key}{term}, ... so that a slide citing three entries sends the
+% reader to three pages, not to the first one only.
+\newcommand{\dterm}[2]{\href{https://dictionaryofml.org/terms/#1.html}{\textcolor{accent}{\emph{#2}}}}
+\newcommand{\dictrefs}[1]{%
+  \par\vspace{0.3em}{\scriptsize\color{black!60}Look it up:
+  \href{https://dictionaryofml.org}{\textcolor{accent}{dictionaryofml.org}}, #1}\par}
+
+% ---- \demoref{<entry name>}{<key>}: the published demo page of that dictionary entry, which
+% is the Python script that produced the entry's figures and numbers. Same place and size as
+% \dictref, so a slide that quotes a number can point at the code that prints it.
+\newcommand{\demoref}[2]{%
+  \par\vspace{0.3em}{\scriptsize\color{black!60}Run it:
+  \href{https://dictionaryofml.org/terms/#2-demo.html}{\textcolor{accent}{dictionaryofml.org, \emph{#1} demo}}}\par}
+
+% ---- \pycall{code}: the scikit-learn class or method a concept slide is about, as one
+% line at the foot of the frame -- the same place and size as \dictref, so a student can
+% always find "and where is that in the code?" at the bottom. Used by S5 onwards.
+\newcommand{\pycall}[1]{%
+  \par\vspace{0.3em}{\scriptsize\color{black!60}In scikit-learn:
+  {\ttfamily\color{black!80}#1}}\par}
+% ---- \skl{module.Class}{text}: text as a link to that page of the scikit-learn reference;
+% \sklm{module.Class}{method}{text}: the same page, at the anchor of one method or attribute.
+% Both print in accent blue, like the dictionary links: on these slides blue text is a link.
+\newcommand{\skl@base}{https://scikit-learn.org/stable/modules/generated/sklearn.}
+\newcommand{\skl}[2]{\href{\skl@base#1.html}{\textcolor{accent}{\ttfamily #2}}}
+\newcommand{\sklm}[3]{\href{\skl@base#1.html\#sklearn.#1.#2}{\textcolor{accent}{\ttfamily #3}}}
+
+% ---- \assignment[what to attach]{An}{due}: the one identical line on every assignment slide.
+% A1 is handed in as two files; A2--A6 as the .py alone (A2 has no log, A3--A6 carry the
+% verification log in a comment block at the foot of the program). The optional argument
+% overrides the default one-file wording -- used by S1 and S2 for A1.
+\newcommand{\assignment}[3][\mlr@onefile]{%
+  \par\vspace{0.3em}{\small\textbf{#2} (${\sim}2$--3h, due #3): start it here, finish it at
+  home. #1, then \textbf{Abgeben}.}\par}
+\newcommand{\mlr@onefile}{Attach your \texttt{.py} to the Aufgabe}
+\newcommand{\twofilehandin}{Attach the \texttt{.py} \emph{and} the why-trail to the Aufgabe}
+
+
+% ---- \mlpicture: the basic ML picture -- data points in feature/label space, a hypothesis
+% map, and the prediction errors a loss function measures. Every deck opens with it
+% (\mlpictureframe{<what today changes in the picture>}).
+% The hypothesis is drawn as a CURVE, not a line: a hypothesis is any map from the feature
+% to the prediction, and the linear case is one special case of it (S3).
+% f(x) = 30 (1 - e^{-(x+6.5)/10}) in the coordinates below; the seven data points scatter
+% around it, and the one at x = 10 carries a large, clearly visible prediction error.
+\def\mlpic@f#1{30*(1-exp(-((#1)+6.5)/10))}
+\newcommand{\mlpic@curve}{%
+  \draw[very thick, color=accent, domain=-6.3:20, samples=80, smooth, variable=\x]
+    plot ({\x},{\mlpic@f{\x}});}
+\newcommand{\mlpic@points}{%
+  \foreach \px/\py in {-5/6, 0/10, 3/21, 7/20, 10/16, 14/29, 18/27} {%
+    \fill[black] (\px,\py) circle (2.6pt);}}
+\newcommand{\mlpic@errors}{%
+  \foreach \px/\py in {-5/6, 0/10, 3/21, 7/20, 14/29, 18/27} {%
+    \pgfmathsetmacro{\hy}{\mlpic@f{\px}}%
+    \draw[dashed, color=wine, thick] (\px,\py) -- (\px,\hy);}}
+\newcommand{\mlpic@axes}{%
+  \draw[->, thick] (-6.5,0) -- (21.5,0) node[below left=1pt and 0pt] {feature $x$};
+  \draw[->, thick] (-6.5,0) -- (-6.5,35) node[right=1pt] {label $y$};}
+\newcommand{\mlpic@hlabel}{%
+  \pgfmathsetmacro{\hy}{\mlpic@f{20}}%
+  \node[right=2pt, text=accent] at (20,\hy) {hypothesis $h$};}
+\newcommand{\mlpic}{%
+  \mlpic@axes \mlpic@curve \mlpic@errors \mlpic@points \mlpic@hlabel
+  \pgfmathsetmacro{\hy}{\mlpic@f{10}}%
+  \draw[<->, color=wine, very thick] (10,16) -- (10,\hy);
+  \node[right=3pt, text=wine, align=left] at (10.4,20) {prediction\\ error};
+  \node[below=1pt] at (10,0) {$x^{(r)}$};
+  \node[left=2pt] at (-6.5,16) {$y^{(r)}$};
+  \draw[dashed, gray] (10,0) -- (10,16) -- (-6.5,16);
+  \fill[white] (10,16) circle (2.6pt); \draw[black, thick] (10,16) circle (2.6pt);}
+\newcommand{\mlpicture}{%
+  \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+    \mlpic
+  \end{tikzpicture}}
+
+% ---- \mlpictureclf: the same basic picture for CLASSIFICATION -- data points in the plane
+% of two features, two classes drawn as filled circles and crosses, and a hypothesis h shown
+% by its decision boundary (the curve where its prediction switches). One circle lies on the
+% cross side of the boundary: the prediction error of a classifier is a wrong class, not a gap.
+% Same coordinates and scale as \mlpicture, so the two pictures are the same size on a slide.
+\def\mlpicclf@b#1{18+5*sin((((#1)-2)/4) r)}
+\newcommand{\mlpictureclf}{%
+  \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+    \draw[->, thick] (-6.5,0) -- (21.5,0) node[below left=1pt and 0pt] {feature $x_1$};
+    \draw[->, thick] (-6.5,0) -- (-6.5,35) node[right=1pt] {feature $x_2$};
+    \draw[very thick, color=accent, domain=-6.3:20, samples=80, smooth, variable=\x]
+      plot ({\x},{\mlpicclf@b{\x}});
+    \pgfmathsetmacro{\by}{\mlpicclf@b{20}}%
+    \node[right=2pt, text=accent, align=left] at (20,\by) {decision boundary\\ of hypothesis $h$};
+    \foreach \px/\py in {-4/6, 0/8, 4/13, 8/9, 12/12, 16/7, 19/8, -2/15} {%
+      \fill[black] (\px,\py) circle (2.6pt);}
+    \foreach \px/\py in {-5/27, -1/30, 3/26, 7/32, 12/34, 16/33, 5/21, 20/20} {%
+      \draw[black, thick] (\px-0.4,\py-0.9) -- (\px+0.4,\py+0.9) (\px-0.4,\py+0.9) -- (\px+0.4,\py-0.9);}
+    \fill[wine] (10,27) circle (2.6pt);
+    \draw[wine, thick] (10,27) circle (5pt);
+    \node[right=5pt, text=wine, align=left] at (10.4,27) {prediction error:\\ $h$ says $\times$, label is $\bullet$};
+  \end{tikzpicture}}
+
+% ---- \mlpictureclu: the same data points as \mlpictureclf with the labels withheld -- every
+% point the same filled circle, no boundary. The picture behind clustering (S7): the label a
+% clustering method produces is the cluster assignment.
+\newcommand{\mlpictureclu}{%
+  \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+    \draw[->, thick] (-6.5,0) -- (21.5,0) node[below left=1pt and 0pt] {feature $x_1$};
+    \draw[->, thick] (-6.5,0) -- (-6.5,35) node[right=1pt] {feature $x_2$};
+    \foreach \px/\py in {-4/6, 0/8, 4/13, 8/9, 12/12, 16/7, 19/8, -2/15,
+                         -5/27, -1/30, 3/26, 7/32, 12/34, 16/33, 5/21, 20/20, 10/27} {%
+      \fill[black] (\px,\py) circle (2.6pt);}
+  \end{tikzpicture}}
+
+% ---- \mlpictureclugmm: \mlpictureclu with what a clustering method puts on top of the points --
+% a CENTROID per cluster (x, as in S7's k-means slides) and the CONTOUR of its Gaussian (the
+% ellipse of S7's GMM slides). The two groups of \mlpictureclu, their sample means and (ML)
+% covariance matrices; each ellipse is the Mahalanobis radius 1.6 of its Gaussian, drawn
+% parametrically so that the picture's own x and y units carry it. Lower cluster: mean
+% (6.62, 9.75), semi-axes 12.82/4.67 at 175.0 deg. Upper: (7.44, 27.78), 12.05/7.52 at 177.6 deg.
+\newcommand{\mlpic@gauss}[6]{% colour, mean x, mean y, semi-axis a, semi-axis b, angle in degrees
+  \draw[very thick, color=#1, smooth, samples=73, domain=0:360, variable=\t]
+    plot ({#2 + #4*cos(\t)*cos(#6) - #5*sin(\t)*sin(#6)},
+          {#3 + #4*cos(\t)*sin(#6) + #5*sin(\t)*cos(#6)});}
+\newcommand{\mlpictureclugmm}{%
+  \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+    \draw[->, thick] (-6.5,0) -- (21.5,0) node[below left=1pt and 0pt] {feature $x_1$};
+    \draw[->, thick] (-6.5,0) -- (-6.5,35) node[right=1pt] {feature $x_2$};
+    \mlpic@gauss{accent}{6.62}{9.75}{12.82}{4.67}{175.0}
+    \mlpic@gauss{wine}{7.44}{27.78}{12.05}{7.52}{177.6}
+    \foreach \px/\py in {-4/6, 0/8, 4/13, 8/9, 12/12, 16/7, 19/8, -2/15,
+                         -5/27, -1/30, 3/26, 7/32, 12/34, 16/33, 5/21, 20/20, 10/27} {%
+      \fill[black] (\px,\py) circle (2.6pt);}
+    \node[mark size=5pt, very thick, accent] at (6.62,9.75) {\pgfuseplotmark{x}};
+    \node[mark size=5pt, very thick, wine] at (7.44,27.78) {\pgfuseplotmark{x}};
+    \node[text=accent, right=3pt] at (19.8,9.75) {$\bm{\mu}^{(1)}, \mathbf{C}^{(1)}$};
+    \node[text=wine, right=3pt] at (19.8,27.78) {$\bm{\mu}^{(2)}, \mathbf{C}^{(2)}$};
+  \end{tikzpicture}}
+
+% ---- \mlpicturestage{data|hypothesis|model|loss}: the same picture, one component at a time,
+% for the S1 frames that introduce DATA, HYPOTHESIS, MODEL and LOSS.
+\expandafter\def\csname mlpic@data\endcsname{%
+  \mlpic@points
+  \draw[dashed, gray] (10,0) -- (10,16) -- (-6.5,16);
+  \node[below=1pt] at (10,0) {$x^{(r)}$}; \node[left=2pt] at (-6.5,16) {$y^{(r)}$};
+  \node[right=4pt, align=left] at (10,16) {one data point:\\ $(x^{(r)}, y^{(r)})$};}
+\expandafter\def\csname mlpic@hypothesis\endcsname{%
+  \mlpic@curve \mlpic@points \mlpic@hlabel
+  \pgfmathsetmacro{\hy}{\mlpic@f{10}}%
+  \draw[dashed, gray] (10,0) -- (10,\hy); \node[below=1pt] at (10,0) {$x^{(r)}$};
+  \draw[->, thick, color=accent] (10,\hy) -- (-6.2,\hy);
+  \node[left=2pt, text=accent] at (-6.5,\hy) {$\widehat{y} = h(x^{(r)})$};
+  \node[left=2pt] at (-6.5,16) {$y^{(r)}$}; \draw[dashed, gray] (10,16) -- (-6.5,16);
+  \fill[white] (10,16) circle (2.6pt); \draw[black, thick] (10,16) circle (2.6pt);}
+\expandafter\def\csname mlpic@model\endcsname{%
+  \clip (-6.5,-3) rectangle (21.5,35);
+  \foreach \a/\b in {22/6, 26/8, 34/13, 38/18} {%
+    \draw[thick, color=accent!35, domain=-6.3:20, samples=60, smooth, variable=\x]
+      plot ({\x},{\a*(1-exp(-((\x)+6.5)/\b))});}
+  \mlpic@curve \mlpic@points
+  \node[text=accent, align=left] at (13,7) {$\widehat{h}$: the one picked\\ by training};
+  \node[text=accent!70, align=left] at (4,31) {the model $\mathcal{H}$:\\ every curve is a candidate};}
+\expandafter\def\csname mlpic@loss\endcsname{%
+  \mlpic@curve \mlpic@points \mlpic@hlabel
+  \pgfmathsetmacro{\hy}{\mlpic@f{10}}%
+  \draw[<->, color=wine, very thick] (10,16) -- (10,\hy);
+  \node[right=3pt, text=wine, align=left] at (10.4,20) {prediction error\\ $y - h(x)$};
+  \node[text=wine, align=left] at (14,8) {squared error loss\\ $L = \big(y - h(x)\big)^2$};
+  \fill[white] (10,16) circle (2.6pt); \draw[black, thick] (10,16) circle (2.6pt);}
+\newcommand{\mlpicturestage}[1]{%
+  \begin{tikzpicture}[x=0.30cm, y=0.135cm, font=\small]
+    \mlpic@axes
+    \csname mlpic@#1\endcsname
+  \end{tikzpicture}}
+
+\newcommand{\mlpictureframe}[2][The picture behind every session]{%
+  \begin{frame}{#1}
+    \begin{center}
+      \resizebox{0.66\textwidth}{!}{\mlpicture}
+    \end{center}
+    \vspace{0.6em}
+    \begin{center}Training picks the hypothesis $h$ with the smallest average loss.\\[0.4em]
+    \textbf{Today:} #2\end{center}
+  \end{frame}}
+
+% ---- \applyhypothesis{<image file>}{<what h answers>}: one patch of the photograph, the
+% hypothesis applied to it, and the prediction that comes out. The S1 picture of h at work.
+% #1 = 1 draws the two small captions, 0 leaves them out (second row of a pair).
+\newcommand{\applyhypothesis}[3][1]{%
+  \begin{tikzpicture}[node distance=9mm, font=\small]
+    \node[inner sep=0pt, draw=black!55, thick] (px)
+      {\includegraphics[width=2.4cm]{#2}};
+    \ifnum#1=1\relax
+    \node[below=1.5mm of px, font=\scriptsize, text=black!70, align=center]
+      {one data point:\\ its features $\mathbf{x}$};\fi
+    \node[draw=black!55, thick, minimum height=1.1cm, minimum width=2.1cm,
+          right=of px, font=\normalsize] (h) {$h(\mathbf{x})$};
+    \node[draw=black!55, thick, rounded corners=6pt, minimum height=1.1cm,
+          right=of h, font=\normalsize\bfseries] (yh) {#3};
+    \ifnum#1=1\relax
+    \node[below=1.5mm of yh, font=\scriptsize, text=black!70] {the prediction $\widehat{y}$};\fi
+    \draw[-{Stealth[length=5pt]}, thick] (px) -- (h);
+    \draw[-{Stealth[length=5pt]}, thick] (h) -- (yh);
+  \end{tikzpicture}}
+
+% ---- \cvfolds: the five rounds of 5-fold cross-validation. One row per round; the wine
+% block is the fold that validates in that round, the grey blocks are trained on.
+\newcommand{\cvfolds}{%
+  \begin{tikzpicture}[x=1.1cm, y=0.56cm, font=\scriptsize]
+    \foreach \c in {1,...,5} {\node at ({\c+0.46},-0.35) {part \c};}
+    \foreach \r in {1,...,5} {
+      \node[anchor=east] at (0.95,{-\r}) {round \r};
+      \foreach \c in {1,...,5} {
+        \ifnum\r=\c
+          \draw[fill=wine!25, draw=wine, thick] (\c,{-\r-0.3}) rectangle ++(0.92,0.6);
+        \else
+          \draw[fill=black!8, draw=black!40] (\c,{-\r-0.3}) rectangle ++(0.92,0.6);
+        \fi}}
+    \draw[fill=black!8, draw=black!40] (1,-6.6) rectangle ++(0.5,0.45);
+    \node[anchor=west] at (1.6,-6.38) {trained on};
+    \draw[fill=wine!25, draw=wine, thick] (3.2,-6.6) rectangle ++(0.5,0.45);
+    \node[anchor=west] at (3.8,-6.38) {validated on};
+  \end{tikzpicture}}
 
 % ---- the verify loop (used on every deck, always the same six words)
 \newcommand{\verifyloop}{{\small
@@ -213,3 +439,35 @@
     \node[draw=black!45, inner sep=5pt, align=left, font=\ttfamily\small,
           label={[font=\ttfamily\scriptsize, text=black!60]above:Terminal}] {#1};
   \end{tikzpicture}}
+
+% ---- \skigrid{row}{column}{<earlier cells>}: the 4 x 4 grid on which the skier's position
+% is one cell. S10 introduces it (the position of a skier reduced to a cell, three rounds drawn
+% in order) and S11 runs Q-learning on it, so it lives here rather than in either deck
+% (13.12.2026). The cell of the skier is filled in accent, the cells it came from in grey; the
+% third argument is those earlier cells as tikz coordinates, e.g. {(1,3),(0,2)}.
+% Rows are counted from the top, so row r sits between y = 4-r and y = 5-r: a negative y unit
+% would be the obvious way to write that, but tikz's `grid' then draws no horizontal lines, so
+% the flip is done in the coordinates instead.
+\newcommand{\skigrid}[3]{%
+  \begin{tikzpicture}[x=0.68cm, y=0.68cm]
+    \foreach \p in {#3} {\fill[black!22] \p rectangle ++(1,1);}
+    \draw[black!55, step=1] (0,0) grid (4,4);
+    \fill[accent] (#2-0.5,4.5-#1) circle (0.2);
+  \end{tikzpicture}}
+
+% ---- the session's dictionary entries (max 5), dictionaryofml.org
+% Usage:  \begin{dictlist} \dictrow{key}{entry}{why it matters here} ... \end{dictlist}
+% #1 = the dictionary key (only used to build the link), #2 = entry name, #3 = gloss.
+% The entry name is a clickable link to https://dictionaryofml.org/terms/<key>.html.
+\newcommand{\dictrow}[3]{\href{https://dictionaryofml.org/terms/#1.html}{\textcolor{accent}{\textbf{\small #2}}} & {\small #3} \\}
+\newenvironment{dictlist}{%
+  \begin{center}\small
+  \renewcommand{\arraystretch}{1.1}
+  \begin{tabular}{@{}l p{8.4cm}@{}}
+  \toprule
+  \textbf{entry} & \textbf{what it settles} \\ \midrule}%
+  {\bottomrule\end{tabular}\end{center}%
+  \vspace{0.1em}
+  \centering\small From the \textbf{Dictionary of Applied Machine Learning}, online at
+  \href{https://dictionaryofml.org}{\textcolor{accent}{\texttt{dictionaryofml.org}}};
+  every entry name above links to its page.}

@@ -1,17 +1,19 @@
-% MLR1ILV -- Session 4 slides (Fri 09.10.2026 15:00, Virtual VC) -- Regularization + critique #1
+% MLR1ILV -- Session 4 slides (Fri 09.10.2026 14:00--17:30, Virtual VC) -- Linear regression, gradient descent step by step
 % Student-facing, ENGLISH. Compile: pdflatex session4-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-20).
-% ONLINE SESSION: consolidation only, no new heavy content (feedback item F1).
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth; terms per terminology-sheet.md.
+% Rebuilt 2026-10-06 after the S1-S3 student feedback: one feature, every number computed before it is shown,
+% the slides ARE the structure of the session. Figures: refsol/make_s4_figures.py -> assets/s4/.
+% Numbers: refsol/data/README-wachau-image.md (A2 and S4 sections).
 \documentclass[11pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{4}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 4]{Session 4: Overfitting, regularization, and code that cheats}
+\subtitle[Session 4]{Session 4}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Fri 09.10.2026]{Fri 09.10.2026, 15:00 --- online (VC)}
+\date[Fri 09.10.2026]{Fri 09.10.2026, 14:00--17:30 --- online (VC)}
 
 \begin{document}
 
@@ -20,170 +22,670 @@
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Overfitting:} what a perfect training score really means.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Regularization:} the honest fix, and what it costs.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Critique-the-LLM \#1:} I hand you code that scores 100\%.
-          \hfill{\small$\sim$45\,min}
-    \item \textbf{Finish A2} together, live debugging. \hfill{\small$\sim$40\,min}
-  \end{enumerate}
-  \vspace{0.4em}
-  \centering\small Online session: we consolidate. \good{No new heavy content.}
+\begin{frame}{Outline}
+  \vspace{0.6em}
+  \tableofcontents
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}{Where we are}
+% ================================================================
+% PART 1 -- MODEL TRAINING VIA GRADIENT DESCENT (one feature, one weight)
+% ================================================================
+\section{Model Training via Gradient Descent}
+
+\begin{frame}[c]
   \begin{center}
-    \pipeline{fit}
+    {\LARGE\textbf{Model Training via Gradient Descent}}
   \end{center}
-  \vspace{1.2em}
+\end{frame}
+
+% ---------------------------------------------------------------
+% ---------------------------------------------------------------
+\begin{frame}{One day is one data point}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/scatter-line.pdf}
+  \end{center}
+  \dictref{linear regression}{linreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{To Learn is To Choose an Optimal Hypothesis}
+  \begin{center}
+    \includegraphics[width=0.70\textwidth]{assets/s4/three-days.pdf}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The squared error loss: how wrong one prediction is on one day}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The prediction error of one day: the label minus the prediction, $y - h(x)$.
+    \item Squared, so that $-5$ and $+5$ are equally wrong: $L((x, y), h) = (y - h(x))^2$.
+    \item 15.03.: $x = 4.2$, $y = 11.9$. With $h^{(1)}(x) = 2\,x$: error $3.5$, loss $12.25$.
+    \item 15.06.: $x = 9.4$, $y = 23.9$. Same $h^{(1)}$: error $5.1$, loss $26.01$.
+    \item 15.10.: $x = 8.0$, $y = 19.9$. Same $h^{(1)}$: error $3.9$, loss $15.21$.
+  \end{itemize}
+  \dictref{squared error loss}{sqerrloss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The training error: the average loss over the training set}
+  \begin{center}
+    \includegraphics[width=0.52\textwidth]{assets/s4/residuals.pdf}
+  \end{center}
+  \vspace{-0.8em}
+  {\footnotesize
+  \[ f(w) \;=\; \frac{1}{m}\sum_{r=1}^{m}
+     \underbrace{\bigl(y^{(r)} - w\,x^{(r)}\bigr)^2}_{\textstyle =\; L\bigl((x^{(r)}, y^{(r)}),\, w\bigr)}
+     \;=\; 24.4 \;\text{ for the line drawn above} \]}
+  \dictref{training error}{trainerr}
+\end{frame}
+
+% ================================================================
+% ---- the bowl and one step down
+% ================================================================
+\begin{frame}{The training error as a function of the one parameter $w$}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/bowl.pdf}
+  \end{center}
+  \dictref{training error}{trainerr}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient is the slope of the bowl at the point where you stand}
+  \begin{columns}[T]
+    \begin{column}{0.54\textwidth}
+      \includegraphics[width=\textwidth]{assets/s4/bowl-gradient.pdf}
+    \end{column}
+    \begin{column}{0.44\textwidth}\small
+      \begin{itemize}\setlength{\itemsep}{1em}
+        \item At $w = 1$ the bowl falls to the right.
+        \item The derivative there: $f'(1) = -182$.
+        \item Negative: the bottom is to the \textbf{right}.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient descent step}
+  \vspace{0.4em}
+  \begin{center}
+    {\LARGE $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;-\; \eta\; f'\bigl(w^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}
+    \footnotesize
+    \begin{tabular}{@{}c@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{\hspace{1.5em}}c@{}}
+      $w^{(t)}$ & $f'\bigl(w^{(t)}\bigr)$ & $\eta$ & $w^{(t+1)}$ \\[0.2em]
+      where you stand & the derivative there & the learning rate & where you stand next
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
   \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Still at \textbf{FIT} --- but now asking whether the fit went too far.
-    \item Overfitting is a failure you can only see \emph{across} the split.
-    \item Which is why S2 came first.
+    \item $t$ counts the steps. $w^{(0)}$ is where you start; any number will do.
+    \item The minus sign: walk \emph{against} the slope, downhill. Positive slope, go left.
+    \item $\eta$ is the \textbf{learning rate}.
+  \end{itemize}
+  \dictref{gradient descent (GD)}{gd}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The slope of the bowl, written out for our loss}
+  \[ f(w) = \frac{1}{m}\sum_{r=1}^{m}\bigl(y^{(r)} - w\,x^{(r)}\bigr)^2
+     \qquad\Longrightarrow\qquad
+     f'(w) = -\frac{2}{m}\sum_{r=1}^{m}\bigl(y^{(r)} - w\,x^{(r)}\bigr)\,x^{(r)} \]
+  \vspace{0.6em}
+  \begin{center}
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;+\; \eta\,\frac{2}{m}\sum_{r=1}^{m}\bigl(y^{(r)} - w^{(t)} x^{(r)}\bigr)\,x^{(r)}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item How much computation is one gradient step? One pass over the $m$ data points.
   \end{itemize}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Overfitting: learning the noise along with the signal}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Give a model enough freedom and it will fit every training row exactly.
-    \item Including the rows that were flukes. It cannot tell the difference.
-    \item Training score goes up. Test score goes \bad{down}.
-    \item The symptom is always the same: \textbf{a widening train--validation gap}.
-    \item So always print both numbers. Never just the one you like.
+\begin{frame}{What one gradient step does}
+  \begin{center}
+    {\large $\displaystyle w^{(t+1)} \;=\; w^{(t)} \;+\; \eta\, \frac{2}{m}\sum_{r=1}^{m}
+     \underbrace{\bigl(y^{(r)} - w^{(t)} x^{(r)}\bigr)}_{\text{\normalsize the prediction error}}\, x^{(r)}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item \textbf{Every data point contributes} one term to the step.
+    \item Its contribution is \textbf{scaled by its own prediction error}.
+    \item The contribution \textbf{works against that error}: predicted too small, $w$ goes up.
+    \item A data point already predicted well contributes almost nothing.
+    \item Training is trial and error made systematic: predict, measure, adjust, repeat.
   \end{itemize}
+\end{frame}
+
+% ================================================================
+% ---- the loop in code
+% ================================================================
+\begin{frame}{Right size of the learning rate}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/gd-three-rates.pdf}
+  \end{center}
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Implementing GD in Python}
+  \begin{editorbox}{gd\_line.py}
+\begin{lstlisting}[style=editor]
+w, eta = 0.0, 0.005                    # start anywhere; the learning rate
+for t in range(2000):
+    e = y - w * x                      # the prediction error of every day, m numbers
+    f = np.mean(e ** 2)                # the training error at w
+    g = -np.mean(2 * e * x)            # f'(w): each error times its x, times -2/m
+    w = w - eta * g                    # one gradient step, learning rate eta
+    if t % 200 == 0: print(t, round(f, 2), round(w, 3))
+\end{lstlisting}
+  \end{editorbox}
+  \vspace{0.3em}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item After 2000 steps on the 12 days: $w = 2.289$, training error $18.5$.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Now you: three gradient steps on paper}
+  \begin{center}
+    {\Large $f(w) = (w - 4)^2 + 3$, \qquad start at $w^{(0)} = 0$, \qquad $\eta = 0.25$}
+  \end{center}
+  \vspace{0.8em}
+  \begin{enumerate}\setlength{\itemsep}{0.8em}
+    \item Write down $f'(w)$.
+    \item Compute $w^{(1)}$, $w^{(2)}$, $w^{(3)}$ with $w^{(t+1)} = w^{(t)} - \eta\, f'\bigl(w^{(t)}\bigr)$.
+    \item Compute $f\bigl(w^{(0)}\bigr), \ldots, f\bigl(w^{(3)}\bigr)$. Does it go down every step?
+    \item Where is the bottom of this bowl? How far from it is $w^{(3)}$?
+    \item Repeat step 2 with $\eta = 1$. What happens?
+  \end{enumerate}
+  \vspace{0.6em}
+  \centering\small Ten minutes, on paper, in pairs. No code, no LLM.
+\end{frame}
+
+% ================================================================
+% PART 2 -- FROM ONE TO MULTIPLE FEATURES
+% ================================================================
+\section{From One to Multiple Features}
+
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE\textbf{From One to Multiple Features}}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{One feature is rarely enough}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item A data point with $d$ features $x_1, \ldots, x_d$.
+    \item They stack into a \textbf{feature vector} $\mathbf{x} = (x_1, \ldots, x_d)^T$.
+    \item The linear hypothesis: $h(\mathbf{x}) = w_1 x_1 + w_2 x_2 + \ldots + w_d x_d = \mathbf{w}^T \mathbf{x}$.
+    \item The model parameters are the \textbf{weight vector} $\mathbf{w} = (w_1, \ldots, w_d)^T$.
+  \end{itemize}
+  \dictref{feature vector}{featurevec}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{From a $2 \times 2$ RGB patch to a feature vector}
+  \begin{center}
+    \input{assets/s4/patch2x2.tex}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}
+    $\mathbf{x} = \bigl(\,
+      \underbrace{\textcolor{wine}{78}, \textcolor{leaf}{85}, \textcolor{accent}{67}}_{1},\;
+      \underbrace{\textcolor{wine}{80}, \textcolor{leaf}{87}, \textcolor{accent}{69}}_{2},\;
+      \underbrace{\textcolor{wine}{124}, \textcolor{leaf}{131}, \textcolor{accent}{113}}_{3},\;
+      \underbrace{\textcolor{wine}{125}, \textcolor{leaf}{132}, \textcolor{accent}{114}}_{4}
+      \,\bigr)^T \in \mathbb{R}^{12}$
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    \small $2 \times 2$ pixels $\times$ 3 colour values: $d = 12$, in a fixed order.
+  \end{center}
+  \dictref{feature vector, feature}{featurevec}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The whole dataset: one matrix, one vector}
+  \begin{center}
+    \small\renewcommand{\arraystretch}{1.22}%
+    $\begin{array}{c@{\hspace{2.6em}}c}
+       \mathbf{X} \in \mathbb{R}^{m \times d} & \mathbf{y} \in \mathbb{R}^{m} \\[0.35em]
+       \begin{pmatrix}
+         x^{(1)}_{1} & x^{(1)}_{2} & \cdots & x^{(1)}_{d} \\
+         \textcolor{wine}{x^{(2)}_{1}} & \textcolor{wine}{x^{(2)}_{2}} &
+           \textcolor{wine}{\cdots} & \textcolor{wine}{x^{(2)}_{d}} \\
+         \vdots & \vdots & \ddots & \vdots \\
+         x^{(m)}_{1} & x^{(m)}_{2} & \cdots & x^{(m)}_{d}
+       \end{pmatrix}
+       &
+       \begin{pmatrix}
+         y^{(1)} \\ \textcolor{wine}{y^{(2)}} \\ \vdots \\ y^{(m)}
+       \end{pmatrix}
+     \end{array}$
+  \end{center}
+  \begin{itemize}\setlength{\itemsep}{0.45em}
+    \item \textcolor{wine}{Row $r$ of $\mathbf{X}$} is the feature vector
+          $\mathbf{x}^{(r)}$, \textcolor{wine}{entry $r$ of $\mathbf{y}$} its label.
+    \item $m$ rows, one per data point; $d$ columns, one per feature.
+  \end{itemize}
+  \dictref{feature matrix, label vector}{featuremtx}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient: one partial derivative per weight}
+  \[ \nabla f(\mathbf{w}) \;=\;
+     \Bigl(\frac{\partial f}{\partial w_1}(\mathbf{w}),\;
+           \frac{\partial f}{\partial w_2}(\mathbf{w}),\; \ldots,\;
+           \frac{\partial f}{\partial w_d}(\mathbf{w})\Bigr)^{T} \]
+  \vspace{0.3em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item $\partial f / \partial w_j$: how $f$ changes when $w_j$ moves and the other weights stand still.
+    \item An ordinary derivative in one variable. There are $d$ of them, one per weight.
+    \item The gradient collects them into one vector.
+  \end{itemize}
+  \dictref{gradient, partial derivative}{gradient}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Two features, two partial derivatives}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/gradient-2d.pdf}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient step for a weight vector}
+  \begin{center}
+    {\LARGE $\displaystyle \mathbf{w}^{(t+1)} \;=\; \mathbf{w}^{(t)} \;-\; \eta\, \nabla f\bigl(\mathbf{w}^{(t)}\bigr)$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}
+    short for \qquad
+    $\displaystyle w_j^{(t+1)} = w_j^{(t)} - \eta\, \frac{\partial f}{\partial w_j}\bigl(\mathbf{w}^{(t)}\bigr)
+     \quad \text{for } j = 1, \ldots, d$
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Every weight moves at once, each against its own partial derivative.
+    \item One learning rate $\eta$ for all of them.
+    \item One step costs one pass over the $m$ data points, $d$ weights each: $m \cdot d$.
+  \end{itemize}
+  \dictref{gradient descent (GD)}{gd}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The gradient for linear regression, written with $\mathbf{X}$ and $\mathbf{y}$}
+  \[ f(\mathbf{w}) \;=\; \frac{1}{m}\,\bigl\| \mathbf{y} - \mathbf{X}\mathbf{w} \bigr\|^2
+     \qquad\Longrightarrow\qquad
+     \nabla f(\mathbf{w}) \;=\; -\frac{2}{m}\,
+       \underbrace{\mathbf{X}^T}_{d \times m}\,
+       \underbrace{\bigl(\mathbf{y} - \mathbf{X}\mathbf{w}\bigr)}_{m} \]
+  \vspace{-0.2em}
+  \[ \mathbf{w}^{(t+1)} \;=\; \mathbf{w}^{(t)} \;+\; \eta\, \frac{2}{m}\,
+     \mathbf{X}^T\bigl(\mathbf{y} - \mathbf{X}\mathbf{w}^{(t)}\bigr) \]
+  \vspace{0.1em}
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item $\mathbf{X}\mathbf{w} \in \mathbb{R}^m$ consists of predictions for each data point.
+    \item $\mathbf{y} - \mathbf{X}\mathbf{w} \in \mathbb{R}^m$ consists of prediction errors.
+    \item $\mathbf{X}^T$ turns those $m$ errors into $d$ numbers, one per weight.
+  \end{itemize}
+  \dictref{linear regression}{linreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Where the gradient step is used}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Gradient descent trains linear regression, logistic regression and deep nets.
+    \item Every step needs the same one thing: the \textbf{gradient} $\nabla f$ at the current weights.
+    \item For a neural network that computation has a name: \textbf{backpropagation}.
+    \item The chain rule, layer by layer: it allows efficient computation of the gradient.
+  \end{itemize}
+  \dictref{backpropagation}{backpropagation}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Backpropagation: a forward pass, then a backward pass}
+  \begin{center}
+    \includegraphics[width=0.70\textwidth]{assets/dict/backpropagation-1.pdf}
+  \end{center}
+  \vspace{0.2em}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.5em}
+    \item \textbf{Forward}, left to right: the features pass through the layers to $h(\mathbf{x})$, then $L$.
+  \end{itemize}
+\end{frame}
+
+% ================================================================
+% PART 3 -- LOGISTIC REGRESSION
+% ================================================================
+\section{Logistic Regression}
+
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE\textbf{Logistic Regression}}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Two features, and a label: vineyard ($+1$) or not ($-1$)}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/logreg-scatter.pdf}
+  \end{center}
+  \dictref{logistic regression}{logreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Linear Model for Classification}
+  \begin{center}
+    {\large $h(\mathbf{x}) = \mathbf{w}^T \mathbf{x} \in \mathbb{R}$ \qquad\quad
+     $\hat{y} = \operatorname{sign}\bigl(h(\mathbf{x})\bigr) \in \{-1, +1\}$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The hypothesis still returns a number. The label is one of two signs.
+    \item \textbf{The sign decides the class:} positive predicts $+1$, negative predicts $-1$.
+    \item $|h(\mathbf{x})|$ \textbf{is the confidence:} far from $0$ is a clear case.
+    \item $h(\mathbf{x})$ near $0$ is a data point the hypothesis is unsure about.
+    \item So one real number carries both the decision and how sure it is.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A linear classifier: which side of the line}
+  \begin{center}
+    \includegraphics[width=0.64\textwidth]{assets/s4/logreg-boundary.pdf}
+  \end{center}
+  \dictref{decision boundary}{decisionboundary}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The logistic loss}
+  \begin{center}
+    \includegraphics[width=0.62\textwidth]{assets/dict/logreg-2.pdf}
+  \end{center}
+  \dictref{logistic loss}{logloss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The objective function: the average logistic loss}
+  \[ f(\mathbf{w}) \;=\; \frac{1}{m}\sum_{r=1}^{m}
+     \underbrace{\log\Bigl(1 + \exp\bigl(-y^{(r)} \cdot \mathbf{w}^T \mathbf{x}^{(r)}\bigr)\Bigr)}
+     _{\textstyle =\; L\bigl((\mathbf{x}^{(r)}, y^{(r)}),\, \mathbf{w}\bigr)} \]
+  \vspace{0.6em}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item The hypothesis is still the linear $h(\mathbf{x}) = \mathbf{w}^T \mathbf{x}$. Only the loss changed.
+    \item $f$ is smooth, so $\nabla f(\mathbf{w})$ exists.
+  \end{itemize}
+  \dictref{logistic regression}{logreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Gradient Step for Logistic Regression}
+  \[ \nabla f(\mathbf{w}) \;=\; -\frac{1}{m}\sum_{r=1}^{m}
+     y^{(r)}\, \sigma\bigl(-y^{(r)}\, \mathbf{w}^T \mathbf{x}^{(r)}\bigr)\, \mathbf{x}^{(r)} \]
+  \vspace{-0.4em}
+  \[ \mathbf{w}^{(t+1)} \;=\; \mathbf{w}^{(t)} \;+\; \eta\, \frac{1}{m}\sum_{r=1}^{m}
+     y^{(r)}\, \sigma\bigl(-y^{(r)}\, (\mathbf{w}^{(t)})^T \mathbf{x}^{(r)}\bigr)\, \mathbf{x}^{(r)} \]
+  \vspace{0.2em}
+  \begin{center}
+    \begin{tikzpicture}[xscale=0.52, yscale=1.5]
+      \draw[->, black!70] (-5.4,0) -- (5.6,0) node[right] {\small $z$};
+      \draw[->, black!70] (0,-0.12) -- (0,1.3);
+      \draw[dashed, black!45] (-5.2,1) -- (5.2,1);
+      \node[left, font=\small] at (-0.1,1) {$1$};
+      \node[below left, font=\small] at (0,0) {$0$};
+      \draw[accent, very thick, domain=-5.2:5.2, samples=140, smooth]
+        plot (\x, {1/(1+exp(-\x))});
+      \node[accent, right, font=\small] at (1.3,0.42) {$\sigma(z) = \dfrac{1}{1+e^{-z}}$};
+    \end{tikzpicture}
+  \end{center}
+\end{frame}
+
+% ================================================================
+% PART 4 -- REGULARIZATION
+% ================================================================
+\section{Regularization}
+
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE\textbf{Regularization}}
+  \end{center}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Linear Model Can be Too Simple}
+  \begin{center}
+    \includegraphics[width=0.62\textwidth]{assets/s4/scatter-line-plain.pdf}
+  \end{center}
+  \dictref{linear regression}{linreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{One feature, $d$ features: the powers of $x$}
+  \begin{center}
+    {\large $x \;\longmapsto\; \mathbf{x} = \bigl(1,\; x,\; x^2,\; \ldots,\; x^{d-1}\bigr)^T$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}
+    $h(\mathbf{x}) = \mathbf{w}^T \mathbf{x} = w_1 + w_2 x + w_3 x^2 + \ldots + w_d x^{d-1}$
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item One measured number becomes $d$ features.
+    \item Still a \textbf{linear model}: $h$ is linear in $\mathbf{w}$, which is what training sees.
+    \item $d = 1$ is a constant, $d = 2$ the straight line of part 1, $d = 5$ a curve.
+  \end{itemize}
+  \dictref{polynomial regression}{polyreg}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three models on the same six days}
+  \begin{center}
+    \includegraphics[width=0.55\textwidth]{assets/s4/poly-curves.pdf}
+  \end{center}
+  \vspace{-0.2em}
+  \begin{center}
+    $m = 6$ data points in the training set
+  \end{center}
   \dictref{overfitting}{overfitting}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
+\begin{frame}{Training vs Validation Error}
   \begin{center}
-    \claimbox{train 1.00 \quad val 0.60 \quad baseline 0.61}
+    \includegraphics[width=0.55\textwidth]{assets/s4/poly-errors.pdf}
   \end{center}
-  \vspace{1.2em}
+  \vspace{-0.2em}
   \begin{center}
-    \large Two things are wrong here. Name both.\\[0.6em]
-    {\small One is the gap. The other is worse.}
+    \textcolor{accent}{\textbf{training error} $E_t$} \qquad\qquad \textcolor{wine}{\textbf{validation error} $E_v$}
   \end{center}
+  \dictref{training error, validation error}{valerr}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Regularization: paying the model to stay simple}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Add a penalty to the loss for large weights. That is the whole idea.
-    \item Big weights mean the model leans hard on single features.
-    \item The penalty pushes back, so the fit stays smoother.
-    \item The strength is a knob you tune \textbf{on validation}, never on test.
-    \item Cost: a little training accuracy, in exchange for honesty.
+\begin{frame}{How many features can you afford?}
+  \begin{itemize}\setlength{\itemsep}{1em}
+    \item $d$, the number of features, measures the \textbf{size of the hypothesis space}.
+    \item $m$, the number of data points, is the \textbf{size of the training set}.
+    \item $d$ has to stay \textbf{small against $m$}.
+    \item Applied machine learning is largely the work of getting $d/m$ well below $1$.
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three routes to regularization}
+  \begin{center}
+    \includegraphics[width=0.60\textwidth]{assets/dict/regularization-1.pdf}
+  \end{center}
+  \vspace{0.1em}
+  \small
+  \begin{itemize}\setlength{\itemsep}{0.4em}
+    \item \textbf{Constrain} the model parameters: the hypothesis space shrinks.
+    \item \textbf{Penalize} the loss: add $\alpha\,\mathcal{R}\{h\}$ to the training error.
+    \item \textbf{Perturb} the data: train on augmented copies of the data points.
   \end{itemize}
   \dictref{regularization}{regularization}
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}{What regularization cannot fix}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item It shrinks weights. It does not remove information that should not be there.
-    \item A leaked feature stays leaked, however strong the penalty.
-    \item A shuffled time series stays contaminated.
-    \item \bad{Regularization is not a substitute for a clean split.}
-    \item If the score is too good, look for a leak \emph{before} you tune anything.
-  \end{itemize}
-\end{frame}
+% ================================================================
+% PART 5 -- ASSIGNMENT A2
+% ================================================================
+\section{Assignment A2}
 
-% ================================================================
-% CRITIQUE-THE-LLM #1
-% ================================================================
-\begin{frame}[c]{Critique-the-LLM \#1}
+\begin{frame}[c]
   \begin{center}
-    {\LARGE\emph{Here is working code.\\[0.4em] It scores 100\%. Find out why.}}
-  \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    {\small You get the file now. Twenty minutes, in pairs, then we compare.}
+    {\LARGE\textbf{Assignment A2}}
   \end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[fragile]{The file you are given}
-  \begin{editorbox}{seeded\_bug.py}
-\begin{lstlisting}[style=editor]
-df["wet"] = (df["rr"] > 0).astype(int)
-feats = [c for c in df.columns if c != "wet"]
+\begin{frame}{One photograph, 42 million pixels}
+  \begin{center}
+    \includegraphics[width=0.74\textwidth]{assets/wachau_ortho.jpg}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    $9216 \times 4608 = 42{,}467{,}328$ pixels, $0.79$\,m each.\\[0.3em]
+    \textbf{This is the raw data for A2.}
+  \end{center}
+\end{frame}
 
-X, y = df[feats], df["wet"]
-X_tr, X_te, y_tr, y_te = train_test_split(X, y, random_state=0)
+% ---------------------------------------------------------------
+\begin{frame}{Any odd size is a data point}
+  \begin{center}
+    \includegraphics[width=0.62\textwidth]{assets/a2/patch-sizes.pdf}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    \small Three patches of the same hillside. Your \texttt{predict} takes all three.
+  \end{center}
+\end{frame}
 
-model = LogisticRegression(max_iter=1000).fit(X_tr, y_tr)
-print("accuracy:", model.score(X_te, y_te))   # 1.0
+% ---------------------------------------------------------------
+\begin{frame}{One data point: a patch with an odd number of rows and columns}
+  \begin{columns}[T]
+    \begin{column}{0.44\textwidth}
+      \includegraphics[width=\textwidth]{assets/a2/patch15.pdf}
+    \end{column}
+    \begin{column}{0.54\textwidth}\small
+      \begin{itemize}\setlength{\itemsep}{0.9em}
+        \item The \textbf{label}: the centre pixel, $0 \ldots 255$.
+        \item The \textbf{features}: every other pixel of the patch.
+        \item $15 \times 15$ here, so $d = 672$. The size is yours.
+        \item Odd rows and columns, so there is a centre.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \dictref{data imputation}{dataimputation}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What the patch is in Python: an array of shape $(H, W, 3)$}
+  \begin{columns}[c]
+    \begin{column}{0.56\textwidth}
+      \begin{center}
+        \input{assets/a2/patch5x5.tex}\\[0.5em]
+        {\scriptsize \texttt{patch[2, 2]} $=$ $(135, 127, 108)$, the label}
+      \end{center}
+    \end{column}
+    \begin{column}{0.42\textwidth}\small
+      \begin{itemize}\setlength{\itemsep}{0.8em}
+        \item A $5 \times 5$ patch is \texttt{patch.shape == (5, 5, 3)}.
+        \item Three planes of the same $5 \times 5$ grid, one per colour.
+        \item \texttt{patch[2, 2]} is the centre: one number in each plane.
+        \item Those three are the \textbf{label}. The other 24 pixels, 72 numbers, are the features.
+        \item \texttt{predict} is handed exactly this, at a size I choose.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{What \texttt{A2.py} already gives you}
+  \begin{editorbox}{A2.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+photo, train_patches, val_patches = build_patches()
+#   m = 20,000 patches of 15 x 15 in the west, m = 5,000 in the east, d = 672
+
+def labels_of(patches):              # (m, H, W, 3) -> (m, 3)
+    "The centre pixel of every patch. This is the LABEL."
+    return patches[:, patches.shape[1] // 2, patches.shape[2] // 2, :]
+
+def features_of(patches):            # (m, H, W, 3) -> (m, d), d = 3 (H W - 1)
+    "Every pixel EXCEPT the centre, flattened into one row per patch."
+    m, Hp, Wp, _ = patches.shape
+    flat = patches.reshape(m, Hp * Wp, 3)        # the pixels in reading order
+    centre = (Hp // 2) * Wp + Wp // 2            # where the middle one sits
+    return np.delete(flat, centre, axis=1).reshape(m, -1)
 \end{lstlisting}
   \end{editorbox}
-  \vspace{0.4em}
-  \centering\small Every line is valid Python. Nothing crashes. It is still wrong.
+  \vspace{0.2em}
+  \footnotesize
+  \begin{center}
+    The patches, the split and the two helpers are written. You fill in the class.
+  \end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{How to hunt, in order}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Print the feature names.} Read them out loud. All of them.
-    \item Ask of each: \emph{could I know this before the day happened?}
-    \item Check the split: shuffled? time-ordered data? scaler outside?
-    \item Compare against the baseline. Is the score suspiciously far above it?
-    \item Only then start reading the model code.
+\begin{frame}[fragile]{The class you hand in}
+  \begin{editorbox}{A2.py}
+\begin{lstlisting}[style=editor, basicstyle=\ttfamily\scriptsize]
+class Imputer:
+    def __init__(self):
+        self.model = None            # nothing has been learned yet
+    def train(self, patches):        # (m, H, W, 3), one odd size, NO labels
+        y = labels_of(patches)       # (m, 3): what you learn to predict
+        X = features_of(patches)     # (m, d): what you are allowed to look at
+        self.model = patches.reshape(-1, 3).mean(axis=0)   # TODO: a model on X, y
+        return self
+
+    def predict(self, patch):        # one patch, ANY odd size
+        if patch.ndim != 3 or patch.shape[2] != 3:             return -1
+        if patch.shape[0] % 2 == 0 or patch.shape[1] % 2 == 0: return -1
+        if self.model is None:  return -1       # no training yet
+        return self.model            # TODO: predict from the other pixels
+\end{lstlisting}
+  \end{editorbox}
+  \footnotesize
+  \begin{itemize}\setlength{\itemsep}{0.2em}
+    \item As shipped it answers the average colour of all training pixels: the baseline.
+    \item \textbf{I build one, train it on my patches, and predict patches it has not seen.}
+  \end{itemize}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Start A2 --- one file, an \texttt{Imputer} class, due Tue 20.10, 23:59}
+  \begin{enumerate}\setlength{\itemsep}{0.7em}
+    \item Run \texttt{A2.py}: it cuts the patches, splits them, and prints the four contract lines.
+    \item Fill in \texttt{train}: no labels come in, the label is each patch's centre pixel.
+    \item Fill in \texttt{predict}: three numbers or $-1$, any odd size, never the centre pixel.
+    \item Keep everything on \texttt{self}. I import your file and build my own \texttt{Imputer}.
+    \item \textbf{One file:} \texttt{A2.py}, no why-trail. The manual computation goes at its foot.
   \end{enumerate}
-  \vspace{0.5em}
-  \centering\small Two flaws are in this file. One is loud, one is quiet.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{The shape of the answer}
+  \vspace{0.4em}
   \begin{center}
-    \leakpipeline{\texttt{rr} is both the target and a feature}
+    \footnotesize The baseline it ships with reaches $E_v \approx 1300$. Get below that.
   \end{center}
-  \vspace{0.9em}
-  \begin{center}
-    {\small And the second one: \texttt{train\_test\_split} shuffled a time series.\\
-    Same picture, quieter arrow.}
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Writing it up: the diagnosis, not the fix}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Anyone can delete a column. The points are for the \textbf{account}.
-    \item Say what you \emph{expected}, what you \emph{saw}, and what that ruled out.
-    \item Name the check that caught it, precisely enough to repeat.
-    \item Then the fix, then the re-verified number \emph{with} its baseline.
-    \item \good{A smaller honest score beats a big dishonest one.} Always here.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Finish A2 --- due Tue 20.10, 23:59}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Your classifier, its stated baseline, its confusion matrix, your metric.
-    \item Plus: the seeded bug diagnosed, fixed, and re-verified.
-    \item Plus: one sentence on what the learning rate did in the GD loop.
-    \item The why-trail answers the same four questions as A1.
-    \item Bring anything that still breaks to the start of S5.
-  \end{itemize}
   \assignment{A2}{Tue 20.10}
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You always print train \emph{and} validation, never one alone.
-    \item You know what regularization fixes --- and what it cannot touch.
-    \item You have diagnosed cheating code and written the diagnosis down.
-    \item \textbf{Next, Wed 21.10 online:} models that give up their nice properties.
-  \end{itemize}
+%% ---------------------------------------------------------------
+\begin{frame}{Five dictionary entries for this session}
+  \begin{dictlist}
+    \dictrow{linreg}{linear regression}{the hypothesis $w\,x$, trained with the squared error loss}
+    \dictrow{sqerrloss}{squared error loss}{the prediction error $y - h(x)$, squared}
+    \dictrow{gd}{gradient descent (GD)}{$w^{(t+1)} = w^{(t)} - \eta\, f'(w^{(t)})$, repeated}
+    \dictrow{learnrate}{learning rate}{$\eta$: too large and the training error grows}
+    \dictrow{overfitting}{overfitting}{small training error, large validation error}
+  \end{dictlist}
   \vspace{0.8em}
   \begin{center}
-    \verifyloop
+    \textbf{Next, Wed 21.10 online:} trees, SVM, deep nets.
   \end{center}
 \end{frame}
 

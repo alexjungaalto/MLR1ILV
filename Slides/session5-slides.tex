@@ -1,16 +1,44 @@
-% MLR1ILV -- Session 5 slides (Wed 21.10.2026 19:00, Virtual EL) -- Non-linear models
+% MLR1ILV -- Session 5 slides (Wed 21.10.2026 18:00--21:30, Virtual EL) -- Two more models
 % Student-facing, ENGLISH. Compile: pdflatex session5-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-21).
-\documentclass[11pt,aspectratio=169]{beamer}
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth; terms per terminology-sheet.md.
+% Numbers: every E_t / E_v / depth / leaf count below is printed by sessions/demo_S5.py (m = 20,000);
+% the figures in assets/s5/ come from refsol/make_s5_figures.py on the same split and seed.
+\documentclass[12pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{5}
+% The figures of this deck are the Dictionary of Applied ML's own TikZ source, \input{} from
+% assets/dict/*.tex (written by refsol/make_dictionary_figures.py). This is what that source needs.
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18, table/search path={assets/dict}}
+\usepgfplotslibrary{groupplots,fillbetween}
+\usetikzlibrary{arrows.meta,positioning,calc,shapes,shapes.geometric,shapes.misc,
+                patterns,fit,decorations.pathreplacing,backgrounds,plotmarks,
+                intersections,matrix,shadows,trees,3d}
+\usepackage{mleftright}
+\input{assets/dict/ml_macros.tex}
+% One frame that announces a section (and, inside the demo, one of its two tasks).
+\newcommand{\sectionframe}[2]{%
+  \begin{frame}[c]
+    \begin{center}
+      {\large\color{black!60}Section #1}\\[0.7em]
+      {\Huge\bfseries #2}
+    \end{center}
+  \end{frame}}
+\newcommand{\taskframe}[2]{%
+  \begin{frame}[c]
+    \begin{center}
+      {\large\color{black!60}Section 3: Demo}\\[0.7em]
+      {\Huge\bfseries Task #1}\\[0.5em]
+      {\Large #2}
+    \end{center}
+  \end{frame}}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 5]{Session 5: Non-linear models --- what each one gives up}
+\subtitle[Session 5]{Session 5: Two more models --- the decision tree and the ANN}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Wed 21.10.2026]{Wed 21.10.2026, 19:00 --- online (EL)}
+\date[Wed 21.10.2026]{Wed 21.10.2026, 18:00--21:30 --- online (EL)}
 
 \begin{document}
 
@@ -18,180 +46,811 @@
   \titlepage
 \end{frame}
 
-% ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Why linear is not enough} for weather. \hfill{\small$\sim$20\,min}
-    \item \textbf{Three non-linear models:} tree, SVM, neural net.
-          \hfill{\small$\sim$50\,min}
-    \item \textbf{The through-line:} which nice property each one gives up.
-          \hfill{\small$\sim$30\,min}
-    \item \textbf{Is it learning or memorising?} the train--validation gap.
-          \hfill{\small$\sim$25\,min}
-    \item \textbf{Start A3} + debrief. \hfill{\small$\sim$40\,min}
-  \end{enumerate}
-\end{frame}
+% ===============================================================
+% 1  THE PICTURE: data points, model, loss
+% ===============================================================
 
 % ---------------------------------------------------------------
-\begin{frame}{Where we are}
+\begin{frame}{The picture behind every session}
   \begin{center}
-    \pipeline{fit}
+    \resizebox{0.56\textwidth}{!}{\mlpicture}
   \end{center}
-  \vspace{1.2em}
-  \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Still \textbf{FIT} --- but the box stops being a simple one.
-    \item In S3 you could read the optimizer line by line. That ends today.
-    \item The question becomes: \emph{what can I still check when I cannot read it?}
-  \end{itemize}
+  \vspace{0.4em}
+  \begin{center}Training picks the hypothesis $h$ with the smallest average loss.\\[0.4em]
+  \textbf{Today:} two more hypothesis spaces to pick $h$ from: the decision tree and the ANN.\end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Why a straight line is not enough}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Logistic regression adds up weighted features. One weight per feature.
-    \item So it cannot say: \emph{``humid \textbf{and} falling pressure, but only in summer''}.
-    \item Real weather is full of such combinations. That is \textbf{interaction}.
-    \item Non-linear models can express them. That is the whole reason to use one.
-    \item The price is paid in \good{what you can still verify}.
-  \end{itemize}
+\begin{frame}{Roadmap of this Session}
+  \begin{enumerate}\setlength{\itemsep}{0.55em}
+    \item \textbf{The picture:} data points, model, loss; what changes today. \hfill{\small$\sim$15\,min}
+    \item \textbf{Model 1: the decision tree,} and how it is grown. \hfill{\small$\sim$40\,min}
+    \item \textbf{Model 2: the artificial neural network,} and how it is trained. \hfill{\small$\sim$40\,min}
+    \item \textbf{The demo:} two tasks on one photograph, each to $E_t$ and $E_v$. \hfill{\small$\sim$50\,min}
+    \item \textbf{Start A3.} \hfill{\small$\sim$40\,min}
+  \end{enumerate}
+  \vspace{0.3em}
+  \begin{center}\footnotesize Self-study session: work through the deck at your own pace, and run the demo.\\
+  \textcolor{accent}{Blue text} is a link: the dictionary entry, or the scikit-learn documentation.\end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Model 1: the decision tree --- a flowchart it wrote itself}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item ``Humidity above 78\%? Then pressure below 1008? Then: wet.''
-    \item It picks each split by trying them all and keeping the best one.
-    \item \good{You can read the whole model out loud.} Nothing is hidden.
-    \item Left alone it grows until every training day is perfectly sorted.
-    \item That is memorising, not learning --- so you \textbf{limit the depth}.
+\begin{frame}{A hypothesis: features in, a prediction out}
+  \begin{center}
+    \resizebox{0.66\textwidth}{!}{\input{assets/dict/hypothesis-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small A hypothesis $h$ is a map: the feature vector $\mathbf{x}$ goes in, the prediction $h(\mathbf{x})$ comes out --- whatever is inside the box. Here the \href{https://freddiemeter.withyoutube.com}{\textcolor{accent}{FreddieMeter}}: a recording in, how much it sounds like Freddie Mercury out.
+  \dictref{hypothesis, prediction}{hypothesis}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The model: every curve is a candidate, training picks one}
+  \begin{center}
+    \resizebox{0.44\textwidth}{!}{\mlpicturestage{model}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small The model $\mathcal{H}$ is the set of hypotheses a method may choose from. Training picks the one with the least average loss: the learned $\widehat{h}$.
+  \dictref{model, hypothesis space}{model}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Machine learning in one picture}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item A \textbf{data point}: features $\mathbf{x}$, label $y$.
+    \item A \textbf{hypothesis} $h$ predicts it: $\hat{y} = h(\mathbf{x})$.
+    \item The \textbf{model} $\mathcal{H}$: the candidate hypotheses.
+    \item A \textbf{loss} $L\big(y, h(\mathbf{x})\big)$ scores one prediction.
+    \item Training: the $h \in \mathcal{H}$ of least average loss.
   \end{itemize}
+  \dictref{model, hypothesis space}{model}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The loss scores one prediction}
+  \begin{center}
+    \resizebox{0.46\textwidth}{!}{\input{assets/dict/loss-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small One data point, one day in Krems: measured $y = 12\,^\circ$C, predicted $h(\mathbf{x}) = 8\,^\circ$C. The squared error loss scores the miss: $(y - h(\mathbf{x}))^2 = 16$.
+  \dictref{loss, empirical risk minimization (ERM)}{loss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three components, three choices you make}
+  \renewcommand{\arraystretch}{1.35}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    \textbf{component} & \textbf{what you decide} & \textbf{in A2} \\
+    \midrule
+    data points & what a data point is: its features, its label
+      & a $15 \times 15$ patch; its 672 pixel values; its centre pixel \\
+    model $\mathcal{H}$ & which hypotheses are candidates
+      & every linear map $\mathbb{R}^{672} \to \mathbb{R}^{3}$ \\
+    loss $L$ & how one miss is scored
+      & the squared error $\big(y - h(\mathbf{x})\big)^2$ \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.6em}
+  \centering\small Change any row and you get a different $\widehat{h}$. \good{Today only the middle row changes.}
+  \dictref{loss, empirical risk minimization (ERM)}{loss}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Today: two more models}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item A2's model: linear maps $h(\mathbf{x}) = \mathbf{W}\mathbf{x} + \mathbf{b}$.
+    \item Some applications need a \textbf{non-linear} map from $\mathbf{x}$ to $y$.
+    \item \textbf{Model 1, the decision tree:} a chain of tests on single features.
+    \item \textbf{Model 2, the ANN:} layers that compute new features.
+    \item Each contains hypotheses the linear model lacks.
+  \end{itemize}
+  \dictref{linear model}{linmodel}
+\end{frame}
+
+% ===============================================================
+% 2  MODEL 1: THE DECISION TREE
+% ===============================================================
+
+% ---------------------------------------------------------------
+\sectionframe{1}{Decision tree}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model 1: the decision tree, a chain of tests}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item A decision tree is a chain of tests on the features.
+    \item The root node applies one test to $\mathbf{x}$: is $x_j \le t$?
+    \item The answer forwards the data point to one of two child nodes.
+    \item A leaf node has no children; it carries $\hat{y} = h(\mathbf{x})$.
+    \item \textbf{Depth:} the tests on the longest root-to-leaf path.
+  \end{itemize}
+  \dictref{decision tree}{decisiontree}
+  \pycall{from sklearn.tree import \skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor}, \skl{tree.DecisionTreeClassifier}{DecisionTreeClassifier}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The leaf nodes partition the feature space}
+  \begin{center}
+    \resizebox{0.50\textwidth}{!}{\input{assets/dict/decisiontree-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Shaded: the feature vectors that reach that node. Every test compares \emph{one} feature with a threshold: the \textbf{decision regions} are rectangles.
+  \dictref{decision region}{decisionregion}
+  \pycall{\sklm{tree.DecisionTreeRegressor}{apply}{model.apply(X)} -- the leaf node each data point ends in}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The loss of a decision tree: an impurity measure}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item A decision tree is assessed region by region, by an \textbf{impurity} measure.
+    \item \textbf{Classification:} the entropy or the Gini coefficient of the class shares.
+    \item \textbf{Regression:} the sample variance of the labels in the region.
+    \item Both are $0$ when a region is pure: one class, or one label value.
+    \item Growing keeps the test that lowers the impurity of a region most.
+  \end{itemize}
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeClassifier}{DecisionTreeClassifier(criterion=...)}, \skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor(criterion=...)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Impurity of a decision region: classification}
+  \begin{center}
+    \includegraphics[width=0.46\textwidth]{assets/s5/impurity-class.pdf}
+  \end{center}
+  \centering\small Class shares $p_c$ per region: entropy $-\sum_c p_c \log_2 p_c$, Gini $1 - \sum_c p_c^2$ ---
+  $0$ for one class, largest for an even mix.
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeClassifier}{DecisionTreeClassifier(criterion="gini")} -- or \skl{tree.DecisionTreeClassifier}{criterion="entropy"}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Impurity of a decision region: regression}
+  \begin{center}
+    \includegraphics[width=0.54\textwidth]{assets/s5/impurity-reg.pdf}
+  \end{center}
+  \centering\small The sample variance of the labels in the region, $\frac{1}{m_R} \sum_{i \in R} (y_i - \bar{y}_R)^2$:
+  $0$ when every label in the region is the same.
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor(criterion="squared\_error")} -- or \skl{tree.DecisionTreeRegressor}{criterion="absolute\_error"}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Impurity in code}
+  \begin{editorbox}{impurity.py}
+\begin{lstlisting}[style=editor]
+region = model.apply(X) == k   # the data points of leaf node k
+p = np.bincount(y[region], minlength=2) / region.sum()
+entropy = -np.sum(p[p > 0] * np.log2(p[p > 0]))
+gini = 1 - np.sum(p ** 2)
+# regression: the sample variance of the labels in one region
+variance = np.mean((y[region] - y[region].mean()) ** 2)
+clf = DecisionTreeClassifier(criterion="entropy").fit(X, y)
+reg = DecisionTreeRegressor(criterion="squared_error").fit(X, y)
+clf.tree_.impurity, reg.tree_.impurity   # one value per node
+\end{lstlisting}
+  \end{editorbox}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The decision tree as a hypothesis space}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item The model: \textbf{every} tree of depth $\le D$ whose tests are $x_j \le t$.
+    \item One family of tests and one depth bound $D$ fix $\mathcal{H}$.
+    \item Linear maps have parameter vectors $\mathbf{w}$ of one length. A tree does not.
+    \item \bad{No parameter vector, no gradient.} So $\mathcal{H}$ is searched, greedily.
+  \end{itemize}
+  \dictref{hypothesis space}{hypospace}
+  \pycall{\skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor(max\_depth=D)} -- $D$ bounds the depth of every tree in $\mathcal{H}$}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Six members of $\mathcal{H}$ for $D = 2$}
+  \begin{center}
+  \begin{tikzpicture}[scale=0.78, every node/.style={transform shape}, >=stealth,
+                      tn/.style={fill=black, circle, inner sep=1.6pt},
+                      lf/.style={fill=accent, circle, inner sep=1.9pt}]
+    \begin{scope}[shift={(0,0)}]
+      \node[tn, label=above:{\scriptsize $x_{336} \le 93$}] (r) at (0,0) {};
+      \node[lf] (l) at (-1.1,-1.0) {};
+      \draw[->] (r) -- (l);
+      \node[lf] (r) at (1.1,-1.0) {};
+      \draw[->] (r) -- (r);
+    \end{scope}
+    \begin{scope}[shift={(6.0,0)}]
+      \node[tn, label=above:{\scriptsize $x_{378} \le 150$}] (r) at (0,0) {};
+      \node[lf] (l) at (-1.1,-1.0) {};
+      \draw[->] (r) -- (l);
+      \node[lf] (r) at (1.1,-1.0) {};
+      \draw[->] (r) -- (r);
+    \end{scope}
+    \begin{scope}[shift={(12.0,0)}]
+      \node[tn, label=above:{\scriptsize $x_{336} \le 93$}] (r) at (0,0) {};
+      \node[tn, label={[xshift=-2pt, yshift=-1pt]above left:{\scriptsize $x_{378} \le 150$}}] (l) at (-1.1,-1.0) {};
+      \node[lf] (ll) at (-1.6500000000000001,-2.0) {}; \node[lf] (lr) at (-0.55,-2.0) {};
+      \draw[->] (r) -- (l); \draw[->] (l) -- (ll); \draw[->] (l) -- (lr);
+      \node[tn, label={[xshift=2pt, yshift=-1pt]above right:{\scriptsize $x_{12} \le 40$}}] (r) at (1.1,-1.0) {};
+      \node[lf] (rl) at (0.55,-2.0) {}; \node[lf] (rr) at (1.6500000000000001,-2.0) {};
+      \draw[->] (r) -- (r); \draw[->] (r) -- (rl); \draw[->] (r) -- (rr);
+    \end{scope}
+    \begin{scope}[shift={(0,-3.4)}]
+      \node[tn, label=above:{\scriptsize $x_{5} \le 200$}] (r) at (0,0) {};
+      \node[lf] (l) at (-1.1,-1.0) {};
+      \draw[->] (r) -- (l);
+      \node[tn, label={[xshift=2pt, yshift=-1pt]above right:{\scriptsize $x_{336} \le 60$}}] (r) at (1.1,-1.0) {};
+      \node[lf] (rl) at (0.55,-2.0) {}; \node[lf] (rr) at (1.6500000000000001,-2.0) {};
+      \draw[->] (r) -- (r); \draw[->] (r) -- (rl); \draw[->] (r) -- (rr);
+    \end{scope}
+    \begin{scope}[shift={(6.0,-3.4)}]
+      \node[tn, label=above:{\scriptsize $x_{378} \le 150$}] (r) at (0,0) {};
+      \node[tn, label={[xshift=-2pt, yshift=-1pt]above left:{\scriptsize $x_{336} \le 120$}}] (l) at (-1.1,-1.0) {};
+      \node[lf] (ll) at (-1.6500000000000001,-2.0) {}; \node[lf] (lr) at (-0.55,-2.0) {};
+      \draw[->] (r) -- (l); \draw[->] (l) -- (ll); \draw[->] (l) -- (lr);
+      \node[lf] (r) at (1.1,-1.0) {};
+      \draw[->] (r) -- (r);
+    \end{scope}
+    \begin{scope}[shift={(12.0,-3.4)}]
+      \node[tn, label=above:{\scriptsize $x_{201} \le 77$}] (r) at (0,0) {};
+      \node[tn, label={[xshift=-2pt, yshift=-1pt]above left:{\scriptsize $x_{9} \le 130$}}] (l) at (-1.1,-1.0) {};
+      \node[lf] (ll) at (-1.6500000000000001,-2.0) {}; \node[lf] (lr) at (-0.55,-2.0) {};
+      \draw[->] (r) -- (l); \draw[->] (l) -- (ll); \draw[->] (l) -- (lr);
+      \node[tn, label={[xshift=2pt, yshift=-1pt]above right:{\scriptsize $x_{378} \le 88$}}] (r) at (1.1,-1.0) {};
+      \node[lf] (rl) at (0.55,-2.0) {}; \node[lf] (rr) at (1.6500000000000001,-2.0) {};
+      \draw[->] (r) -- (r); \draw[->] (r) -- (rl); \draw[->] (r) -- (rr);
+    \end{scope}
+  \end{tikzpicture}
+  \end{center}
+  \vspace{0.2em}
+  \centering\small Every tree of depth $\le 2$ with tests $x_j \le t$ is in $\mathcal{H}$: one, two or three tests,
+  on any feature. \bad{These cannot be parametrized by one vector $\mathbf{w}$.}
+  \dictref{hypothesis space}{hypospace}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Training a decision tree: it is grown}
+  \begin{center}
+    \resizebox{0.44\textwidth}{!}{\input{assets/dict/decisiontree-2.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Growing: one leaf node becomes a test node with two new leaf nodes. Of all candidate tests, the one kept is the one that lowers the impurity of that node most.
   \dictref{decision tree}{decisiontree}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Model 2: the SVM --- the widest safe corridor}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Draw the boundary between wet and dry days with the \textbf{widest margin}.
-    \item The days sitting on the edge decide everything. The rest do not matter.
-    \item A \emph{kernel} lets that boundary bend without you writing the bend.
-    \item \bad{Scaling is not optional here} --- distance is the whole idea.
-    \item An unscaled SVM is a common, silent LLM mistake. Check the pipeline.
-  \end{itemize}
-  \dictref{support vector machine}{svm}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Model 3: the neural net --- layers of learned features}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Each layer builds new features out of the previous layer's outputs.
-    \item Stack a few and it can express almost any relationship you like.
-    \item It is still fitted by \textbf{gradient descent} --- the S3 loop, scaled up.
-    \item So the learning rate still matters, and scaling still matters.
-    \item \bad{You can no longer read what it learned.} That is the trade.
-  \end{itemize}
-  \dictref{neural network}{neuralnet}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Now the through-line from Session 3}
+\begin{frame}{Leaf nodes are decision regions; one of them is split next}
   \begin{center}
-    {\LARGE\emph{Each model gives up something\\[0.3em] the linear one had.}}
+    \includegraphics[width=0.74\textwidth]{assets/s5/tree-regions.pdf}
   \end{center}
-  \vspace{1.2em}
-  \begin{center}
-    {\small Remember the single valley? Watch what happens to it.}
-  \end{center}
+  \centering\small Leaf node $k$ is region $k$, and predicts the mean label there. Growing splits the region
+  where a test lowers the impurity most: $m$ counts, not impurity alone.
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor(max\_leaf\_nodes=3)} -- grown best-first; \skl{tree.DecisionTreeRegressor}{model.tree\_.impurity}}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{What each one gives up}
+\begin{frame}[fragile]{How a decision tree is trained: it is grown}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Start with one leaf node holding all $m$ training data points.
+    \item Try every feature $x_j$ and threshold $t$: which test splits it best?
+    \item Best = the largest drop in \textbf{impurity}, the squared error.
+    \item Keep it, make two leaf nodes, repeat on each of them.
+    \item Greedy: a test is chosen for this node now.
+  \end{itemize}
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeRegressor}{DecisionTreeRegressor(criterion="squared\_error", splitter="best")}.\sklm{tree.DecisionTreeRegressor}{fit}{fit(X, y)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{A regression tree is a step function}
+  \begin{center}
+    \includegraphics[width=0.52\textwidth]{assets/s5/tree-step.pdf}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Our patches, one feature: a depth-2 tree predicts the red value of the centre from the
+  red value of the pixel right of it.
+  \dictref{decision tree}{decisiontree}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{What a leaf node predicts, and why $E_t$ reaches $0.0$}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Every data point in a leaf node gets its \textbf{mean label}.
+    \item Our root test: $x_{336} \le 93.5$, the red value right of the centre.
+    \item Default \texttt{min\_samples\_leaf=1}: 18,205 leaf nodes for $m = 20{,}000$.
+    \item \bad{One data point per leaf node returns its own label:} $E_t = 0.0$.
+  \end{itemize}
+  \dictref{decision tree}{decisiontree}
+  \pycall{\skl{tree.DecisionTreeRegressor}{min\_samples\_leaf=20, max\_depth=12};  \sklm{tree.DecisionTreeRegressor}{get_depth}{model.get\_depth()}, \sklm{tree.DecisionTreeRegressor}{get_n_leaves}{model.get\_n\_leaves()}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\sectionframe{2}{Artificial neural network}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model 2: one artificial neuron}
+  \begin{center}
+    \resizebox{0.64\textwidth}{!}{\input{assets/dict/ann-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small One artificial neuron: a weighted sum of its inputs plus an offset $b$, passed through the \textbf{activation} $\sigma$. Using a linear $\sigma$ makes it linear regression.
+  \dictref{artificial neural network (ANN)}{ann}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(activation="relu")}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Activation functions: the one non-linear step}
+  \begin{center}
+  \begin{tikzpicture}
+    \begin{axis}[width=8.6cm, height=4.6cm, axis lines=middle,
+                 xmin=-4.2, xmax=4.2, ymin=-1.3, ymax=3.3,
+                 xlabel={$u$}, ylabel={$\sigma(u)$},
+                 xlabel style={at={(axis description cs:1.02,0.28)}, anchor=west},
+                 ylabel style={at={(axis description cs:0.5,1.02)}, anchor=south},
+                 xtick={-4,-2,2,4}, ytick={-1,1,2,3},
+                 legend style={at={(1.12,0.5)}, anchor=west, draw=none, font=\small},
+                 samples=160, domain=-4.2:4.2, thick, tick label style={font=\scriptsize}]
+      \addplot[accent]       {max(0,x)};            \addlegendentry{ReLU: $\max(0,u)$}
+      \addplot[wine]         {1/(1+exp(-x))};       \addlegendentry{sigmoid: $1/(1+e^{-u})$}
+      \addplot[leaf, dashed] {tanh(x)};             \addlegendentry{$\tanh(u)$}
+    \end{axis}
+  \end{tikzpicture}
+  \end{center}
+  \dictref{activation function}{activation}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(activation="relu")} -- or \skl{neural_network.MLPRegressor}{"logistic"}, \skl{neural_network.MLPRegressor}{"tanh"}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How neurons are connected to form an ANN}
+  \begin{center}
+    \resizebox{0.44\textwidth}{!}{\input{assets/dict/ann-2.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Two inputs, two hidden neurons $a_1, a_2$, one output: seven weights, $w_7$ a
+  direct edge from $x_1$. Every edge is one weight; a neuron sums what reaches it.
+  \dictref{artificial neural network (ANN)}{ann}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(hidden\_layer\_sizes=(2,))} -- this net; ours is \texttt{(16,)}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What one neuron computes}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item One neuron: $a = \sigma(\mathbf{w}^{\top}\mathbf{x} + b)$, a weighted sum.
+    \item Drop the \textbf{activation} $\sigma$: linear regression.
+    \item ReLU, $\sigma(u) = \max(0, u)$: equal to $u$ for $u > 0$, else $0$.
+    \item 16 neurons on one $\mathbf{x}$: a \textbf{layer}, $a_1 \ldots a_{16}$.
+    \item Linear regression on those 16: the \textbf{output layer}.
+  \end{itemize}
+  \dictref{artificial neural network (ANN)}{ann}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(hidden\_layer\_sizes=(16,), activation="relu")}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Layers: every neuron reads the whole layer before it}
+  \begin{center}
+    \resizebox{0.6\textwidth}{!}{\input{assets/dict/ann-3.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small This net has two hidden layers. Ours has one, of 16 neurons: $672 \to 16 \to 3$. Every neuron
+  of a layer reads every output of the layer before it.
+  \dictref{deep net}{deepnet}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(hidden\_layer\_sizes=(16,))} -- one entry per hidden layer}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The ANN computes its own features}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item Linear regression uses the 672 pixel values as they are.
+    \item The hidden layer learns 16 features: $\mathbf{a} = \sigma(\mathbf{W}_1 \mathbf{x} + \mathbf{b}_1)$.
+    \item The output is linear in them: $\hat{\mathbf{y}} = \mathbf{W}_2 \mathbf{a} + \mathbf{b}_2$.
+    \item 10,819 parameters vs 2,019: a larger $\mathcal{H}$, \bad{not a better one}.
+  \end{itemize}
+  \dictref{deep net}{deepnet}
+  \pycall{\skl{neural_network.MLPRegressor}{model.coefs\_} -- shapes [(672, 16), (16, 3)];  \skl{neural_network.MLPRegressor}{model.intercepts\_} -- [(16,), (3,)]}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{How an ANN is trained: gradient descent, as in Session 4}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The training error depends on 10,819 parameters; follow its gradient.
+    \item \textbf{Backpropagation}: the chain rule, layer by layer, gives it.
+    \item An \textbf{epoch}: one pass over the $m$ data points; \texttt{adam} adapts $\eta$.
+    \item \bad{Not convex:} training can end up in a local optimum.
+  \end{itemize}
+  \dictref{gradient descent (GD), convex}{gd}
+  \pycall{\skl{neural_network.MLPRegressor}{MLPRegressor(solver="adam", max\_iter=500)};  \skl{neural_network.MLPRegressor}{model.loss\_curve\_, model.n\_iter\_}}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Backpropagation: the gradient, layer by layer}
+  \begin{center}
+    \resizebox{0.60\textwidth}{!}{\input{assets/dict/backpropagation-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small Forward pass: $\mathbf{x}$ through $\mathbf{W}^{(1)}$ and $\mathbf{W}^{(2)}$ to $\widehat{y}$ and the loss $L$.
+  Backward pass: the chain rule hands back $\partial L / \partial \mathbf{W}^{(2)}$, then $\partial L / \partial \mathbf{W}^{(1)}$.
+  \dictref{backpropagation}{backpropagation}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{What the ANN needs that the tree does not: scaled inputs}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item \textbf{Scaling.} Raw $0 \ldots 255$: $E_v = 9.9$. Scaled: $8.4$. Same net.
+    \item A tree is unaffected: $x_j \le 93.5$ is the test $x_j / 255 \le 0.37$.
+    \item Two runs from different initial weights: $E_v = 8.4$ and $8.0$. Same data.
+    \item \good{Run several times}, with different initial weights.
+  \end{itemize}
+  \dictref{artificial neural network (ANN)}{ann}
+  \pycall{\skl{pipeline.make_pipeline}{make\_pipeline}(\skl{preprocessing.StandardScaler}{StandardScaler()}, \skl{neural_network.MLPRegressor}{MLPRegressor(random\_state=0)}).fit(X, y)}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The three models side by side}
   \renewcommand{\arraystretch}{1.3}
-  \small
+  \scriptsize
   \begin{center}
   \begin{tabular}{@{}lll@{}}
     \toprule
-    \textbf{Model} & \textbf{How it is fitted} & \textbf{What you lose} \\
+    \textbf{Model} & \textbf{How it is trained} & \textbf{What it lacks} \\
     \midrule
-    Logistic regression & gradient descent, \good{one valley} & --- \\
-    Neural net & gradient descent, \bad{many valleys} & the guarantee of the best fit \\
-    Decision tree & \bad{greedy search}, no gradient & an optimizer you can read \\
-    SVM & convex, but via the margin & direct weights per feature \\
+    Linear regression & least squares, \good{convex: one minimum} & --- \\
+    Decision tree & \bad{greedy search} over tests, no gradient & a readable training loop \\
+    ANN & gradient descent, \bad{non-convex, many minima} & a guaranteed minimum, a readable $h$ \\
     \bottomrule
   \end{tabular}
   \end{center}
-  \vspace{0.8em}
+  \dictref{gradient descent (GD), convex}{gd}
+\end{frame}
+
+% ===============================================================
+% 4  THE DEMO: imputation, from the photograph to E_t and E_v
+% ===============================================================
+
+% ---------------------------------------------------------------
+\sectionframe{3}{Demo}
+
+% ---------------------------------------------------------------
+\begin{frame}{The demo: two tasks on the same patches}
+  \renewcommand{\arraystretch}{1.5}
+  \scriptsize
   \begin{center}
-    Two different runs of the same neural net can land in \textbf{different places}.
+  \begin{tabular}{@{}l p{2.5cm} p{3.3cm} p{4.4cm}@{}}
+    \toprule
+     & \textbf{data point} & \textbf{label $y$} & \textbf{features $\mathbf{x}$, and the loss} \\
+    \midrule
+    \textbf{1 imputation} & a $15 \times 15$ patch & its centre pixel, $(R, G, B)$
+      & the other 224 pixels, $d = 672$; the squared error \\
+    \textbf{2 vineyard or not} & the same patch & $1$ if more than half of the patch is vineyard, else $0$
+      & the whole patch, $d = 675$; the $0/1$ loss \\
+    \bottomrule
+  \end{tabular}
   \end{center}
-  \dictref{gradient descent, convexity}{gd}
+  \vspace{0.5em}
+  \centering\small $20{,}000$ training patches from the west, $5{,}000$ validation patches from the east, for both.
+  Task 2's labels come from the INVEKOS mask, by A1's rule.
+  \dictref{data point, feature, label}{datapoint}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
+\taskframe{1}{Imputation: fill in the centre pixel}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1: the imputation task on a $3 \times 3$ patch}
   \begin{center}
-    \claimbox{tree, depth unlimited: train 1.00 \quad val 0.58 \quad baseline 0.61}
+    \resizebox{0.62\textwidth}{!}{\input{assets/dict/dataimputation-1.tex}}
+  \end{center}
+  \vspace{0.3em}
+  \centering\small On a $3 \times 3$ patch: $\mathbf{x}$ is the eight neighbours' red, green and blue values, $d = 24$; $y$ is the shaded pixel's own three. Ours is $15 \times 15$, so $d = 672$. Same task.
+  \dictref{data imputation}{dataimputation}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1, step 1: where the data points come from}
+  \begin{center}
+    \includegraphics[width=0.60\textwidth]{assets/s5/split.pdf}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small $20{,}000$ training patches at random positions in the western 70\,\% of the
+  columns, $5{,}000$ validation patches in the eastern 30\,\%: what a hypothesis memorised in
+  the west does not help it in the east.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1, step 2: one data point is one patch}
+  \begin{center}
+    \includegraphics[width=0.68\textwidth]{assets/s5/patches-overview.pdf}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small Four of the $20{,}000$. Each square is $15 \times 15$ pixels, $12 \times 12$ m
+  of vineyard. The red dot is the pixel the model must fill in: the \textbf{label}.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1, step 3: the label and the features of one patch}
+  \begin{center}
+    \includegraphics[width=0.82\textwidth]{assets/s5/patch-to-xy.pdf}
+  \end{center}
+  \vspace{0.1em}
+  \centering\small The centre pixel leaves the patch and becomes $\mathbf{y}$. The other 224
+  pixels, in reading order, become the row $\mathbf{x}$ of the feature matrix: $d = 672$.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Task 1, step 3 in code: from patches to $\mathbf{X}$ and $\mathbf{y}$}
+  \begin{editorbox}{demo\_S5.py}
+\begin{lstlisting}[style=editor]
+# train_patches: (m, 15, 15, 3), one patch per data point
+C = 15 // 2                          # 7: the centre row and column
+y_train = train_patches[:, C, C, :]  # (m, 3)  centre pixel = LABEL
+centre = C * 15 + C                  # 112: its place in reading order
+flat = train_patches.reshape(m, 225, 3)   # (m, 225, 3) all pixels
+flat = np.delete(flat, centre, axis=1)    # (m, 224, 3) label removed
+X_train = flat.reshape(m, -1)             # (m, 672)  the FEATURES
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small \bad{Delete the label from the features.} Leave it in and $E_v = 0.0$: nothing learned.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Task 1, step 4: the fit, once per hypothesis space}
+  \begin{editorbox}{demo\_S5.py}
+\begin{lstlisting}[style=editor]
+model_list_task1 = [("linear regression", LinearRegression()),
+          ("tree, min_samples_leaf=20",
+               DecisionTreeRegressor(min_samples_leaf=20)),
+          ("ANN (16), scaled", make_pipeline(StandardScaler(),
+                 MLPRegressor(hidden_layer_sizes=(16,))))]
+for name, model in model_list_task1:
+    model.fit(X_train, y_train)       # <-- THE ONE LINE THAT LEARNS
+    E_t = np.mean((y_train - model.predict(X_train)) ** 2)
+    E_v = np.mean((y_val - model.predict(X_val)) ** 2)
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small Same $\mathbf{X}$, same $\mathbf{y}$, same split: only the model $\mathcal{H}$ differs.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[c]{Predict before you run it}
+  \begin{center}
+    \claimbox{tree, unlimited depth: E\_t = 0.0 on 20,000 training patches}
   \end{center}
   \vspace{1.2em}
   \begin{center}
-    \large What has this tree actually learned?\\[0.6em]
-    {\small And would you have noticed, if I had shown you only the first number?}
+    \large The mean of the 8 neighbours reaches $E_v = 41.0$ without any training.\\[0.6em]
+    {\small Will the tree with a perfect training error beat that on the eastern patches?}
   \end{center}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{The one check that works on all three}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item You cannot read a neural net. You \emph{can} read its two scores.
-    \item \textbf{Train high, validation low} $\rightarrow$ it memorised.
-    \item \textbf{Both low} $\rightarrow$ it never learned. Check the features.
-    \item \textbf{Both near the baseline} $\rightarrow$ the model is decoration.
-    \item Print train, validation \emph{and} baseline. Always all three.
+\begin{frame}{Task 1: the same split, two baselines, nine hypothesis spaces}
+  \renewcommand{\arraystretch}{1.0}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}lrrr@{}}
+    \toprule
+    \textbf{hypothesis space} & $E_t$ & $E_v$ & $\sqrt{E_v}$ \\
+    \midrule
+    baseline: constant, the mean label        & 1248.5 & 1346.5 & 36.7 \\
+    baseline: the mean of the 8 neighbours    &   38.9 &   41.0 &  6.4 \\
+    \midrule
+    linear regression, all 672 features           &    6.5 & \textbf{6.6} &  2.6 \\
+    decision tree, unlimited depth                & \textbf{0.0} &  53.8 &  7.3 \\
+    decision tree, \texttt{max\_depth=6}          &   48.8 &  55.7 &  7.5 \\
+    decision tree, \texttt{max\_depth=12}         &    9.4 &  47.8 &  6.9 \\
+    decision tree, \texttt{min\_samples\_leaf=20} &   24.8 & \textbf{38.6} &  6.2 \\
+    ANN (16), raw $0 \ldots 255$, run 1           &   10.1 &   9.9 &  3.1 \\
+    ANN (16), raw $0 \ldots 255$, run 2           &   12.2 &  12.1 &  3.5 \\
+    ANN (16), \texttt{StandardScaler}, run 1      &    7.0 &   8.4 &  2.9 \\
+    ANN (16), \texttt{StandardScaler}, run 2      &    7.2 & \textbf{8.0} &  2.8 \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \vspace{0.2em}
+  \centering\small $m = 20{,}000$ training and $m = 5{,}000$ validation patches of
+  $15 \times 15$. Squared error on colour values $0 \ldots 255$: $\sqrt{E_v}$ is a miss in grey levels.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Task 1: reading that table}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item The unlimited tree: $E_t = 0.0$, $E_v = 53.8$. \bad{Overfitting.}
+    \item \texttt{max\_depth=6} is worse; only \texttt{min\_samples\_leaf=20} beats $41.0$.
+    \item The scaled ANN: $8.4$ and $8.0$. Far under $41.0$, never under $6.6$.
+    \item \good{The largest $\mathcal{H}$ is not the best:} linear wins at $6.6$.
+    \item A pixel is near a weighted mean of its neighbours: a linear map.
+  \end{itemize}
+  \dictref{overfitting, hyperparameter}{overfitting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1: why scaling helps the ANN, and not the tree}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item All 672 features are $0 \ldots 255$: not a scale problem. A \textbf{centring} one.
+    \item Raw inputs are all positive, mean $\approx 100$: weight gradients share a sign.
+    \item Gradient descent oscillates; \texttt{adam} stopped at 149 epochs, $E_v = 9.9$.
+    \item Scaled to mean $0$, variance $1$, as the initial weights expect: $E_v = 8.4$.
+    \item A tree compares one feature with a threshold: scaling changes no split.
+  \end{itemize}
+  \dictref{gradient descent (GD)}{gd}
+  \pycall{\skl{pipeline.make_pipeline}{make\_pipeline}(\skl{preprocessing.StandardScaler}{StandardScaler()}, \skl{neural_network.MLPRegressor}{MLPRegressor(...)}) -- fit on the training set only}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1: three training patches, imputed six ways}
+  \begin{center}
+    \includegraphics[height=0.62\textheight]{assets/s5/imputed-training.png}
+  \end{center}
+  \centering\small The centre pixel is outlined; under each cell, the squared error of that one prediction.
+  The unlimited tree is exact on every training patch: that is $E_t = 0.0$.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 1: three validation patches, imputed six ways}
+  \begin{center}
+    \includegraphics[height=0.62\textheight]{assets/s5/imputed-validation.png}
+  \end{center}
+  \centering\small The same hypotheses on patches they never saw. The unlimited tree is no longer exact:
+  \bad{overfitting}, one data point at a time.
+\end{frame}
+
+% ---------------------------------------------------------------
+\taskframe{2}{Vineyard or not: classify the whole patch}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 2, step 1: the label, from the INVEKOS mask}
+  \begin{center}
+    \includegraphics[width=0.52\textwidth]{assets/s5/vineyard-label.pdf}
+  \end{center}
+  \centering\small Under each patch its parcel mask, green where a pixel lies in a vineyard parcel.
+  A1's rule: $y = 1$ if more than half of the patch is vineyard, else $0$.
+  \dictref{label}{label}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Task 2, step 2 in code: the label and the features}
+  \begin{editorbox}{demo\_S5.py}
+\begin{lstlisting}[style=editor]
+# the mask: 0 no parcel, 1 vineyard, 2 other crop, per pixel
+mask = np.asarray(Image.open("wachau_labels.png"))
+m_train = mask[rows + dr, cols + dc]            # (m, 15, 15)
+# the LABEL: 1 if more than half of the patch is vineyard
+c_train = (m_train == 1).mean(axis=(1, 2)) > 0.5
+# the FEATURES: the whole patch, centre pixel included
+F_train = train_patches.reshape(m, -1)          # (m, 675)
+\end{lstlisting}
+  \end{editorbox}
+  \centering\small No pixel is a label now, so none has to leave the features: $d = 15 \cdot 15 \cdot 3 = 675$.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}[fragile]{Task 2, step 3: the fit, once per hypothesis space}
+  \begin{editorbox}{demo\_S5.py}
+\begin{lstlisting}[style=editor]
+model_list_task2 = [
+    ("logistic regression", make_pipeline(StandardScaler(),
+                                          LogisticRegression())),
+    ("tree, min_samples_leaf=20",
+         DecisionTreeClassifier(min_samples_leaf=20)),
+    ("ANN (16), scaled", make_pipeline(StandardScaler(),
+              MLPClassifier(hidden_layer_sizes=(16,))))]
+for name, model in model_list_task2:
+    model.fit(F_train, c_train)       # <-- the same one line
+    E_t = np.mean(model.predict(F_train) != c_train)
+    E_v = np.mean(model.predict(F_val) != c_val)
+\end{lstlisting}
+  \end{editorbox}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 2: the same split, one baseline, five hypothesis spaces}
+  \renewcommand{\arraystretch}{1.05}
+  \scriptsize
+  \begin{center}
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    \textbf{hypothesis space} & $E_t$ & $E_v$ \\
+    \midrule
+    baseline: always ``not vineyard''           & 23.1\,\% & 16.5\,\% \\
+    \midrule
+    logistic regression, scaled                 & 10.0\,\% & 13.5\,\% \\
+    decision tree, unlimited depth              & \textbf{0.0\,\%} & 10.7\,\% \\
+    decision tree, \texttt{min\_samples\_leaf=20} &  5.9\,\% &  9.7\,\% \\
+    ANN (16), scaled, run 1                     &  2.5\,\% & \textbf{7.1\,\%} \\
+    ANN (16), scaled, run 2                     &  1.2\,\% &  7.3\,\% \\
+    \bottomrule
+  \end{tabular}
+  \end{center}
+  \centering\small Misclassification rate: the average $0/1$ loss, on the training set and on the validation set.
+  \dictref{overfitting, generalization}{overfitting}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 2: reading that table}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item The baseline is strong: $83.5\,\%$ of the patches are not vineyard.
+    \item Logistic regression, $13.5\,\%$: a linear map misses the texture.
+    \item The unlimited tree: $E_t = 0.0\,\%$ again, $E_v = 10.7\,\%$. \bad{Overfitting} again.
+    \item The ANN: $7.1\,\%$ and $7.3\,\%$. Two runs agree; both halve the linear error.
+    \item Same patches, same models: \good{the ranking depends on the task.}
   \end{itemize}
   \dictref{overfitting, generalization}{overfitting}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[fragile]{Three models, one honest comparison}
-  \begin{editorbox}{compare.py}
-\begin{lstlisting}[style=editor]
-models = {
-    "tree": DecisionTreeClassifier(max_depth=4),
-    "svm":  SVC(),                       # needs the scaler!
-    "net":  MLPClassifier(hidden_layer_sizes=(16,), max_iter=500),
-}
-for name, m in models.items():
-    pipe = make_pipeline(StandardScaler(), m).fit(X_tr, y_tr)
-    print(name, pipe.score(X_tr, y_tr), pipe.score(X_val, y_val))
-\end{lstlisting}
-  \end{editorbox}
-  \vspace{0.3em}
-  \centering\small Same split, same scaler, same baseline. Otherwise you compare nothing.
+\begin{frame}{Task 2: three vineyard and three other training patches}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth]{assets/s5/classified-training.png}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small Under each patch the five verdicts, $\checkmark$ right, $\times$ wrong: LR logistic regression,
+  T$\infty$ the unlimited tree, T20 the tree with \texttt{min\_samples\_leaf=20}, ANN1/2 the two ANN runs.
+  These are the patches the five disagree on most.
 \end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Task 2: three vineyard and three other validation patches}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth]{assets/s5/classified-validation.png}
+  \end{center}
+  \vspace{0.4em}
+  \centering\small The same five classifiers on patches they never saw, again the ones they disagree on most.
+  Same key: LR, T$\infty$, T20, ANN1, ANN2.
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Diagnosing a machine learning method}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item Compare the training error with the validation error.
+    \item \textbf{$E_t$ near zero, $E_v$ far above} $\rightarrow$ overfitting.
+    \item \textbf{Both large} $\rightarrow$ $\mathcal{H}$ is too small, or the features are.
+    \item \textbf{Both near the baseline} $\rightarrow$ no better than a constant.
+    \item Print $E_t$, $E_v$ \emph{and} the baseline. Always all three.
+  \end{itemize}
+  \dictref{overfitting, generalization}{overfitting}
+\end{frame}
+
+% ===============================================================
+% 5  A3 AND CLOSE
+% ===============================================================
 
 % ---------------------------------------------------------------
 \begin{frame}{Start A3 --- due Thu 19.11, 23:59}
-  \begin{enumerate}\setlength{\itemsep}{0.8em}
-    \item Fit a \textbf{tree}, an \textbf{SVM} and a small \textbf{neural net} on your A2 split.
-    \item Report train, validation \emph{and} the baseline for each. One table.
-    \item Say which is memorising, and what you changed to stop it.
-    \item Write one sentence per model: \emph{which nice property did it give up?}
-    \item In S6 you add an ensemble and the feature-importance audit.
-  \end{enumerate}
-  \assignment{A3}{Thu 19.11}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item A3 extends this demo: same patches, same split, \texttt{PATCH = 15}.
+    \item Task 1: five more scikit-learn models, training and validation \textbf{MSE} each.
+    \item Task 2: six more, training and validation \textbf{accuracy} $= 1 - E$ each.
+    \item The eleven classes are listed in \texttt{A3.py}; you fit them and print the tables.
+    \item \texttt{A3.zip} on the Teams Assignment holds \texttt{A3.py} and the data: \texttt{uv run A3.py}.
+  \end{itemize}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You can name what a tree, an SVM and a net each give up.
-    \item You never judge a model you cannot read without both scores.
-    \item You know why the scaler is mandatory for the SVM.
-    \item \textbf{Next, Sat 31.10 on campus:} many models voting --- and the term project.
+\begin{frame}[c]{Wrap-up for Session 5}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item You can name the three components, and which one changed today.
+    \item You can say how a tree is grown and how an ANN is trained.
+    \item You never judge an unreadable $h$ without $E_t$, $E_v$ and the baseline.
+    \item \textbf{Next, Sat 31.10 on campus:} ensembles, and A6 announced early.
   \end{itemize}
   \vspace{0.8em}
   \begin{center}
     \verifyloop
   \end{center}
 \end{frame}
+
+%% ---------------------------------------------------------------
+\begin{frame}{Five dictionary entries for this session}
+  \setlength{\tabcolsep}{2pt}% the 8.4 cm gloss column is cut for 11pt; at 12pt the table needs this
+  \begin{dictlist}
+    \dictrow{hypospace}{hypothesis space}{the set of candidate hypotheses; the model}
+    \dictrow{decisiontree}{decision tree}{a readable chain of yes/no tests on the features}
+    \dictrow{ann}{artificial neural network (ANN)}{layers of weighted sums and activations}
+    \dictrow{gd}{gradient descent (GD)}{how an ANN is trained}
+    \dictrow{overfitting}{overfitting}{small training error, large validation error}
+  \end{dictlist}
+\end{frame}
+
+% ---------------------------------------------------------------
 
 \end{document}

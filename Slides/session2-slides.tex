@@ -1,212 +1,150 @@
-% MLR1ILV -- Session 2 slides (Thu 01.10.2026 12:00, Campus) -- Training & Validation
+% MLR1ILV -- Session 2 slides (Thu 01.10.2026 11:00--14:30, Campus) -- Training by ERM, and validation
 % Student-facing, ENGLISH. Compile: pdflatex session2-slides.tex
-% DERIVED VIEW -- canonical source: course-plan.tex (rev. 2026-09-20).
+% Logistics (dates, rooms, deadlines, rubric) follow session1-slides.tex, the source of truth.
+% Terminology and notation: terminology-sheet.md (Dictionary of Applied Machine Learning).
+%
+% Rev. 2026-09-29: REBUILT AS A BARE DECK. One figure per frame, and every figure is the one the
+% dictionary itself prints for that entry -- rebuilt from the dictionary source by
+%   uv run refsol/make_dictionary_figures.py   ->  assets/dict/<key>-<n>.pdf
+% so the deck cannot drift away from dictionaryofml.org. The words belong in the room, not on
+% the wall: what to say with each picture is in the \note{} under it. The talked-through version
+% of this deck is in git before this revision.
 \documentclass[11pt,aspectratio=169]{beamer}
 
 \usepackage{mlr1ilv-slides}
 \lecturenum{2}
 
 \title[MLR1ILV --- Machine Learning 1]{MLR1ILV --- Machine Learning 1}
-\subtitle[Session 2]{Session 2: Training and validation --- earning the right to a score}
+\subtitle[Session 2]{Session 2: Training a model by ERM, and validating it}
 \author{Alexander Jung}
 \institute{IMC Krems, 1.\ RAI MA BB, WS26/27}
-\date[Thu 01.10.2026]{Thu 01.10.2026, 12:00 --- Campus Krems}
+\date[Thu 01.10.2026]{Thu 01.10.2026, 11:00--14:30, room G.2.11*}
 
 \begin{document}
 
+% ---------------------------------------------------------------
 \begin{frame}
   \titlepage
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Today --- the roadmap}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item \textbf{Recap:} why 97\% was a lie. \hfill{\small$\sim$10\,min}
-    \item \textbf{The split:} why you may only judge on data the model never saw.
-          \hfill{\small$\sim$35\,min}
-    \item \textbf{The trap:} shuffling a time series. \hfill{\small$\sim$30\,min}
-    \item \textbf{The subtle one:} scaling before the split. \hfill{\small$\sim$30\,min}
-    \item \textbf{Finish A1} in the lab + debrief. \hfill{\small$\sim$60\,min}
-  \end{enumerate}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Where we are}
+\begin{frame}[c]{Today, in six pictures}
   \begin{center}
-    \pipeline{split}
-  \end{center}
-  \vspace{1.2em}
-  \begin{itemize}\setlength{\itemsep}{0.7em}
-    \item Last time: \textbf{DATA} --- the table, the \texttt{-1.0} code, the leaked target.
-    \item Today: \textbf{SPLIT} --- the single decision that makes a score mean anything.
-    \item It is a diamond because it is a \emph{choice}, and choices can be wrong.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{The question behind everything today}
-  \begin{center}
-    {\LARGE\emph{You got 97\%. On what?}}
-  \end{center}
-  \vspace{1.4em}
-  \begin{center}
-    A score with no answer to that question is \bad{not a score}.
-  \end{center}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Why testing on training data is meaningless}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item A model can simply \textbf{memorise} every row you showed it.
-    \item Memorising scores 100\% on those rows and tells you nothing.
-    \item The only question that matters: \emph{how does it do on a new day?}
-    \item So: hide part of the data, fit on the rest, judge on what was hidden.
-    \item That hidden part is the \textbf{test set}. You look at it \good{once}.
-  \end{itemize}
-  \dictref{training set, test set}{trainset}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Three piles, three jobs}
-  \renewcommand{\arraystretch}{1.3}
-  \small
-  \begin{center}
-  \begin{tabular}{@{}lll@{}}
-    \toprule
-    \textbf{Pile} & \textbf{Used for} & \textbf{How often you may look} \\
-    \midrule
-    \textbf{Training set}   & turning the model's knobs   & constantly \\
-    \textbf{Validation set} & choosing between models     & many times \\
-    \textbf{Test set}       & the final honest number     & \bad{once} \\
-    \bottomrule
-  \end{tabular}
-  \end{center}
-  \vspace{0.9em}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Every time you peek at the test set to decide something, it decays.
-    \item Peek often enough and the test set becomes a training set.
-  \end{itemize}
-  \dictref{validation set, generalization}{valset}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{Predict before we run it}
-  \begin{center}
-    \claimbox{train accuracy 1.00 \quad|\quad test accuracy 0.62 \quad|\quad baseline 0.61}
+    {\Large Training picks the hypothesis with the smallest average loss.\\[0.6em]
+    That number is then \emph{worthless as evidence}.}
   \end{center}
   \vspace{1.2em}
   \begin{center}
-    \large \textbf{Two} things are wrong here. Name both.\\[0.6em]
-    {\small One is the gap. The other is that 0.62 beats nothing.}
+    \small Every picture today is the picture the \textbf{Dictionary of Applied Machine
+    Learning} uses for that entry.
   \end{center}
+  \note{Say the plan: we build the training error, watch it go to zero while the model gets
+  worse, and then build the only number that is worth reporting. A1 is due Wed 07.10.}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Trap 1: \texttt{shuffle=True} on a time series}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item The LLM's default split shuffles the rows. On most data that is right.
-    \item Weather is \textbf{not} most data: 2 July sits right next to 1 July.
-    \item Shuffle, and tomorrow lands in training while today is in test.
-    \item The model does not predict the weather --- it \bad{interpolates} it.
-    \item Fix: split \textbf{by time}. Train on the past, test on the future.
-  \end{itemize}
-  \dictref{i.i.d.\ assumption}{iidasspt}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[fragile]{The one-word difference}
-  \begin{editorbox}{split.py}
-\begin{lstlisting}[style=editor]
-# what the LLM writes by default
-X_tr, X_te, y_tr, y_te = train_test_split(X, y, shuffle=True)
-
-# what this data needs
-cut   = df["date"] < "2015-01-01"
-X_tr, y_tr = X[cut],  y[cut]     # the past
-X_te, y_te = X[~cut], y[~cut]    # the future
-\end{lstlisting}
-  \end{editorbox}
-  \vspace{0.5em}
-  \centering\small One keyword. It is the difference between a forecast and a lookup.
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}{Trap 2: scaling before the split}
-  \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Models often want features on a comparable scale. Fine.
-    \item \texttt{StandardScaler().fit(X)} computes a mean over \emph{all} rows.
-    \item That mean now carries information from the test years.
-    \item Small effect, invisible in the output, and \bad{it is still leakage}.
-    \item Fix: fit the scaler \textbf{inside} the pipeline, on training data only.
-  \end{itemize}
-  \dictref{data leakage}{dataleakage}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[fragile]{A pipeline is how you make that impossible}
-  \begin{editorbox}{model.py}
-\begin{lstlisting}[style=editor]
-pipe = make_pipeline(StandardScaler(), LogisticRegression())
-pipe.fit(X_tr, y_tr)        # scaler sees ONLY training rows
-pipe.score(X_te, y_te)      # test rows are transformed, never fitted
-\end{lstlisting}
-  \end{editorbox}
-  \vspace{0.8em}
-  \begin{itemize}\setlength{\itemsep}{0.6em}
-    \item Two lines, and a whole class of leakage cannot happen.
-    \item \textbf{Read every LLM pipeline for this.} It is the fastest check you own.
-  \end{itemize}
-\end{frame}
-
-% ---------------------------------------------------------------
-\begin{frame}[c]{And the leak we already met}
+\begin{frame}{Empirical risk minimization: what training does}
   \begin{center}
-    \leakpipeline{anything the model could not know yet}
+    \includegraphics[height=0.72\textheight]{assets/dict/erm-1.pdf}
   \end{center}
-  \vspace{0.9em}
-  \begin{center}
-    {\small Same picture, three different causes: the target in the features,
-    the future in the past, the test set in the scaler.}
-  \end{center}
+  \dictref{empirical risk minimization (ERM)}{erm}
+  \note{One hypothesis, three data points, three losses. Training moves the dashed line until
+  the average of those bars is as small as it can be. That is the whole of fit().}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}{Your standing split checklist}
-  \begin{enumerate}\setlength{\itemsep}{0.9em}
-    \item Is the target, or anything derived from it, in the features?
-    \item Is the data ordered in time? Then did we split by time?
-    \item Is every transformation fitted \emph{inside} the pipeline?
-    \item How many rows are in each pile? Print them. Look at them.
-    \item Have I now looked at the test set more than once?
-  \end{enumerate}
-  \vspace{0.5em}
-  \centering\small Five questions. Run them on every model you are handed, all semester.
+\begin{frame}{Training error: measured on the data points that chose the hypothesis}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{assets/dict/trainerr-1.pdf}
+  \end{center}
+  \dictref{training error}{trainerr}
+  \note{Four filled dots fixed the line. The two triangles were held back. Ask the room which
+  of the two kinds of distance tells you anything about tomorrow.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The training error goes to zero, and the model gets worse}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{assets/dict/trainerr-2.pdf}
+  \end{center}
+  \dictref{training error, overfitting}{trainerr}
+  \note{THE slide of the session. Solid line down, dashed line up: past degree 6 the model is
+  learning the forty days by heart. Note the log axis -- the held-back loss ends five orders
+  of magnitude above where it started.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{The validation set: data points kept out of the choice}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{assets/dict/valset-1.pdf}
+  \end{center}
+  \dictref{validation set}{valset}
+  \note{Two candidate hypotheses fitted on the same training set. The triangles decide between
+  them, and they can only decide because they had no vote in fitting either one.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Three sets, three jobs}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{assets/dict/valset-2.pdf}
+  \end{center}
+  \dictref{validation set, test set}{valset}
+  \note{The selected hypothesis is the one the validation set liked. The squares are the test
+  set: touched once, at the end, never to choose anything. If you choose with it, you have
+  turned it into a validation set and you no longer have a test set.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{One validation set is one number, and one number can mislead}
+  \begin{center}
+    \includegraphics[height=0.72\textheight]{assets/dict/valerr-2.pdf}
+  \end{center}
+  \dictref{validation error}{valerr}
+  \note{The dashed line is what we want to know. The bars are what a single validation set
+  reports. At five data points it is nearly useless and still prints to three decimals.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{$k$-fold cross-validation: every data point validates exactly once}
+  \begin{center}
+    \includegraphics[height=0.66\textheight]{assets/dict/kfoldcv-2.pdf}
+  \end{center}
+  \dictref{$k$-fold cross-validation ($k$-fold CV)}{kfoldcv}
+  \note{Five folds, five fits, five validation errors, one average. Grey is the part that
+  validates; white is the part that trains. Nothing is thrown away and nothing is reused
+  within a fold.}
+\end{frame}
+
+% ---------------------------------------------------------------
+\begin{frame}{Model selection, and where the test set belongs}
+  \begin{center}
+    \includegraphics[width=0.96\textwidth]{assets/dict/modelsel-2.pdf}
+  \end{center}
+  \dictref{model selection}{modelsel}
+  \note{Left to right: ERM inside each model, validation between models, test once, then live
+  data. Every arrow crossed is a number that means less than the one before it.}
 \end{frame}
 
 % ---------------------------------------------------------------
 \begin{frame}{Finish A1 --- due Wed 07.10, 23:59}
   \begin{itemize}\setlength{\itemsep}{0.9em}
-    \item Add a \textbf{time-ordered split} to the table you built on Wednesday.
-    \item Print the size of each pile and the date range of each.
-    \item Write the \textbf{justification}: why this split, and what it protects against.
-    \item Run the five-question checklist on your own code. Note what it caught.
-    \item Save the \texttt{.py} and the why-trail in your \texttt{A1/} folder.
+    \item Two files in \textbf{Teams Assignments}: \texttt{A1.py} + \texttt{A1\_whytrail.txt}.
+    \item State your baseline next to every accuracy you report.
+    \item \S5 is the manual computation, on paper, from \texttt{A1.pdf}.
   \end{itemize}
-  \assignment{A1}{Wed 07.10}
+  \assignment[\twofilehandin]{A1}{Wed 07.10}
 \end{frame}
 
 % ---------------------------------------------------------------
-\begin{frame}[c]{Before you go}
-  \begin{itemize}\setlength{\itemsep}{1em}
-    \item You can say why a score without a split is not a score.
-    \item You can spot \texttt{shuffle=True} on time-ordered data.
-    \item You know why the scaler belongs inside the pipeline.
-    \item \textbf{Next, in an hour:} we finally fit a model --- and beat a baseline.
-  \end{itemize}
-  \vspace{0.8em}
-  \begin{center}
-    \verifyloop
-  \end{center}
+\begin{frame}{Dictionary entries for this session}
+  \begin{dictlist}
+    \dictrow{erm}{empirical risk minimization (ERM)}{what training does: the smallest average loss}
+    \dictrow{trainerr}{training error}{the average loss on the training set; minimized, so no evidence}
+    \dictrow{valset}{validation set}{data points set aside before training}
+    \dictrow{valerr}{validation error}{the average loss on the validation set, the hypothesis fixed}
+    \dictrow{kfoldcv}{$k$-fold cross-validation ($k$-fold CV)}{every data point validates exactly once}
+    \dictrow{modelsel}{model selection}{choose the candidate with the smallest validation error}
+  \end{dictlist}
 \end{frame}
 
 \end{document}
