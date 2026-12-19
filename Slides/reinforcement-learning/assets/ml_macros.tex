@@ -1,0 +1,446 @@
+ \usepackage{mleftright}
+ 
+\newcommand{\imagunit}{\mathrm{j}}
+\newcommand{\clusteropterr}[1]{\varepsilon^{(#1)}}
+\newcommand{\wupdate}{\mathcal{WU}}
+\newcommand{\zupdate}{\mathcal{ZU}}
+\newcommand{\globalparams}[1]{\overline{\weights}\left[ #1 \right]}
+\newcommand{\hypothesis}{h}
+\newcommand{\algomap}{\mathcal{A}}
+\newcommand{\hypothesisparam}[1]{h^{(#1)}}
+\newcommand{\estlocalparamsiter}[2]{\widehat{\weights}^{(#1,#2)}}
+\newcommand{\perturbedlocalparamsiter}[2]{\widetilde{\weights}^{(#1)}_{#2}}
+\newcommand{\estlocalhypositer}[2]{\widehat{\hypothesis}^{(#1)}_{#2}}
+\newcommand{\estparams}[1]{\widehat{\weights}_{#1}}
+\newcommand{\localmodel}[1]{\hypospace^{(#1)}}
+\newcommand{\localhypothesis}[1]{\hypothesis^{(#1)}}
+\newcommand{\learntlocalhypothesis}[1]{\widehat{\hypothesis}^{(#1)}}
+\newcommand{\bootstrapsample}[1]{\widetilde{\dataset}^{(#1)}}  %
+\newcommand{\learntlocalhypothesisiter}[2]{\widehat{\hypothesis}^{(#1,#2)}}
+\newcommand{\discrepancy}[2]{d^{(#1,#2)}}  %
+\newcommand{\sphere}[1]{\mathbb{S}^{(#1)}}  %
+\newcommand{\firstnatural}[1]{[#1]}    %
+
+\newcommand{\metric}[2]{d(#1,#2)}  %
+\newcommand{\innerprod}[2]{\langle #1, #2 \rangle}  %
+\newcommand{\innerprodgeneric}[3]{\langle #1, #2 \rangle_{#3}}  %
+\newcommand{\hilbertspace}{\mathcal{H}}  %
+\newcommand{\banachspace}{\mathcal{B}}  %
+\newcommand{\vecspace}{\mathcal{V}}  %
+\newcommand{\reals}{\mathbb{R}}
+\newcommand{\naturals}{\mathbb{N}}          %
+\newcommand{\probspace}{(\samplespace,\, \sigmaalgebra,\, \probdist)}  %
+\newcommand{\probspacerep}[1]{\probspace^{(#1)}}   %
+\newcommand{\genericevent}{\mathcal{A}}   %
+
+\newcommand{\defeq}{:=}
+\newcommand{\Tt}[0]{\boldsymbol{\theta}}
+\newcommand{\XX}[0]{{\cal X}}
+\newcommand{\ZZ}[0]{{\cal Z}}
+\newcommand{\vx}[0]{{\bf x}}
+\newcommand{\vv}[0]{{\bf v}}
+\newcommand{\vu}[0]{{\bf u}}
+\newcommand{\vs}[0]{{\bf s}}
+\newcommand{\vm}[0]{{\bf m}}
+\newcommand{\vp}[0]{{\bf p}}
+\newcommand{\vq}[0]{{\bf q}}
+\newcommand{\mX}[0]{{\bf X}}
+\newcommand{\mC}[0]{{\bf C}}
+\newcommand{\mA}[0]{{\bf A}}
+\newcommand{\mD}[0]{{\bf D}}
+\newcommand{\mR}[0]{{\bf R}}
+\newcommand{\mB}[0]{{\bf B}}
+\newcommand{\mL}[0]{{\bf L}}
+\newcommand{\fscore}[0]{F_{1}}
+\newcommand{\sparsity}{s}
+\newcommand{\mW}[0]{{\bf W}}
+\newcommand{\mM}[0]{{\bf M}}
+\newcommand{\mN}[0]{{\bf N}}
+\newcommand{\incidencemtx}[0]{{\bf D}}
+\newcommand{\mZ}[0]{{\bf Z}}
+\newcommand{\vw}[0]{{\bf w}}
+\newcommand{\D}[0]{{\mathcal{D}}}
+\newcommand{\mP}{\mathbf{P}}
+\newcommand{\mI}{\mathbf{I}}
+\newcommand{\mF}{\mathbf{F}}
+\newcommand{\mG}{\mathbf{G}}
+\newcommand{\mT}{\mathbf{T}}
+\newcommand{\mS}{\mathbf{S}}
+\newcommand{\mK}{\mathbf{K}}
+\newcommand{\mQ}{\mathbf{Q}}
+\newcommand{\mU}{\mathbf{U}}
+\newcommand{\mV}{\mathbf{V}}
+\newcommand{\mE}{\mathbf{E}}
+\newcommand{\E}[0]{{\mathbb{E}}}
+\newcommand{\vy}[0]{{\bf y}}
+\newcommand{\va}[0]{{\bf a}}
+\newcommand{\ve}[0]{{\bf e}}
+\newcommand{\vf}[0]{{\bf f}}
+\newcommand{\vn}[0]{{\bf n}}
+\newcommand{\vb}[0]{{\bf b}}
+\newcommand{\vd}[0]{{\bf d}}
+\newcommand{\vr}[0]{{\bf r}}
+\newcommand{\vz}[0]{{\bf z}}
+\newcommand{\N}[0]{{\mathcal{N}}}
+\newcommand{\vc}[0]{{\bf c}}
+\newcommand{\vg}[0]{{\bf g}}
+\newcommand{\vk}[0]{{\bf k}}
+
+\newcommand{\cols}[1]{{\rm cols}\left(#1 \right)}  %
+\newcommand{\linspan}[1]{{\rm span}\left(#1 \right)}  %
+\newcommand{\nullspace}[1]{{\rm null}\left(#1 \right)}  %
+\def \vepsilon{{\bm{\epsilon}}}
+\newcommand{\indicatorfunc}[1]{\mathbb{I}_{#1}}
+\newcommand{\supportfunc}[2]{\sigma^{(#2)}\big(#1\big)}  %
+
+\newcommand{\simplex}[1]{\Delta^{#1}}
+\newcommand{\meanvecgeneric}{{\bm \mu}}
+\newcommand{\samplemeanvecgeneric}{\widehat{\bm \mu}}
+\newcommand{\covmtxgeneric}{\mC}
+\newcommand{\indexset}{\mathcal{I}}
+\newcommand{\samplecovmtxgeneric}{\widehat{\mC}}
+\newcommand{\errprob}{p_{\rm err}}
+\newcommand{\prob}[1]{\mathbb{P}\left(#1\right)}
+\newcommand{\cdf}[2]{F^{(#1)}\left(#2\right)}
+\newcommand{\probdist}{\mathbb{P}}
+\newcommand{\entropy}[1]{H\left(#1\right)}   %
+\newcommand{\pdf}[2]{p^{(#1)}\left(#2\right)}   %
+\newcommand{\pmf}[2]{p^{(#1)}\left(#2\right)}   %
+\newcommand{\mgf}[2]{M_{#1}\left(#2\right)}   %
+\newcommand{\mgfder}[3]{M_{#1}^{(#2)}\left(#3\right)}   %
+\newcommand{\meanvec}[1]{{\bm \mu}^{(#1)}}  %
+\newcommand{\covmtx}[1]{\mathbf{C}^{(#1)}}  %
+\newcommand{\postvar}[2]{\sigma^{2}_{#1 \mid #2}}   %
+\newcommand{\covvec}[1]{\mathbf{c}^{(#1)}}  %
+\newcommand{\samplemeanvec}[1]{\widehat{{\bm \mu}}^{(#1)}}  %
+\newcommand{\samplecovmtx}[1]{\widehat{\mathbf{C}}^{(#1)}}  %
+\newcommand{\expect}{\mathbb{E} }    %
+\newcommand{\var}[1]{\operatorname{var}\left(#1\right)}    %
+\newcommand{\cov}[2]{{\rm cov}\left(#1,#2\right)}    %
+\newcommand{\covfunc}[3]{{\rm cov}^{(#1)}\left(#2,#3\right)}  %
+\newcommand{\suffstat}{\mathbf{t}}   %
+\newcommand{\sigmaalgebra}{\Sigma}    %
+\newcommand{\siggen}[1]{\sigma(#1)}   %
+\newcommand{\samplespace}{\Omega}
+\newcommand{\outcome}{\omega}
+
+\newcommand{\numlearners}{M}
+\newcommand{\vcdim}[1]{\operatorname{VCdim}\left(#1\right)}
+\newcommand{\paramspace}{\mathcal{W}}
+\newcommand{\biasterm}{B}
+\newcommand{\varianceterm}{V}
+\newcommand{\neighbourhood}[1]{\mathcal{N}^{(#1)}}
+\newcommand{\nrfolds}{k}
+\newcommand{\med}{\mathrm{med}}
+\newcommand{\mseesterr}{E_{\rm est}}
+\newcommand{\bootstrapidx}{b}
+\newcommand{\modelidx}{l}
+\newcommand{\nrbootstraps}{B}
+\newcommand{\sampleweight}[1]{q^{(#1)}}
+\newcommand{\nrcategories}{K}
+\newcommand{\categoryidx}{c}   %
+\newcommand{\splitratio}[0]{{\rho}}
+\newcommand{\maxnredges}{E_{\rm max}}
+\newcommand{\privattr}{s}
+\newcommand{\sensattr}{s}
+\newcommand{\kernel}{k}
+\newcommand{\kernelmap}[2]{k\big(#1,#2\big)}
+
+\newcommand{\norm}[1]{\Vert  {#1} \Vert}
+\newcommand{\normgeneric}[2]{\mleft\lVert #1 \mright\rVert_{#2}}
+\newcommand{\sqeuclnorm}[1]{\left\Vert  {#1} \right\Vert^{2}_{2}}
+\newcommand{\bmx}[0]{\begin{bmatrix}}
+\newcommand{\emx}[0]{\end{bmatrix}}
+\newcommand{\T}[0]{\text{T}}
+\DeclareMathOperator*{\rank}{rank}
+\newcommand{\eigvecS}{\hat{\mathbf{u}}}
+\newcommand{\eigvecCov}{\mathbf{u}}
+\newcommand{\eigvecCoventry}{u}
+\newcommand{\featuredim}{d}
+\newcommand{\nrfeatures}{\featuredim}   %
+\newcommand{\featurelenraw}{\featuredim'}
+\newcommand{\featurelen}{\featuredim}     %
+\newcommand{\nrrows}{H}       %
+\newcommand{\nrcols}{W}       %
+\newcommand{\nrchannels}{C}   %
+\newcommand{\nrfeaturemaps}{K}  %
+\newcommand{\featuremapidx}{k}  %
+\newcommand{\samplingset}{\mathcal{M}}
+\newcommand{\trainingset}{\samplingset}
+\newcommand{\samplesize}{m}
+\newcommand{\sampleidx}{r}
+\newcommand{\nractions}{A}
+\newcommand{\datapoint}{\vz}
+\newcommand{\actionidx}{a}
+\newcommand{\clusteridx}{c}
+\newcommand{\sizehypospace}{D} %
+\newcommand{\nrcluster}{k}   %
+\newcommand{\atomcount}{L}   %
+\newcommand{\nrseeds}{s}
+\newcommand{\featureidx}{j}  %
+\newcommand{\clustermean}[1]{{\bm \mu}^{(#1)}}
+\newcommand{\localclustercentroiditer}[3]{{\vw}^{(#1,#2,#3)}}   %
+\newcommand{\localclustercentroid}[2]{{\vw}^{(#1,#2)}}   %
+\newcommand{\clustercentroid}[1]{{\vw}^{(#1)}} %
+\newcommand{\clustercentroiditer}[2]{{\vw}^{(#1,#2)}} %
+\newcommand{\clustercov}{{\bm \Sigma}}  %
+\newcommand{\target}{y}             %
+\newcommand{\error}{E}
+\newcommand{\augidx}{b}
+\newcommand{\task}{\mathcal{T}}
+\newcommand{\nrtasks}{T}
+\newcommand{\taskidx}{t}
+\newcommand{\truelabel}{y}
+\newcommand{\polydegree}{p}
+\newcommand{\labelvec}{\vy}
+\newcommand{\featurevec}{\vx}
+\newcommand{\transformedfeaturevec}{\vz}
+\newcommand{\feature}{x}
+\newcommand{\predictedlabel}{\widehat{\truelabel}}
+\newcommand{\dataset}{\mathcal{D}}
+\newcommand{\trainset}{\dataset^{(\rm train)}}
+\newcommand{\valset}{\dataset^{(\rm val)}}
+\newcommand{\realcoorspace}[1]{\mathbb{R}^{\text{#1}}}
+\newcommand{\effdim}[1]{d_{\rm eff} \left( #1 \right)}
+\newcommand{\inspace}{\mathcal{X}}
+\newcommand{\sigmoid}{\sigma}
+\newcommand{\learnthypothesis}{\widehat{\hypothesis}}  %
+\newcommand{\outspace}{\mathcal{Y}}
+\newcommand{\hypospace}{\mathcal{H}}
+\newcommand\netmodel[1]{\mathcal{H}^{(#1)}}
+\newcommand{\emperror}{\widehat{L}}
+\newcommand{\emprisk}[2]{\widehat{L}\big(#1|#2\big)}
+\newcommand{\risk}[1]{\bar{L} \big( #1 \big) }
+\newcommand{\featurespace}{\mathcal{X}}
+\newcommand{\labelspace}{\mathcal{Y}}
+\newcommand{\datapointspace}{\mathcal{Z}}  %
+\newcommand{\rawfeaturevec}{\mathbf{z}}
+\newcommand{\rawfeature}{z}
+\newcommand{\condent}{H}
+\newcommand{\explanation}{e}
+\newcommand{\explainset}{\mathcal{E}}
+\newcommand{\user}{u}
+\newcommand{\actfun}{\sigma}
+\newcommand{\noisygrad}{g}
+\newcommand{\reconstrmap}{r}
+\newcommand{\predictor}{h}
+\newcommand{\eigval}[1]{\lambda_{#1}}
+\newcommand{\eigvalgen}{\lambda}
+\newcommand{\regparam}{\alpha}
+\newcommand{\maxeigvallocalQ}{\lambda_{\rm max}} %
+\newcommand{\avgmineigvallocalQ}{\bar{\lambda}_{\rm min}} %
+\newcommand{\lrate}{\eta}
+\newcommand{\upperboundeigval}{U}
+\newcommand{\lowerboundeigval}{L}
+\newcommand{\generror}{E}
+\DeclareMathOperator{\supp}{supp}
+\newcommand{\perturbedloss}[2]{\widetilde{L}\left({#1},{#2}\right)}
+\newcommand{\gtvloss}[3]{L^{(\rm d)} \left({#1},{#2},{#3} \right)}
+\newcommand{\clusterspread}[2]{L^{2}_{\clusteridx}\big({#1},{#2}\big)}
+\newcommand{\determinant}[1]{{\rm det}\left( #1 \right)}
+\newcommand{\tr}[1]{{\rm tr} \left(#1\right)}
+\DeclareMathOperator*{\argmax}{arg\,max}
+\newcommand{\uncertset}{\mathcal{U}}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\itercntr}{k}
+\newcommand{\state}{s}
+\newcommand{\statespace}{\mathcal{S}}
+\newcommand{\supportset}{\mathcal{S}_{\mathrm{V}}} %
+\newcommand{\expcoeff}{\beta} %
+\newcommand{\timeidx}{t}
+\newcommand{\lagidx}{\ell}  %
+\newcommand{\optpolicy}{\pi_{*}}
+\newcommand{\appoptpolicy}{\hat{\pi}}
+\newcommand{\dummyidx}{j}
+\newcommand{\gridsizex}{K}
+\newcommand{\gridsizey}{L}
+\newcommand{\reward}{r}
+\newcommand{\cumreward}{G}
+\newcommand{\return}{\cumreward}
+\newcommand{\arm}{a}    %
+\newcommand{\actionset}{\actionspace}
+\newcommand{\actionspace}{\mathcal{A}}
+\newcommand{\obstacles}{\mathcal{B}}
+\newcommand{\statevaluefunc}[1]{v_{#1}} %
+\newcommand{\valuefunc}{v} %
+\newcommand{\gridcell}[2]{\langle #1, #2 \rangle}
+\newcommand{\mdp}[5]{\langle #1, #2, #3, #4, #5 \rangle}
+\newcommand{\actionvalue}[1]{q_{#1}}
+\newcommand{\transition}{\mathcal{T}}
+\newcommand{\policy}{\pi}
+\newcommand{\charger}{c}
+\newcommand{\itervar}{t}
+\newcommand{\iteridx}{t}
+\newcommand{\iteridxinner}{r}
+\newcommand{\discountfac}{\gamma}
+\newcommand{\rumba}{Rumba}
+\newcommand{\actionnorth}{\rm N}
+\newcommand{\actionsouth}{\rm S}
+\newcommand{\actioneast}{\rm E}
+\newcommand{\actionwest}{\rm W}
+\newcommand{\chargingstations}{\mathcal{C}}
+\newcommand{\basisfunc}{\phi}
+\newcommand{\augparam}{B}
+\newcommand{\valerror}{E_{v}}
+\newcommand{\trainerror}{E_{t}}
+\newcommand{\cverror}{E_{\rm CV}}
+\renewcommand{\log}{\ln}
+\newcommand{\foldidx}{b}
+\newcommand{\testset}{\dataset^{(\rm test)} }
+\newcommand{\testerror}{E^{(\rm test)}}
+\newcommand{\nrmodels}{M}
+\newcommand{\ruleidx}{k}   %
+\newcommand{\nrrules}{K}   %
+\newcommand{\benchmarkerror}{E^{(\rm ref)}}
+\newcommand{\loss}{L}
+\newcommand{\lossfun}{L}
+\newcommand{\lossfunczo}[2]{L^{(0/1)}\left(#1,#2 \right)}
+\newcommand{\lossfunc}[2]{L\left(#1,#2 \right)}
+\newcommand{\datacluster}[1]{\mathcal{C}^{(#1)}}
+\newcommand{\cluster}{\mathcal{C}}
+\newcommand{\concept}{\mathcal{C}}  %
+\newcommand{\dob}[2]{u_{#1}^{(#2)}}  %
+\newcommand{\bayeshypothesis}{h^{*}}
+\newcommand{\featuremtx}{\mX}
+\newcommand{\weight}{w}
+\newcommand{\weights}{\vw}
+\newcommand{\stack}[1]{\operatorname{stack}\big( #1 \big)}
+\newcommand{\offset}{b} %
+\newcommand{\regularizer}[1]{\mathcal{R}\big\{ #1 \big\}}
+\newcommand{\decreg}[1]{\mathcal{R}_{#1}}
+\newcommand{\naturalnumbers}{\mathbb{N}}
+\newcommand{\featuretrafovec}{{\bf \Phi}}
+\newcommand{\featuretrafo}{\phi}
+\newcommand{\maxdelay}{B}
+\newcommand{\retardtime}[3]{\tau_{#1}^{(#2,#3)}}  %
+\newcommand{\batchsize}{B}
+\newcommand{\batch}{\mathcal{B}}
+\newcommand{\foldsize}{B}
+\newcommand{\nriter}{T}   %
+\newcommand{\opttol}{\varepsilon^{(\rm tol)}}
+\newcommand{\bdsize}[1]{\left| \partial #1\right|}
+\providecommand{\boundary}[1]{}
+\renewcommand{\boundary}[1]{\partial #1}
+\newcommand{\bd}[1]{\boundary{#1}}
+
+\newcommand{\contfrac}{\eta}
+\newcommand{\poisoningrate}{\contfrac}
+\newcommand{\thresholdfct}{\tau}
+\newcommand{\admmparam}{\rho}  %
+\newcommand{\svt}[2]{\operatorname{SVT}_{#1}\!\left(#2\right)}  %
+\newcommand{\softthreshold}[2]{\operatorname{soft}_{#1}\!\left(#2\right)}  %
+\newcommand{\complexconjugate}[1]{\overline{#1}}
+
+\newcommand{\openball}[2]{\mathcal{B}_{#2}(#1)}
+\newcommand{\closedball}[2]{\overline{\mathcal{B}}_{#2}(#1)}
+
+\newcommand{\proximityop}[2]{{\rm\bf prox}_{#1}(#2)}   %
+
+\newcommand{\fixedpointop}{\mathcal{F}}
+\newcommand{\gdstep}[1]{\mathcal{F}^{(#1)}}   %
+\newcommand{\batchgrad}[2]{{\bf g}^{(#1)}\big( #2 \big)}   %
+\newcommand{\contractfac}{\kappa}
+\newcommand{\lipschitzconstant}{L}   %
+\newcommand{\condnumber}[1]{\kappa\!\left(#1\right)}  %
+\newcommand{\pinv}[1]{{#1}^{+}}   %
+\newcommand{\identityop}{\mathrm{Id}}
+
+\newcommand{\localtrainset}[1]{\dataset^{(#1,{\rm train})}}
+\newcommand{\localvalset}[1]{\dataset^{(#1,{\rm val})}}
+\newcommand{\localregularizer}[2]{\mathcal{R}^{(#1)}\big\{ #2 \big\}}
+\newcommand{\localloss}[3]{L_{#1}\left(#2,#3 \right)}
+\newcommand{\locallossfunc}[2]{L_{#1}\left(#2 \right)}
+\newcommand{\perturbedlocallossfunc}[2]{\tilde{L}_{#1}\left(#2 \right)}
+\newcommand{\conjlocallossfunc}[2]{L^{*}_{#1}\left(#2 \right)}
+\newcommand{\localpenalty}[2]{\phi^{(#1)} \left(#2 \right)}
+\newcommand{\localdataset}[1]{\mathcal{D}^{(#1)}}
+\newcommand{\localtestset}[1]{\mathcal{D}_{t}^{(#1)}}
+\newcommand{\edges}{\mathcal{E}}
+\newcommand{\nodesigvec}{\mathbf{u}}
+\newcommand{\edgesigvec}{\mathbf{f}}
+\newcommand{\edgesig}{f}
+\newcommand{\edgedir}[2]{\left(#1,#2 \right)}
+\newcommand{\edgeweight}{A}
+\newcommand{\edgeweights}{\mA}
+\newcommand{\genericnodeset}{\mathcal{A}}
+\newcommand{\edgeidx}{e}
+\newcommand{\edgesigs}{\mathbb{R}^{\edges \times \featuredim}}
+\newcommand{\graph}{\mathcal{G}}
+\newcommand{\cartgraphprod}{\mathbin{\square}}  %
+\newcommand{\pathgraph}[1]{P_{#1}}              %
+\newcommand{\ergraph}[2]{G(#1,\,#2)}  %
+\newcommand{\nodes}{\mathcal{V}}
+\newcommand{\vocabulary}{\mathcal{V}}   %
+\newcommand{\LapMat}[1]{\mL^{(#1)}}
+\newcommand{\LapMatEntry}[3]{L^{(#1)}_{#2,#3}}
+\newcommand{\indsubgraph}[2]{#1^{(#2)}}
+\newcommand{\nodedegree}[1]{d^{(#1)}}
+\newcommand{\degreemtx}{\mathbf{D}}
+\newcommand{\maxnodedegree}{d_{\rm max}}
+\newcommand{\avgnodedegree}{\overline{d}}
+\newcommand{\nodeidx}{i}
+\newcommand{\nrnodes}{n}
+\newcommand{\contextlen}{n}  %
+\newcommand{\nodesigs}{\mathbb{R}^{\nodes \times \featuredim }}
+\newcommand{\nodespace}{\mathcal{W}}
+\newcommand{\edgespace}{\mathcal{U}}
+\newcommand{\naturalspace}{\mathcal{P}}
+\newcommand{\gindex}[1][i]{^{(#1)}}
+\newcommand{\gsignal}{\vw}
+\newcommand{\trueweights}{\overline{\vw}}
+\newcommand{\vt}{\mathbf{t}}
+\newcommand{\FIM}{\mathbf{F}}
+\newcommand{\FIMentry}{F}
+\newcommand{\edge}[2]{\{#1,#2\}}
+\newcommand{\directededge}[2]{\left(#1,#2\right)}
+\newcommand{\Laplacian}{\mathbf{L}}
+\newcommand{\NormLaplacian}{\mathbf{L}^{({\rm sym})}}
+\newcommand{\mvnormal}[2]{\mathcal{N}\left(#1,#2\right)}
+\newcommand{\mvneval}[3]{\mathcal{N}\left(#1 \,;\, #2, #3\right)}
+\newcommand{\gtvpenalty}{\phi}
+\newcommand{\gtv}[1]{{\rm GTV}\left\{#1\right\}}
+\newcommand{\partition}{\mathcal{P}}
+\newcommand{\localsamplesize}[1]{m_{#1}}
+\newcommand{\localsampleidx}{r}
+\newcommand{\dimlocalmodel}{d}
+\newcommand{\pair}[2]{\left( #1,#2 \right)}
+\newcommand{\localparams}[1]{\mathbf{w}^{(#1)}}
+\newcommand{\localparamsiter}[2]{\mathbf{w}^{(#1,#2)}}
+\newcommand{\localflowvec}[1]{\mathbf{u}^{(#1)}}
+\newcommand{\optlocalflowvec}[1]{\widehat{\mathbf{u}}^{(#1)}}
+\newcommand{\optlocalflowvecclusteredg}[1]{\widetilde{\vu}^{(#1)}}
+\newcommand{\estlocalparamsclusteredg}[1]{\widetilde{\vw}^{(#1)}}
+\newcommand{\flowvec}{\mathbf{u}}
+\newcommand{\estlocalparams}[1]{\widehat{\mathbf{w}}^{(#1)}}
+\newcommand{\localobj}[2]{f^{(#1)}\left( #2 \right)}
+\newcommand{\clusterobj}[2]{f^{(#1)}\left( #2 \right)}
+\newcommand{\locallipsch}[1]{\beta^{(#1)}}
+\newcommand{\netparams}{\mathbf{w}}
+\newcommand{\nodeweight}[1]{\rho_{#1}}
+\newcommand{\mutualinformation}[2]{I \left( #1;#2\right)}
+\newcommand{\primalupdate}{\mathcal{PU}}
+\newcommand{\dualupdate}{\mathcal{DU}}
+\newcommand{\clusterwideopt}[1]{\overline{\weights}^{(#1)}}
+\newcommand{\demand}[1]{\mathbf{d}^{(#1)}}
+\newcommand{\demandbound}[1]{\delta^{(#1)}}
+\newcommand{\adversarynodes}{\mathcal{A}}
+\newcommand{\linmodel}[1]{\hypospace^{(#1)}}
+\newcommand{\bregmandiv}[3]{D_{#3}\big( #1,#2 \big)}
+\newcommand{\divergence}[2]{D\big( #1,#2 \big)}
+\newcommand{\kld}[2]{D^{(\rm KL)}\big( #1,#2 \big)}
+\newcommand{\estdivergence}[2]{\widehat{D}\big( #1,#2 \big)}
+\newcommand{\testsetgtv}{\dataset^{(\rm test)}}
+\newcommand{\projection}[2]{P_{#1}\big( #2\big) }
+\newcommand{\perturbation}[1]{{\bm \varepsilon}^{(#1)}}
+\newcommand{\gdcontract}[2]{\kappa^{(#1)} \left(#2\right)}
+\newcommand{\randidx}{\hat{l}}
+\newcommand{\upperboundnormestpar}{R}
+
+\newcommand{\asyncactiveset}[1]{\mathcal{A}^{(#1)}}
+\newcommand{\updatetimes}[1]{T^{(#1)}}
+\newcommand{\trimmedset}{\mathcal{T}}
+
+\newcommand{\iidsim}{\mathrel{\stackrel{\mathrm{i.i.d.}}{\sim}}}
+
+ \newcommand{\regret}[2]{\mathrm{Regret}_{#1}(#2)}   %
+\newcommand{\labelprob}{\tilde{\truelabel}}     %

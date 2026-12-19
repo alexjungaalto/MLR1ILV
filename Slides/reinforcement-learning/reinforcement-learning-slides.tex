@@ -1,0 +1,657 @@
+% Reinforcement Learning -- lecture slides, open edition.
+% Compile: pdflatex reinforcement-learning-slides.tex   (twice, for the page numbers)
+% CC BY 4.0, Alexander Jung. Figures: assets/. Style: slides.sty
+\documentclass[11pt,aspectratio=169]{beamer}
+
+\usepackage{slides}
+\openeditiontrue
+\usepackage{algpseudocode}%
+\usepackage{pgfplots}%
+\pgfplotsset{compat=1.18}
+\usepackage{bm}%
+\input{assets/ml_macros.tex}%
+\renewcommand{\featuretrafovec}{\bm{\Phi}}
+\newcommand{\phifig}[1]{{\renewcommand{\hypothesis}{\featuretrafovec}#1}}
+
+\def\mlrtrees{2/2,3/3,4/1,4/4}
+\def\mlrql{l}\def\mlrqs{s}\def\mlrqr{r}%
+\newcommand{\xmastree}{%
+  \fill[brown!55!black] (-0.045,-0.34) rectangle (0.045,-0.20);
+  \fill[leaf] (0,0.04) -- (-0.30,-0.21) -- (0.30,-0.21) -- cycle;
+  \fill[leaf] (0,0.21) -- (-0.24,-0.05) -- (0.24,-0.05) -- cycle;
+  \fill[leaf] (0,0.36) -- (-0.18,0.10) -- (0.18,0.10) -- cycle;
+  \node[star, star points=5, star point ratio=2.3, fill=yellow!90!orange, draw=none,
+        inner sep=0.5pt] at (0,0.41) {};}
+\newcommand{\mlrslopebase}{%
+  \fill[black!6] (0,0) rectangle (4,1);
+  \draw[black!55, step=1] (0,0) grid (4,5);
+  \foreach \c in {1,2,3,4} {\node[black!60, font=\scriptsize] at (\c-0.5,5.25) {\c};}
+  \foreach \r in {1,2,3,4,5} {\node[black!60, font=\scriptsize] at (-0.32,5.5-\r) {\r};}
+  \foreach \r/\c in \mlrtrees {\begin{scope}[shift={(\c-0.5,5.5-\r)}]\xmastree\end{scope}}
+  \node[black!60, font=\scriptsize, anchor=west] at (4.15,0.5) {finish};
+  \node[black!60, font=\scriptsize, anchor=west] at (4.15,4.85) {downhill};
+  \draw[->, black!60, line width=1.1pt] (4.72,4.55) -- (4.72,2.55);}
+\newcommand{\slope}{\begin{tikzpicture}[x=0.92cm, y=0.92cm]\mlrslopebase\end{tikzpicture}}
+\newcommand{\slopepath}[1]{%
+  \begin{tikzpicture}[x=0.92cm, y=0.92cm, >=Stealth]
+    \mlrslopebase
+    \foreach \r/\c/\a in {#1} {%
+      \edef\mlrqtmp{\a}%
+      \def\mlrdc{0}%
+      \ifx\mlrqtmp\mlrql\def\mlrdc{-1}\fi
+      \ifx\mlrqtmp\mlrqr\def\mlrdc{1}\fi
+      \pgfmathsetmacro{\mlrnc}{\c+\mlrdc}
+      \draw[->, accent, line width=1.3pt]
+        (\c-0.5,5.5-\r) ++(0,-0.18) -- ([shift={(0,0.22)}] \mlrnc-0.5,4.5-\r);}
+  \end{tikzpicture}}
+\newcommand{\slopepolicy}[1]{%
+  \begin{tikzpicture}[x=0.92cm, y=0.92cm, >=Stealth]
+    \mlrslopebase
+    \foreach \r/\c/\a in {#1} {%
+      \edef\mlrqtmp{\a}%
+      \def\mlrdc{0}%
+      \ifx\mlrqtmp\mlrql\def\mlrdc{-1}\fi
+      \ifx\mlrqtmp\mlrqr\def\mlrdc{1}\fi
+      \pgfmathsetmacro{\mlrx}{\c-0.5-0.22*\mlrdc}
+      \pgfmathsetmacro{\mlry}{\c-0.5+0.22*\mlrdc}
+      \draw[->, accent, line width=1.1pt]
+        (\mlrx,{5.5-\r+0.20}) -- (\mlry,{5.5-\r-0.20});}
+  \end{tikzpicture}}
+
+\newcommand{\slopereturn}[2]{%
+  \begin{tikzpicture}[x=0.92cm, y=0.92cm, >=Stealth]
+    \mlrslopebase
+    \foreach \r/\c/\a in {#1} {%
+      \edef\mlrqtmp{\a}%
+      \def\mlrdc{0}%
+      \ifx\mlrqtmp\mlrql\def\mlrdc{-1}\fi
+      \ifx\mlrqtmp\mlrqr\def\mlrdc{1}\fi
+      \pgfmathsetmacro{\mlrx}{\c-0.5-0.20*\mlrdc}
+      \pgfmathsetmacro{\mlry}{\c-0.5+0.20*\mlrdc}
+      \draw[->, black!50, line width=1.0pt]
+        (\mlrx,{5.5-\r-0.02}) -- (\mlry,{5.5-\r-0.36});}
+    \foreach \r/\c/\v in {#2} {%
+      \node[text=accent, font=\small\bfseries]
+        at ([shift={(0,0.30)}] \c-0.5,5.5-\r) {\v};}
+  \end{tikzpicture}}
+
+\newcommand{\slopeq}[1]{%
+  \begin{tikzpicture}[x=0.90cm, y=0.90cm]
+    \mlrslopebase
+    \foreach \r/\c in {1/1,1/2,1/3,1/4,2/1,2/3,2/4,3/1,3/2,3/4,4/2,4/3} {%
+      \foreach \dx/\p in {-0.3/l, 0/s, 0.3/r} {%
+        \node[black!40, font=\tiny] at ([shift={(\dx,-0.26)}] \c-0.5,5.5-\r) {0};}}
+    \ifx\relax#1\relax\else
+      \foreach \r/\c/\p/\v in {#1} {%
+        \edef\mlrqtmp{\p}%
+        \def\mlrqdx{0.3}%
+        \ifx\mlrqtmp\mlrql\def\mlrqdx{-0.3}\fi
+        \ifx\mlrqtmp\mlrqs\def\mlrqdx{0}\fi
+        \node[fill=white, inner sep=0.5pt, text=accent, font=\scriptsize\bfseries]
+          at ([shift={(\mlrqdx,-0.26)}] \c-0.5,5.5-\r) {\v};}
+    \fi
+  \end{tikzpicture}}
+
+\title{Reinforcement Learning}
+\subtitle{The action decides what comes next}
+\author{Alexander Jung}
+\institute{Department of Computer Science, Aalto University}
+\date{2026}
+
+\setbeamertemplate{footline}{%
+  \vspace{0.25cm}\hspace{0.9cm}{\usebeamerfont{footline}\insertshorttitle}\hfill
+  {\usebeamerfont{footline}\insertframenumber}\hspace{0.9cm}\vspace{0.35cm}}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\newcommand{\skistill}[3]{%
+  \begin{minipage}[t]{0.27\textwidth}
+    \centering\includegraphics[height=3.0cm]{assets/ski#1.png}\\[0.35em]
+    {\footnotesize $t = #2$, \quad $h(x^{(#2)}) = $ #3}
+  \end{minipage}}
+\begin{frame}[c]
+  \begin{center}
+    {\LARGE In many ML applications, the prediction at time $t$\\[0.4em]
+    influences the data point received at $t+1$.}
+  \end{center}
+  \vspace{1.0em}
+  \begin{center}
+    \skistill{1}{0}{left}\hspace{0.5cm}%
+    \skistill{3}{1}{left}\hspace{0.5cm}%
+    \skistill{5}{2}{right}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Reinforcement Learning}
+  \vspace{0.2em}
+  \begin{center}
+    \begin{tikzpicture}[>=Stealth, font=\small]
+      \node[anchor=center, inner sep=0] (img) at (0,0)
+        {\includegraphics[height=3.4cm]{assets/ski1.png}};
+      \node[anchor=north, font=\small, inner sep=4pt] (cap) at (img.south)
+        {state $s^{(t)}$ at time $t$};
+      \node[draw=black!60, thick, rounded corners=2pt, fill=white, minimum width=2.6cm,
+            minimum height=1.1cm] (h) at (5.0,0) {$h(x^{(t)})$};
+      \node[accent, font=\large\bfseries] (a) at (9.2,0) {turn left};
+      \draw[->, thick] (img.east) -- (h.west)
+        node[midway, above, font=\scriptsize] {perceptions $x^{(t)}$};
+      \draw[->, thick, accent] (h.east) -- (a.west)
+        node[midway, above, font=\scriptsize, text=black] {action $a^{(t)}$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    In reinforcement learning, the hypothesis map $h$ is referred to as a
+    \textbf{policy} $\pi$.
+  \end{center}
+  \dictref{policy (reinforcement learning)}{policy}
+\end{frame}
+
+\begin{frame}{Where the prediction changes what comes next}
+  \begin{itemize}\setlength{\itemsep}{1.0em}
+    \item \textbf{Skiing:} the turn taken now decides the next slope.
+    \item \textbf{Self-driving car:} the steering decides the next road.
+    \item \textbf{Cleaning robot:} the move decides the next room.
+    \item \textbf{Recommender:} what is shown decides what is clicked.
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{RL Terminology for the Basic ML Picture}
+  \vspace{0.3em}
+  \begin{center}
+    \small
+    \begin{tabular}{@{}l@{\hspace{0.8em}}l@{\hspace{2.2em}}l@{\hspace{0.8em}}l@{}}
+      \toprule
+      \textbf{ML concept} & \textbf{symbol} & \textbf{RL concept} & \textbf{symbol} \\ \midrule
+      data point      & $(x^{(t)}, y^{(t)})$                      & state  & $s^{(t)}$     \\
+      hypothesis map  & $h^{(t)}$                                 & policy & $\pi$     \\
+      prediction      & $h^{(t)}(x^{(t)})$                        & action & $a^{(t)}$     \\
+      loss            & $L\big((x^{(t)},y^{(t)}), h^{(t)}\big)$   & reward & $r^{(t+1)}$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \dictref{reinforcement learning (RL)}{reinforcementlearning}
+\end{frame}
+
+\begin{frame}{Markov Decision Process}
+  \vspace{0.6em}
+  \begin{center}
+    \resizebox{0.97\textwidth}{!}{%
+    \begin{tikzpicture}[>=Stealth, font=\small,
+        bx/.style={draw=black!60, thick, rounded corners=2pt, inner sep=6pt,
+                   minimum width=1.7cm, minimum height=0.95cm},
+        lb/.style={font=\scriptsize, text=black!60, anchor=north}]
+      \node[bx, fill=black!5]        (s0) at (0,0)    {$s^{(t)}$};
+      \node[bx, fill=white]          (x0) at (3.4,0)  {$x^{(t)}$};
+      \node[bx, fill=white, draw=accent, text=accent] (a0) at (6.8,0)  {$a^{(t)}$};
+      \node[bx, fill=white, draw=wine, text=wine]     (r0) at (10.2,0) {$r^{(t+1)}$};
+      \node[bx, fill=black!5]        (s1) at (13.8,0) {$s^{(t+1)}$};
+      \node[lb] at ([yshift=-0.55cm] s0.south) {state};
+      \node[lb] at ([yshift=-0.55cm] x0.south) {features};
+      \node[lb] at ([yshift=-0.55cm] a0.south) {action};
+      \node[lb] at ([yshift=-0.55cm] r0.south) {reward};
+      \node[lb] at ([yshift=-0.55cm] s1.south) {next state};
+      \draw[->, thick] (s0) -- (x0) node[midway, above, font=\scriptsize] {observe};
+      \draw[->, thick, accent] (x0) -- (a0)
+        node[midway, above, font=\scriptsize, text=black] {policy $\pi$};
+      \draw[->, thick, wine] (a0) -- (r0)
+        node[midway, above, font=\scriptsize, text=black] {receive};
+      \draw[->, thick] (r0) -- (s1) node[midway, above, font=\scriptsize] {move to};
+      \draw[->, thick, black!50, dashed] (s1) -- ++(1.6,0)
+        node[right, font=\scriptsize, text=black!60] {$\cdots$};
+    \end{tikzpicture}}
+  \end{center}
+  \vspace{0.8em}
+  \begin{center}
+    {\small The next state follows from this state and this action alone --- not from the
+     route that led here. That is what makes it a Markov decision process.\par}
+  \end{center}
+  \dictref{reinforcement learning (RL)}{reinforcementlearning}
+\end{frame}
+
+\begin{frame}{The ski slope, and one run through it}
+  \vspace{0.2em}
+  \begin{center}
+    \begin{minipage}[c]{0.40\textwidth}
+      \centering\slopepath{1/2/l, 2/1/r, 3/2/s, 4/2/s}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[c]{0.56\textwidth}
+      \centering\small
+      \begin{tabular}{@{}cccc@{}}
+        \toprule
+        $t$ & state $s^{(t)}$ & action $a^{(t)}$ & reward $r^{(t+1)}$ \\ \midrule
+        $0$ & $(1,2)$ & left     & $1$ \\
+        $1$ & $(2,1)$ & right    & $1$ \\
+        $2$ & $(3,2)$ & straight & $1$ \\
+        $3$ & $(4,2)$ & straight & $1$ \\
+        \bottomrule
+      \end{tabular}
+    \end{minipage}
+  \end{center}
+\end{frame}
+
+\begin{frame}{The same slope, a run that ends in a tree}
+  \vspace{-0.4em}
+  \begin{center}
+    \begin{minipage}[c]{0.42\textwidth}
+      \centering
+      \begin{tikzpicture}[x=0.72cm, y=0.72cm, >=Stealth]
+        \mlrslopebase
+        \draw[->, accent, line width=1.3pt] (1.5,4.5) ++(0,-0.18) -- ([shift={(0,0.22)}] 0.5,3.5);
+        \draw[->, accent, line width=1.3pt] (0.5,3.5) ++(0,-0.18) -- ([shift={(0,0.22)}] 0.5,2.5);
+        \draw[->, wine, line width=1.3pt]   (0.5,2.5) ++(0,-0.18) -- ([shift={(0,0.22)}] 0.5,1.5);
+        \node[wine, font=\scriptsize, anchor=west] at (1.05,1.6) {crash};
+        \draw[->, wine, dashed, line width=0.8pt] (0.25,1.15) to[bend right=12] (-1.25,-0.30);
+        \begin{scope}[shift={(-1.50,-0.45)}]
+          \fill[wine] (-0.20,-0.065) rectangle (0.20,0.065);
+          \fill[wine] (-0.065,-0.20) rectangle (0.065,0.20);
+        \end{scope}
+        \node[wine, font=\scriptsize, anchor=north] at (-1.50,-0.78) {hospital};
+        \node[black!55, font=\tiny, anchor=north, align=center] at (-1.50,-1.12)
+             {lat $47.8545$\\ lon $15.3792$};
+      \end{tikzpicture}
+    \end{minipage}%
+    \hfill
+    \begin{minipage}[c]{0.56\textwidth}
+      \centering\footnotesize
+      \begin{tabular}{@{}ccccc@{}}
+        \toprule
+        $t$ & state $s^{(t)}$ & action $a^{(t)}$ & reward $r^{(t+1)}$ & next $s^{(t+1)}$ \\ \midrule
+        $0$ & $(1,2)$ & left     & $1$          & $(2,1)$ \\
+        $1$ & $(2,1)$ & straight & $1$          & $(3,1)$ \\
+        $2$ & $(3,1)$ & straight & $\mathbf{0}$ & \textcolor{wine}{\textbf{hospital}} \\
+        \bottomrule
+      \end{tabular}
+    \end{minipage}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    {\small The third step lands on a tree: reward $0$, next state the hospital, which no
+     action leaves. The same starting cell as before, a different policy, half the
+     rewards.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{What a policy is judged by: the return}
+  \vspace{0.2em}
+  \begin{center}
+    {\large $\displaystyle G^{(\pi)}\big(s^{(t)}\big) \;=\; r^{(t+1)} \;+\; \gamma\, r^{(t+2)} \;+\; \gamma^{2} r^{(t+3)}
+      \;+\; \ldots \;=\; \sum_{k=0}^{\infty} \gamma^{k}\, r^{(t+k+1)}$}
+  \end{center}
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.75em}
+    \item $r^{(t+1)}$ is the reward returned by the action taken at time $t$.
+    \item $\gamma$, the discount factor, weighs a reward one step later.
+    \item The return adds up what follows, not the next reward alone.
+    \item The two runs before: $G^{(\pi)}\big((1,2)\big) = 4$, $G^{(\pi')}\big((1,2)\big) = 2$.
+  \end{itemize}
+  \dictref{reward}{reward}
+\end{frame}
+
+\begin{frame}{A Skiing Policy $\pi$}
+  \vspace{0.1em}
+  \begin{center}
+    \slopepolicy{1/1/s, 1/2/l, 1/3/s, 1/4/l,
+                 2/1/r, 2/3/l, 2/4/s,
+                 3/1/r, 3/2/s, 3/4/l,
+                 4/2/s, 4/3/s}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Return of the Skiing Policy}
+  \vspace{0.1em}
+  \begin{center}
+    \slopereturn{1/1/s, 1/2/l, 1/3/s, 1/4/l,
+                 2/1/r, 2/3/l, 2/4/s,
+                 3/1/r, 3/2/s, 3/4/l,
+                 4/2/s, 4/3/s}
+                {1/1/4, 1/2/4, 1/3/4, 1/4/4,
+                 2/1/3, 2/3/3, 2/4/3,
+                 3/1/2, 3/2/2, 3/4/2,
+                 4/2/1, 4/3/1}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    {\small Every step that lands on snow pays $1$, and these arrows reach the finish from
+     every cell. One row per step, so the return is the number of rows left:
+     $G^{(\pi)}\big((r,c)\big) = 5 - r$.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Is there one best policy? $\pi^{*}$}
+  \vspace{0.2em}
+  \begin{center}
+    {\large $G^{(\pi^{*})}(s) \;\ge\; G^{(\pi)}(s)$ \quad for every cell $s$ and every
+     policy $\pi$}
+  \end{center}
+  \vspace{0.5em}
+  \begin{itemize}\setlength{\itemsep}{0.6em}
+    \item One policy can win from one cell and lose from another: no winner.
+    \item \bad{So a policy that beats all others everywhere need not exist.}
+    \item For a finite MDP one does; denote it $\pi^{*}$.
+  \end{itemize}
+  \dictref{policy (reinforcement learning)}{policy}
+\end{frame}
+
+\begin{frame}{How good is a move? The $Q$-function}
+  \vspace{0.2em}
+  \begin{center}
+    {\large $Q(s, a)$ = the return after taking action $a$ in state $s$,\\[0.35em]
+     and following the best policy from there on.}
+  \end{center}
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.75em}
+    \item The optimal policy is read off $Q$:
+          $\pi^{*}(s) = \arg\max_{a} Q(s,a)$.
+    \item \bad{Nobody hands you $Q$ when skiing. Need to learn it!}
+  \end{itemize}
+  \dictref{policy (reinforcement learning)}{policy}
+\end{frame}
+
+\begin{frame}{The $Q$-function for the Skiing}
+  \vspace{-0.2em}
+  \begin{center}
+    \slopeq{1/1/s/4, 1/2/l/4, 1/2/r/4, 1/3/s/4, 1/3/r/4, 1/4/l/4, 1/4/s/4,
+            2/1/s/3, 2/1/r/3, 2/3/l/3, 2/3/r/3, 2/4/s/3,
+            3/1/r/2, 3/2/s/2, 3/2/r/2, 3/4/l/2,
+            4/2/l/1, 4/2/s/1, 4/2/r/1, 4/3/l/1, 4/3/s/1, 4/3/r/1}
+  \end{center}
+\end{frame}
+
+\begin{frame}{The rules: what ends a run}
+  \vspace{-0.3em}
+  \begin{center}
+    \begin{tikzpicture}[x=0.76cm, y=0.76cm, >=Stealth]
+      \mlrslopebase
+      \draw[->, black!60, line width=0.9pt] (-0.95,4.5) -- (-0.95,1.35);
+      \draw[->, wine, dashed, line width=0.8pt] (0.30,1.20) to[bend right=12] (-1.55,-0.30);
+      \node[wine, font=\tiny, anchor=south east, inner sep=1pt] at (-0.50,0.56) {crash};
+      \begin{scope}[shift={(-1.85,-0.45)}]
+        \fill[wine] (-0.20,-0.065) rectangle (0.20,0.065);
+        \fill[wine] (-0.065,-0.20) rectangle (0.065,0.20);
+      \end{scope}
+      \node[wine, font=\scriptsize, anchor=north] at (-1.85,-0.75) {hospital};
+      \node[black!55, font=\tiny, anchor=north] at (-1.85,-1.08)
+           {lat $47.8545$, lon $15.3792$};
+    \end{tikzpicture}
+  \end{center}
+  \vspace{0.1em}
+  \begin{center}
+    {\small A step that hits a tree, or leaves the piste at either side, ends the run.
+     The bottom row is the finish, and ends it too. Reward: $1$ for a step that lands on
+     snow, $0$ for one that does not. The skier is not told where the trees are.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{$Q(s, a)$ is a table: 12 cells, 3 actions, 36 numbers}
+  \vspace{0.1em}
+  \begin{center}
+    \slopeq{}
+  \end{center}
+  \vspace{0.3em}
+  \begin{center}
+    {\small Three numbers under every cell: left, straight, right.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Bellman optimality equation}
+  \vspace{0.3em}
+  \begin{center}
+    {\large $Q(s, a) \;=\; r(s,a) \;+\; \gamma \max_{a'} Q\bigl(s'(s,a),\, a'\bigr)$}
+  \end{center}
+  \vspace{0.7em}
+  \begin{itemize}\setlength{\itemsep}{0.8em}
+    \item In words: this move's reward, plus the best you can do next.
+    \item $s'(s,a)$ is the state reached by action $a$ in state $s$.
+    \item \bad{This equation yields consistency conditions for $Q$.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{The online-learning update, with a new error in the bracket}
+  \vspace{0.1em}
+  \begin{center}
+    {\small Online learning, one bit of feedback about a prediction:}\\[0.3em]
+    \begin{tikzpicture}[baseline]
+      \node[inner sep=2pt] (s10) {\large $w^{(t+1)} \;=\; w^{(t)} \;+\;
+        \eta^{(t)}\, \underbrace{r^{(t)}}_{\text{sign of } y^{(t)} - w^{(t)}x^{(t)}}\, x^{(t)}$};
+      \draw[wine, line width=1.8pt] ([shift={(-3pt,-3pt)}] s10.south west)
+                                 -- ([shift={( 3pt, 3pt)}] s10.north east);
+      \draw[wine, line width=1.8pt] ([shift={(-3pt, 3pt)}] s10.north west)
+                                 -- ([shift={( 3pt,-3pt)}] s10.south east);
+    \end{tikzpicture}\\[1.1em]
+    {\small Reinforcement learning, a reward about an action:}\\[0.3em]
+    {\large $Q(s^{(t)}, a^{(t)}) \;\leftarrow\; Q(s^{(t)}, a^{(t)}) \;+\; \eta\,
+      \bigl[\, \underbrace{r^{(t+1)} + \gamma \max_{a'} Q(s^{(t+1)}, a')}_{%
+      \text{new estimator of } Q(s^{(t)}, a^{(t)})} \;-\; Q(s^{(t)}, a^{(t)}) \,\bigr]$}
+  \end{center}
+  \vspace{0.6em}
+  \begin{center}
+    {\small Same shape: \textbf{old value $+$ learning rate $\times$ error of this time step}. What
+     changed is who picked the data point.\par}
+  \end{center}
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+\begin{frame}{The Q-learning algorithm}
+  \begin{algobox}
+  \scriptsize
+  \begin{algorithmic}
+    \Statex \textbf{Input:} a state space, an action space, a learning rate $\eta$,
+            a discount factor $\gamma$, an exploration rate $\varepsilon$
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}[1]
+    \State $Q(s,a) \gets 0$ for every state $s$ and action $a$; $Q \equiv 0$ at every terminal state
+    \For{every run}
+      \State $s \gets$ a starting state, chosen at random
+      \Repeat
+        \State $a \gets \arg\max_{a'} Q(s,a')$, or a random action with probability $\varepsilon$
+        \State take $a$; observe the reward $r$ and the next state $s'$
+        \State $Q(s,a) \gets Q(s,a) + \eta\,\bigl[\, r + \gamma \max_{a'} Q(s',a') - Q(s,a) \,\bigr]$
+        \State $s \gets s'$
+      \Until{$s$ is terminal}
+    \EndFor
+  \end{algorithmic}
+  \algorule
+  \begin{algorithmic}
+    \Statex \textbf{Output:} the policy that takes $\arg\max_{a} Q(s,a)$ in every state
+  \end{algorithmic}
+  \end{algobox}
+\end{frame}
+
+\begin{frame}[fragile]{Q-learning: one move, one update}
+  \begin{editorbox}{demo\_S11.py}
+\begin{lstlisting}[style=editor]
+# after move a in cell s: reward r, new cell s_next
+# a terminal s_next keeps its three zeros, so the max there is 0
+Q[s, a] += eta * (r + gamma * Q[s_next].max() - Q[s, a])
+
+# mostly the best-known move, sometimes another one
+a = (Q[s].argmax() if random() > eps
+     else choice(all_moves))
+\end{lstlisting}
+  \end{editorbox}
+  \dictref{learning rate}{learnrate}
+\end{frame}
+
+\newcommand{\minirun}[2]{%
+  \begin{tikzpicture}[x=0.50cm, y=0.50cm, >=Stealth]
+    \fill[black!6] (0,0) rectangle (4,1);
+    \draw[black!55, step=1] (0,0) grid (4,5);
+    \foreach \r/\c in \mlrtrees {\begin{scope}[shift={(\c-0.5,5.5-\r)}, scale=0.80]\xmastree\end{scope}}
+    \foreach \r/\c/\a in {#1} {%
+      \edef\mlrqtmp{\a}%
+      \def\mlrdc{0}%
+      \ifx\mlrqtmp\mlrql\def\mlrdc{-1}\fi
+      \ifx\mlrqtmp\mlrqr\def\mlrdc{1}\fi
+      \pgfmathsetmacro{\mlrnc}{\c+\mlrdc}
+      \draw[->, black!45, line width=0.9pt]
+        (\c-0.5,5.5-\r) ++(0,-0.22) -- ([shift={(0,0.26)}] \mlrnc-0.5,4.5-\r);}
+    \foreach \r/\c/\v in {#2} {%
+      \node[accent, font=\scriptsize\bfseries, fill=white, inner sep=0.6pt]
+        at ([shift={(-0.26,0.24)}] \c-0.5,5.5-\r) {\v};}
+  \end{tikzpicture}}
+
+\begin{frame}{By hand: four runs down this slope}
+  \vspace{0.1em}
+  \begin{center}
+    \slopepath{1/2/l, 2/1/r, 3/2/s, 4/2/s}
+  \end{center}
+  \vspace{0.2em}
+  \begin{center}
+    {\small The same line, skied four times. All 36 entries start at $0$, and
+     $\gamma = 1$, $\eta = 1$.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{By hand: what to do}
+  \vspace{0.1em}
+  \textbf{On paper, ten minutes, with your neighbour:}
+  \begin{enumerate}\setlength{\itemsep}{0.4em}
+    \item Draw a table: four rows (run 1--4), four columns (the four entries).
+    \item Ski it four times, one row per run, each step
+          $Q(s,a) \leftarrow r + \max_{a'} Q(s',a')$.
+  \end{enumerate}
+  \vspace{0.4em}
+  \textbf{Then answer:}
+  \begin{itemize}\setlength{\itemsep}{0.35em}
+    \item Run 1 writes the same number into all four. Which, and why?
+    \item After which run does the top entry read $4$? Why not sooner?
+    \item \bad{Two kinds of $0$ are left in the table. Name one of each.}
+  \end{itemize}
+\end{frame}
+
+\begin{frame}{By hand: the table to fill in}
+  \vspace{0.3em}
+  \begin{center}
+    \small
+    \renewcommand{\arraystretch}{2.0}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}cccc@{}}
+      \toprule
+      & $(1,2)$ left & $(2,1)$ right & $(3,2)$ straight & $(4,2)$ straight \\ \midrule
+      run 1 & & & & \\
+      run 2 & & & & \\
+      run 3 & & & & \\
+      run 4 & & & & \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}
+    {\small Copy it, and fill one line per run. The four columns are the only entries this
+     line of the slope ever touches.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{The four runs, and what each one wrote}
+  \vspace{0.2em}
+  \begin{center}
+      \begin{tabular}{@{}c@{\hspace{0.7cm}}c@{\hspace{0.7cm}}c@{\hspace{0.7cm}}c@{}}
+      \minirun{1/2/l, 2/1/r, 3/2/s, 4/2/s}{1/2/1, 2/1/1, 3/2/1, 4/2/1} &
+      \minirun{1/2/l, 2/1/r, 3/2/s, 4/2/s}{1/2/2, 2/1/2, 3/2/2, 4/2/1} &
+      \minirun{1/2/l, 2/1/r, 3/2/s, 4/2/s}{1/2/3, 2/1/3, 3/2/2, 4/2/1} &
+      \minirun{1/2/l, 2/1/r, 3/2/s, 4/2/s}{1/2/4, 2/1/3, 3/2/2, 4/2/1} \\[0.3em]
+      run 1 & run 2 & run 3 & run 4
+    \end{tabular}
+  \end{center}
+  \vspace{0.4em}
+  \begin{center}
+    {\small On each step: what that move is worth once the run is over. Run 1 sees only
+     zeros ahead of it, so it writes $1$ everywhere.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{The four entries, run by run}
+  \vspace{0.2em}
+  \begin{center}
+    \small
+    \begin{tabular}{@{}l@{\hspace{2em}}cccc@{}}
+      \toprule
+      & $(1,2)$ left & $(2,1)$ right & $(3,2)$ straight & $(4,2)$ straight \\ \midrule
+      after run 1 & $1$ & $1$ & $1$ & $\mathbf{1}$ \\
+      after run 2 & $2$ & $2$ & $\mathbf{2}$ & $\mathbf{1}$ \\
+      after run 3 & $3$ & $\mathbf{3}$ & $\mathbf{2}$ & $\mathbf{1}$ \\
+      after run 4 & $\mathbf{4}$ & $\mathbf{3}$ & $\mathbf{2}$ & $\mathbf{1}$ \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.5em}
+  \begin{center}
+    {\small Run 1 sees nothing but zeros ahead of it, so every entry it writes is $1$.
+     Each further run lifts the finished value (in bold) one row up the hill.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{By hand: the table after the four runs}
+  \begin{center}
+    \slopeq{4/2/s/1, 3/2/s/2, 2/1/r/3, 1/2/l/4}
+  \end{center}
+  \begin{center}
+    {\small Four entries, $4$, $3$, $2$, $1$ down the line. A run can only use what the
+     runs before it learnt, so the top entry needs all four.\par}
+    {\small \textbf{A $0$ now means two things:} the step crashes, or nobody tried it.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{Value iteration or Q-learning: where $r$ and $s'$ come from}
+  \vspace{0.4em}
+  \begin{center}
+    \small
+    \renewcommand{\arraystretch}{1.5}
+    \begin{tabular}{@{}l@{\hspace{1.4em}}l@{\hspace{1.4em}}l@{}}
+      \toprule
+      & \textbf{value iteration} & \textbf{Q-learning} \\ \midrule
+      what it needs    & the model: $r(s,a)$ and $s'(s,a)$ & to take $a$ and see what happens \\
+      what it updates  & every entry, one sweep            & the one pair just taken \\
+      where $r$, $s'$ come from & looked up, before anything is tried & observed, one per step \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \vspace{0.7em}
+  \begin{center}
+    {\small The same right-hand side. Only Q-learning can be run by a skier who is not told
+     where the trees are.\par}
+  \end{center}
+\end{frame}
+
+\begin{frame}{What the slope leaves out: nothing on it is random}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item The same move in the same cell always lands in the same cell, same reward.
+    \item That is why $\eta = 1$ made the update an assignment a pen can check.
+    \item A real slope is not: ice, a gust, another skier. Then $s'$ and $r$ are random.
+    \item The update then averages: $\eta < 1$, and an entry needs many visits, not one.
+    \item The table and the rule stay as they are. Only the arithmetic gets longer.
+  \end{itemize}
+  \dictref{reinforcement learning (RL)}{reinforcementlearning}
+\end{frame}
+
+\begin{frame}{What the slope leaves out: it is finite, and every run ends}
+  \begin{itemize}\setlength{\itemsep}{0.9em}
+    \item Twelve cells, three actions, 36 numbers. A real state is a feature vector.
+    \item Then the table becomes a model $Q(s,a;w)$, the update a gradient step.
+    \item No run lasts more than four steps, no cell is seen twice: $\gamma = 1$ was enough.
+    \item A task that never ends needs $\gamma < 1$, or the return is infinite.
+    \item \good{$Q(s,a)$ kept one meaning here: the steps you still survive.}
+  \end{itemize}
+  \dictref{reward}{reward}
+\end{frame}
+
+\begin{frame}{Dictionary entries for this lecture}
+  \begin{dictlist}
+    \dictrow{baseline}{baseline}{no number is a result until you name the baseline it beats}
+    \dictrow{valerr}{validation error}{the average loss on data points outside the training set}
+    \dictrow{cm}{confusion matrix}{rows = true label, columns = prediction; which mistake, how often}
+    \dictrow{generalization}{generalization}{accurate predictions on data points not used for training}
+    \dictrow{overfitting}{overfitting}{small training error, large validation error}
+    \dictrow{iidasspt}{i.i.d. assumption}{the assumption an acting method loses first}
+    \dictrow{reinforcementlearning}{reinforcement learning (RL)}{learning to act from reward alone, not from labels}
+    \dictrow{policy}{policy (reinforcement learning)}{the map from a state to the action taken in it}
+  \end{dictlist}
+\end{frame}
+
+\end{document}

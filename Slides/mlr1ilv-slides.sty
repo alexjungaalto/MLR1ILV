@@ -71,6 +71,10 @@
 
 % ---- footer: lecture name left, lecture.page right
 \newcommand{\lecturenum}[1]{\def\mlr@lecturenum{#1}}
+% \ifopenedition: the open edition of a deck (publish/build_slides_deposit.py sets it) drops
+% what belongs to the course edition -- recap, grading, exam, dates. Wrap such frames in
+% \ifopenedition\else ... \fi in the deck; the taught deck compiles with the switch off.
+\newif\ifopenedition
 \lecturenum{0}
 \setbeamertemplate{footline}{%
   \vspace{0.25cm}\hspace{0.9cm}{\usebeamerfont{footline}\insertshortsubtitle}\hfill
