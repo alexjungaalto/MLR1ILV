@@ -33,7 +33,7 @@ survives being revisited eleven times:
 | Path | What |
 |------|------|
 | `Slides/` | Session decks S1--S10, LaTeX source and PDF |
-| `Slides/reinforcement-learning/` | The last lecture as an **open edition**: the deck without the course's recap, grading and exam frames, the by-hand Q-learning worksheet, the Python demo that checks it, and the style and figures to rebuild both. Built from the taught deck by `build_slides_deposit.py` in the course repository |
+| `Slides/reinforcement-learning/` | The last lecture as an **open edition**: the deck without the course's recap, grading and exam frames, the by-hand Q-learning worksheet, the Python demo that checks it, and the style and figures to rebuild both. Built from the taught deck by `build_slides_deposit.py` in the course repository. Archived on Zenodo: [doi:10.5281/zenodo.25425938](https://doi.org/10.5281/zenodo.25425938) |
 | `Slides/mlr1ilv-slides.sty` | Shared beamer style |
 | `Slides/slide_lint.py` | Style checker, source only: max 5 bullets per frame, each fitting one rendered line (measured with Helvetica metrics against the real line width), and a figure owning its slide |
 | `CoursePlan/` | The canonical course plan and its glossary, the syllabus, the session template |
