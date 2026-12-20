@@ -1,4 +1,4 @@
-# Reinforcement Learning: Lecture Slides on Markov Decision Processes, the Q-Function and Q-Learning, with a By-Hand Worksheet
+# Reinforcement Learning: Lecture Slides, By-Hand Worksheet and Python Demo on Markov Decision Processes, the Q-Function and Q-Learning (teaching material, LaTeX source, companion to the Dictionary of Applied Machine Learning)
 
 Slides for one lecture on **reinforcement learning**, with the by-hand worksheet it ends on
 and the program that checks the worksheet.
@@ -32,31 +32,50 @@ and the program that checks the worksheet.
 5. **What the slope leaves out:** nothing on it is random, and it is finite with every run
    ending -- which is what let eta = 1 and gamma = 1 do.
 
-## Using it
+## For teachers
 
-The deck is one 90-minute lecture for an audience that has met gradient descent and, ideally,
-online gradient descent. The worksheet takes ten minutes in the room; its answers follow from
-the slope rules and are reproduced by `q_learning_ski.py --steps`. The LaTeX source is here,
-so take the frames you want: the licence asks for attribution and nothing else.
-`pdflatex reinforcement-learning-slides.tex` run twice rebuilds the deck, `pdflatex q-learning-worksheet.tex`
-the worksheet.
+- **Level and length.** One 90-minute lecture for a master-level or advanced bachelor-level
+  audience that has met gradient descent and, ideally, online gradient descent. It was the last
+  lecture of a one-semester machine learning course; the lecture before it, on online learning,
+  is its own record (doi:10.5281/zenodo.25178650) and this one continues it.
+- **The worksheet** takes ten minutes in the room, alone or in pairs. Its answers follow from
+  the slope rules on side 1 and are reproduced by `q_learning_ski.py --steps`. The filled-in
+  key is not in this record; teachers can ask the author for it.
+- **Reuse.** The Beamer source is meant to be taken apart: take the frames you want, the tikz
+  slope macros, the worksheet. `pdflatex reinforcement-learning-slides.tex` run twice rebuilds the deck,
+  `pdflatex q-learning-worksheet.tex` the worksheet. The licence asks for attribution and
+  nothing else.
+- **Prerequisites the deck assumes:** training error and gradient descent, the online-learning
+  update (old value + learning rate x error), the i.i.d. assumption and why an acting method
+  loses it.
+- **The course it came from** is on GitHub as an open edition with all its decks:
+  <https://github.com/alexjungaalto/MLR1ILV>.
 
-## Every term, with somewhere to look it up
+## The Dictionary of Applied Machine Learning
 
-The deck cites the *Dictionary of Applied Machine Learning* once per concept slide, so a
-reader who meets a word for the first time has one place to go:
+The deck cites the *Dictionary of Applied Machine Learning* once per concept slide, and the
+words and symbols on the slides and the worksheet follow its entries (data point, feature,
+label, hypothesis, policy, reward, return, Q-function, learning rate), so a reader who meets
+a word for the first time has one place to go. The twelve entries this lecture uses:
 
-- [training](https://dictionaryofml.org/terms/training.html)
-- [learning rate](https://dictionaryofml.org/terms/learnrate.html)
-- [online learning](https://dictionaryofml.org/terms/onlinelearning.html)
 - [reinforcement learning (RL)](https://dictionaryofml.org/terms/reinforcementlearning.html)
 - [policy (reinforcement learning)](https://dictionaryofml.org/terms/policy.html)
 - [reward](https://dictionaryofml.org/terms/reward.html)
+- [online learning](https://dictionaryofml.org/terms/onlinelearning.html)
+- [learning rate](https://dictionaryofml.org/terms/learnrate.html)
+- [training](https://dictionaryofml.org/terms/training.html)
 - [i.i.d. assumption](https://dictionaryofml.org/terms/iidasspt.html)
 - [baseline](https://dictionaryofml.org/terms/baseline.html)
+- [validation error](https://dictionaryofml.org/terms/valerr.html)
+- [generalization](https://dictionaryofml.org/terms/generalization.html)
+- [overfitting](https://dictionaryofml.org/terms/overfitting.html)
+- [confusion matrix](https://dictionaryofml.org/terms/cm.html)
 
-The dictionary is a Springer living reference work (doi:10.1007/978-981-92-2012-0); the open course edition
-used here, with a Python demo per entry, is <https://dictionaryofml.org>.
+The dictionary is a Springer living reference work (doi:10.1007/978-981-92-2012-0). Its open course edition,
+with the same keys and a runnable Python demo per entry, is <https://dictionaryofml.org>
+(doi:10.5281/zenodo.21569296); the demos are archived as companion software
+(doi:10.5281/zenodo.22893891). A teacher who adopts the dictionary's vocabulary can hand out
+this lecture without translating a single term.
 
 ## The pictures
 

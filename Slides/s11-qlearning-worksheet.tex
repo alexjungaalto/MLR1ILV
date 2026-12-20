@@ -1,0 +1,197 @@
+% MLR1ILV -- Session 11 (Sat 19.12.2026) -- worksheet: Q-learning by hand on the ski slope.
+% One A4 sheet, two sides, printed for the room. Slope, rules, line and numbers are those of
+% session11-slides.tex (macros copied from its preamble) and trace-questions.md, section S11;
+% sessions/demo_S11.py prints every update of the four runs. Lives next to session11-slides.tex (handouts/ is the
+% gitignored Teams staging area). Compile: pdflatex s11-qlearning-worksheet.tex
+\documentclass[a4paper,11pt]{article}
+\usepackage[a4paper,margin=1.8cm,top=1.5cm,bottom=1.5cm]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{tcolorbox}
+\tcbuselibrary{skins}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.35em}
+\definecolor{leaf}{RGB}{0,100,70}
+\definecolor{accent}{RGB}{0,0,200}
+\definecolor{wine}{RGB}{140,30,30}
+
+% ---- the slope, as in session11-slides.tex -------------------------------------------
+\def\mlrtrees{2/2,3/3,4/1,4/4}
+\def\mlrql{l}\def\mlrqs{s}\def\mlrqr{r}
+\newcommand{\xmastree}{%
+  \fill[brown!55!black] (-0.045,-0.34) rectangle (0.045,-0.20);
+  \fill[leaf] (0,0.04) -- (-0.30,-0.21) -- (0.30,-0.21) -- cycle;
+  \fill[leaf] (0,0.21) -- (-0.24,-0.05) -- (0.24,-0.05) -- cycle;
+  \fill[leaf] (0,0.36) -- (-0.18,0.10) -- (0.18,0.10) -- cycle;
+  \node[star, star points=5, star point ratio=2.3, fill=yellow!90!orange, draw=none,
+        inner sep=0.5pt] at (0,0.41) {};}
+\newcommand{\mlrslopebase}{%
+  \fill[black!6] (0,0) rectangle (4,1);
+  \draw[black!55, step=1] (0,0) grid (4,5);
+  \foreach \c in {1,2,3,4} {\node[black!60, font=\scriptsize] at (\c-0.5,5.25) {\c};}
+  \foreach \r in {1,2,3,4,5} {\node[black!60, font=\scriptsize] at (-0.32,5.5-\r) {\r};}
+  \foreach \r/\c in \mlrtrees {\begin{scope}[shift={(\c-0.5,5.5-\r)}]\xmastree\end{scope}}
+  \node[black!60, font=\scriptsize, anchor=west] at (4.15,0.5) {finish};
+  \node[black!60, font=\scriptsize, anchor=west] at (4.15,4.85) {downhill};
+  \draw[->, black!60, line width=1.1pt] (4.72,4.55) -- (4.72,2.55);}
+\newcommand{\slopepath}[1]{%
+  \begin{tikzpicture}[x=0.92cm, y=0.92cm, >=Stealth]
+    \mlrslopebase
+    \foreach \r/\c/\a in {#1} {%
+      \edef\mlrqtmp{\a}%
+      \def\mlrdc{0}%
+      \ifx\mlrqtmp\mlrql\def\mlrdc{-1}\fi
+      \ifx\mlrqtmp\mlrqr\def\mlrdc{1}\fi
+      \pgfmathsetmacro{\mlrnc}{\c+\mlrdc}
+      \draw[->, accent, line width=1.3pt]
+        (\c-0.5,5.5-\r) ++(0,-0.18) -- ([shift={(0,0.22)}] \mlrnc-0.5,4.5-\r);}
+  \end{tikzpicture}}
+% the empty table drawn on the slope: three boxes per cell, left / straight / right
+\newcommand{\slopeqblank}{%
+  \begin{tikzpicture}[x=0.86cm, y=0.86cm]
+    \fill[black!6] (0,0) rectangle (4,1);
+    \draw[black!55, step=1] (0,0) grid (4,5);
+    \foreach \c in {1,2,3,4} {\node[black!60, font=\scriptsize] at (\c-0.5,5.25) {\c};}
+    \foreach \r in {1,2,3,4,5} {\node[black!60, font=\scriptsize] at (-0.32,5.5-\r) {\r};}
+    \foreach \r/\c in \mlrtrees {\begin{scope}[shift={(\c-0.5,5.5-\r+0.14)},scale=0.6]\xmastree\end{scope}}
+    \foreach \r/\c in {1/1,1/2,1/3,1/4,2/1,2/3,2/4,3/1,3/2,3/4,4/2,4/3} {%
+      \foreach \dx/\p in {-0.31/l, 0/s, 0.31/r} {%
+        \draw[black!45] ([shift={(\dx-0.14,-0.47)}] \c-0.5,5.5-\r) rectangle ++(0.28,0.30);
+        \node[black!50, font=\tiny] at ([shift={(\dx,-0.05)}] \c-0.5,5.5-\r) {\p};}}
+  \end{tikzpicture}}
+
+\begin{document}
+
+{\large\bfseries MLR1ILV, Session 11 --- Q-learning by hand on the ski slope}\\[0.2em]
+{\small Sat 19.12.2026\hfill Name: \rule{5cm}{0.4pt}}\\[0.15em]
+
+{\color{black!30}\hrule height 0.8pt}
+\vspace{0.4em}
+
+\begin{minipage}[t]{0.47\textwidth}
+\vspace{0pt}
+\textbf{The slope.} Five rows, four columns, row 1 at the top. Gravity does the moving:
+every time step takes the skier \textbf{one row down}, whatever it chooses. The action only
+steers sideways: \textbf{left}, \textbf{straight}, \textbf{right} (one column, or none).
+\begin{itemize}[nosep, leftmargin=1.2em]
+  \item A step onto a tree or off the piste is a \textbf{crash}: reward $0$, the run ends.
+  \item Any other step earns reward $\mathbf{1}$.
+  \item Row 5 is the \textbf{finish}; reaching it ends the run.
+  \item Terminal states (finish, crash) have $Q \equiv 0$.
+  \item $\gamma = 1$, $\eta = 1$. \textbf{Initialisation: $Q(s,a) = 0$ for every state and every action.}
+\end{itemize}
+\vspace{0.3em}
+\textbf{The line.} The same line is skied four times, every run from the top:\\
+$(1,2)$ left $\to$ $(2,1)$ right $\to$ $(3,2)$ straight $\to$ $(4,2)$ straight $\to$ finish.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.50\textwidth}
+\vspace{0pt}\centering
+\slopepath{1/2/l, 2/1/r, 3/2/s, 4/2/s}\\[0.2em]
+{\small
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$t$ & state $s^{(t)}$ & action $a^{(t)}$ & reward $r^{(t+1)}$ \\ \midrule
+$0$ & $(1,2)$ & left & $1$ \\
+$1$ & $(2,1)$ & right & $1$ \\
+$2$ & $(3,2)$ & straight & $1$ \\
+$3$ & $(4,2)$ & straight & $1$ \\
+\bottomrule
+\end{tabular}}
+\end{minipage}
+
+\vspace{0.6em}
+\begin{tcolorbox}[colback=black!4, colframe=black!45, boxrule=0.5pt, arc=0pt, left=3mm, right=3mm, top=1.5mm, bottom=1.5mm,
+  title={\bfseries\small Helper: the Q-learning update}, colbacktitle=white, coltitle=black, enhanced,
+  attach boxed title to top left={yshift=-1.8mm, xshift=3mm},
+  boxed title style={colframe=white, boxrule=0pt, arc=0pt, left=1mm, right=1mm}]
+\vspace{0.2em}
+\centering
+$\displaystyle Q(s^{(t)}, a^{(t)}) \;\leftarrow\; Q(s^{(t)}, a^{(t)}) \;+\; \eta\,
+  \bigl[\, r^{(t+1)} + \gamma \max_{a'} Q(s^{(t+1)}, a') \;-\; Q(s^{(t)}, a^{(t)}) \,\bigr]$
+\\[0.5em]
+{\small old value $+$ learning rate $\times$ error of this time step. \quad With $\eta = 1$, $\gamma = 1$ it is an assignment:}
+\\[0.3em]
+$\displaystyle Q(s, a) \;\leftarrow\; r \;+\; \max_{a'} Q(s', a')$ \qquad {\small start: $Q(s,a) = 0$ for all $s$, $a$}
+\\[0.4em]
+\raggedright\small $r$ is the reward of this step, $s'$ the next cell, and $\max_{a'} Q(s',a')$ the best entry of the next cell \textbf{as it stands now}, $0$ at the finish.
+\end{tcolorbox}
+
+\vspace{0.4em}
+\noindent\begin{minipage}{\textwidth}
+\textbf{1. Every update, one row per step.} Fill in $r$, the best entry of the next cell, and the new value.
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}c c >{\centering\arraybackslash}p{1.3cm} >{\centering\arraybackslash}p{1.5cm} >{\centering\arraybackslash}p{2.0cm} >{\centering\arraybackslash}p{4.0cm} >{\centering\arraybackslash}p{3.4cm}@{}}
+\toprule
+run & $t$ & $s^{(t)}$ & $a^{(t)}$ & $r^{(t+1)}$ & $\max_{a'} Q(s^{(t+1)},a')$ & new $Q(s^{(t)},a^{(t)})$ \\ \midrule
+1 & 0 & $(1,2)$ & left & & & \\
+1 & 1 & $(2,1)$ & right & & & \\
+1 & 2 & $(3,2)$ & straight & & & \\
+1 & 3 & $(4,2)$ & straight & & & \\ \midrule
+2 & 0 & $(1,2)$ & left & & & \\
+2 & 1 & $(2,1)$ & right & & & \\
+2 & 2 & $(3,2)$ & straight & & & \\
+2 & 3 & $(4,2)$ & straight & & & \\ \midrule
+3 & 0 & $(1,2)$ & left & & & \\
+3 & 1 & $(2,1)$ & right & & & \\
+3 & 2 & $(3,2)$ & straight & & & \\
+3 & 3 & $(4,2)$ & straight & & & \\ \midrule
+4 & 0 & $(1,2)$ & left & & & \\
+4 & 1 & $(2,1)$ & right & & & \\
+4 & 2 & $(3,2)$ & straight & & & \\
+4 & 3 & $(4,2)$ & straight & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{minipage}
+
+\newpage
+
+\textbf{2. The four entries after each run.} Copy the last column of part 1, one line per run. Every entry is $0$ before run 1.
+\begin{center}
+\renewcommand{\arraystretch}{1.1}
+\begin{tabular}{@{}l >{\centering\arraybackslash}p{2.6cm} >{\centering\arraybackslash}p{2.6cm} >{\centering\arraybackslash}p{2.6cm} >{\centering\arraybackslash}p{2.6cm}@{}}
+\toprule
+ & $(1,2)$ left & $(2,1)$ right & $(3,2)$ straight & $(4,2)$ straight \\ \midrule
+start & $0$ & $0$ & $0$ & $0$ \\
+after run 1 & & & & \\
+after run 2 & & & & \\
+after run 3 & & & & \\
+after run 4 & & & & \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\vspace{0.3em}
+\textbf{3. The whole table $Q(s,a)$ after each completed run.} Three boxes per cell: left, straight, right. All 36 entries start at $0$; write every entry, the unchanged ones as $0$.
+\begin{center}
+\setlength{\tabcolsep}{14pt}
+\begin{tabular}{@{}cc@{}}
+\slopeqblank & \slopeqblank \\
+\textbf{after run 1} & \textbf{after run 2} \\[0.3em]
+\slopeqblank & \slopeqblank \\
+\textbf{after run 3} & \textbf{after run 4} \\
+\end{tabular}
+\end{center}
+\textbf{4. Three questions.}
+\begin{enumerate}[leftmargin=1.4em, itemsep=0.5em]
+  \item Run 1 writes the same number into all four entries. Which number, and why?\\[0.3em]
+        \rule{\linewidth}{0.4pt}
+  \item After which run does the top entry $Q\bigl((1,2),\text{left}\bigr)$ first read $4$? Why not sooner?\\[0.3em]
+        \rule{\linewidth}{0.4pt}
+  \item Two kinds of $0$ are left in the table of part 3. Name one box of each kind, and say why
+        Q-learning cannot tell them apart.\\[0.3em]
+        \rule{\linewidth}{0.4pt}
+\end{enumerate}
+
+\end{document}
